@@ -20,6 +20,7 @@ import qs.modules.Settings
 import qs.modules.Shortcuts
 import qs.modules.Theme
 import qs.modules.Wallpapers
+import qs.modules.WindowTitles
 import qs.services
 
 // A widget that is disabled (see Settings.widgetEnabled) has its feature left
@@ -105,6 +106,12 @@ ShellRoot {
     ZoomShield {}
   }
   LockKeysOsd {}
+  // The windows' title tabs, only built while they are on.
+  LazyLoader {
+    active: Settings.windowTitleTabs
+
+    WindowTitles {}
+  }
   LazyLoader {
     active: MonitorLayout.identifying
 

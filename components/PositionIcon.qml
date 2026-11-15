@@ -10,7 +10,10 @@ import qs.config
 // they read, "bar-left", "bar-center" or "bar-right" on the bar's edge
 // (Theme.barPosition; from its top to its bottom on a side bar), and
 // "opposite-..." on the other one; "each" (each panel its own place) is the
-// screen with no block.
+// screen with no block. A window title tab's place (Settings.windowTitleTabPosition),
+// "tab-<side>-<start|center|end>", draws the frame as the window and the
+// block as a thin tab against that side, lying along it (upright on the left
+// and right sides), at its start (left or top), middle or end.
 Rectangle {
   id: root
 
@@ -36,6 +39,12 @@ Rectangle {
   }
   readonly property int margin: Math.round(root.height * 0.14)
 
+  // A window title tab's side and where along it the tab is.
+  readonly property bool tab: root.position.startsWith("tab-")
+  readonly property string tabSide: root.tab ? root.position.split("-")[1] : ""
+  readonly property string tabAlong: root.tab ? root.position.split("-")[2] : ""
+  readonly property bool tabUpright: root.tabSide === "left" || root.tabSide === "right"
+
   implicitWidth: 44
   implicitHeight: 28
   radius: Theme.radiusFor(6)
@@ -44,8 +53,30 @@ Rectangle {
   border.width: 2
   opacity: 0.9
 
+  // A window title tab.
   Rectangle {
-    visible: root.position !== "each"
+    id: tabBlock
+
+    // Where `size` fits along a side `length` long, at `along`.
+    function placeAlong(length, size, along) {
+      return along === "start" ? root.margin + 2 : along === "end" ? length - size - root.margin - 2 : (length - size) / 2
+    }
+
+    visible: root.tab
+    width: root.tabUpright ? root.width * 0.16 : root.width * 0.36
+    height: root.tabUpright ? root.height * 0.46 : root.height * 0.22
+    radius: Theme.radiusFor(3)
+    color: Theme.accentColor
+    x: root.tabSide === "left" ? root.margin + 2
+      : root.tabSide === "right" ? root.width - width - root.margin - 2
+      : tabBlock.placeAlong(root.width, width, root.tabAlong)
+    y: root.tabSide === "top" ? root.margin + 2
+      : root.tabSide === "bottom" ? root.height - height - root.margin - 2
+      : tabBlock.placeAlong(root.height, height, root.tabAlong)
+  }
+
+  Rectangle {
+    visible: root.position !== "each" && !root.tab
     width: root.sideEdge ? root.width * 0.2 : root.edgeOnly ? root.width - root.margin * 2 - 4 : root.width * 0.36
     height: root.sideEdge ? root.height - root.margin * 2 - 4 : root.height * 0.29
     radius: Theme.radiusFor(3)

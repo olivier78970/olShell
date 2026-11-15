@@ -244,6 +244,10 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 
 - [`WallpaperPanel.qml`](../modules/Wallpapers/WallpaperPanel.qml): Wallpaper picker, attached to the bar or centered on the screen (see ModalPanel's `placement`, set by Settings.wallpaperPlacement), toggled…
 
+### modules/WindowTitles/
+
+- [`WindowTitles.qml`](../modules/WindowTitles/WindowTitles.qml): The title tabs (Settings.windowTitleTabs): every window of a monitor's active workspace shows its title in a small tab against one of its…
+
 ### scripts/
 
 Python helpers the QML runs through `Process`.

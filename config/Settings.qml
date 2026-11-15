@@ -31,6 +31,7 @@ Singleton {
     windowRounding: [0, 30],
     windowGapsIn: [0, 40],
     windowGapsOut: [0, 80],
+    windowTitleTabHeight: [14, 36],
     windowActiveOpacity: [0.1, 1],
     windowInactiveOpacity: [0.1, 1],
     // Each app's own opacities in appOpacities (not a setting of its own).
@@ -106,6 +107,7 @@ Singleton {
     networkLayout: ["auto", "vertical", "horizontal"],
     activeWindowLayout: ["auto", "vertical", "horizontal"],
     hyprlandWindowStyle: ["config", "popin", "slide", "gnomed"],
+    windowTitleTabPosition: ["topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "rightTop", "rightCenter", "rightBottom", "leftTop", "leftCenter", "leftBottom"],
     hyprlandWorkspaceStyle: ["config", "slide", "slidevert", "fade", "slidefade", "slidefadevert"],
     launcherTab: ["all", "apps", "games", "files", "web", "webApps"],
     clockDate: ["long", "short", "numeric", "none"],
@@ -290,6 +292,17 @@ Singleton {
   readonly property int windowGapsIn: root.valid("windowGapsIn", file.adapter.windowGapsIn)
   readonly property bool windowGapsInSame: root.valid("windowGapsInSame", file.adapter.windowGapsInSame)
   readonly property int windowGapsOut: root.valid("windowGapsOut", file.adapter.windowGapsOut)
+  // Whether every window shows its title in a tab above its top edge, drawn
+  // behind the windows (see modules/WindowTitles/WindowTitles.qml), and the
+  // tab's height, which the gap above the tiled windows grows by.
+  readonly property bool windowTitleTabs: root.valid("windowTitleTabs", file.adapter.windowTitleTabs)
+  readonly property int windowTitleTabHeight: root.valid("windowTitleTabHeight", file.adapter.windowTitleTabHeight)
+  // Where the tab sits: the side of the window (the first word) and the end
+  // of that side it starts from, or its middle (the second); on the left and right sides
+  // the tab is turned to run along the side.
+  readonly property string windowTitleTabPosition: root.valid("windowTitleTabPosition", file.adapter.windowTitleTabPosition)
+  // The side alone: top, bottom, left or right.
+  readonly property string windowTitleTabSide: root.windowTitleTabPosition.match(/^(top|bottom|left|right)/)[1]
   readonly property real windowActiveOpacity: root.valid("windowActiveOpacity", file.adapter.windowActiveOpacity)
   readonly property real windowInactiveOpacity: root.valid("windowInactiveOpacity", file.adapter.windowInactiveOpacity)
   // Whether each follows the shell's opacity (`opacity`) instead.
@@ -1376,6 +1389,9 @@ Singleton {
       property int windowGapsIn: Defaults.values.windowGapsIn
       property bool windowGapsInSame: Defaults.values.windowGapsInSame
       property int windowGapsOut: Defaults.values.windowGapsOut
+      property bool windowTitleTabs: Defaults.values.windowTitleTabs
+      property int windowTitleTabHeight: Defaults.values.windowTitleTabHeight
+      property string windowTitleTabPosition: Defaults.values.windowTitleTabPosition
       property real windowActiveOpacity: Defaults.values.windowActiveOpacity
       property real windowInactiveOpacity: Defaults.values.windowInactiveOpacity
       property var appOpacities: Defaults.values.appOpacities

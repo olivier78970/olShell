@@ -218,6 +218,11 @@ Singleton {
     { key: "windowBorderColorsRow", category: "windows", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.windowBorderColors"), toggles: [
       { key: "windowBorderColors", text: "" }
     ] },
+    { key: "windowTitleTabsRow", category: "windows", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.windowTitleTabs"), toggles: [
+      { key: "windowTitleTabs", text: "" }
+    ] },
+    { key: "windowTitleTabPosition", category: "windows", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.windowTitleTabPosition") },
+    { key: "windowTitleTabHeight", category: "windows", kind: "slider", label: I18n.tr("settings.windowTitleTabHeight"), step: 1, format: v => v + " px" },
     { key: "windowOpacity", category: "windows", kind: "appOpacity", general: true, settings: ["windowActiveOpacity", "windowInactiveOpacity", "windowActiveOpacitySame", "windowInactiveOpacitySame"], label: I18n.tr("settings.windowOpacity") },
     { key: "blurXrayRow", category: "blur", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.blurXray"), toggles: [
       { key: "blurXray", text: "" }
