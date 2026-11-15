@@ -103,7 +103,7 @@ Scope {
     // matugenContrast,
     // matugenLightness, zoomMax, zoomStep, curvedJoinsRadius, blurSize,
     // blurPasses, blurVibrancy, blurContrast, blurBrightness, blurNoise,
-    // windowBorderWidth, windowRounding, windowGapsIn, windowGapsOut,
+    // windowBorderWidth, windowRounding, windowGapsIn, windowGapsOut, windowTitleTabHeight,
     // windowActiveOpacity, windowInactiveOpacity, osdMargin, volumeOsdMargin,
     // lockKeysOsdMargin); out-of-range values are
     // clamped.
@@ -118,7 +118,7 @@ Scope {
     // printerActionFloating, printerAlwaysShown, agentFloating, volumeActionTerminal,
     // activeWindowActionTerminal, volumeActionFloating,
     // activeWindowActionFloating, blur, blurXray,
-    // windowBorderSame, windowBorderColors, windowRoundingSame, windowGapsInSame, windowActiveOpacitySame,
+    // windowBorderSame, windowBorderColors, windowTitleTabs, windowRoundingSame, windowGapsInSame, windowActiveOpacitySame,
     // windowInactiveOpacitySame, volumeOsdSame, lockKeysOsdSame,
     // curvedJoins,
     // curvedJoinsRadiusSame, zoomBlocksInput, fontItalic, fontUnderline,
@@ -323,7 +323,7 @@ Scope {
     // wallpaperCarousel, themeCarousel,
     // themeMode, themePill, themeAccent, matugenScheme, matugenSource,
     // matugenAccent, fontCaps, barStyle, barPosition, hyprlandWindowStyle,
-    // hyprlandWorkspaceStyle, launcherTab, clockDate, cpuLayout, ramLayout, diskLayout,
+    // hyprlandWorkspaceStyle, windowTitleTabPosition, launcherTab, clockDate, cpuLayout, ramLayout, diskLayout,
     // volumeLayout, networkLayout, activeWindowLayout (auto, vertical or horizontal),
     // switcherOrientation, switcherScope, weatherUnit, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),
     // agentClick and agentMiddleClick (cli, desktop or none),

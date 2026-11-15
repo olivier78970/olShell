@@ -58,6 +58,9 @@ Singleton {
     windowGapsIn: 3,
     windowGapsInSame: false,
     windowGapsOut: 5,
+    windowTitleTabs: false,
+    windowTitleTabHeight: 20,
+    windowTitleTabPosition: "topLeft",
     windowActiveOpacity: 1,
     windowInactiveOpacity: 1,
     appOpacities: [

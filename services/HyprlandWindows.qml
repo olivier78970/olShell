@@ -16,6 +16,8 @@ import qs.config
 // after every config reload (which puts the config's back, and drops the
 // rules).
 //
+// With the title tabs on, the gaps on the tabs' side grow by their height.
+//
 // It also gives Hyprland's gaps_out, which the bar needs (see Bar.qml's
 // exclusiveZone).
 Singleton {
@@ -33,8 +35,16 @@ Singleton {
   readonly property real activeOpacity: Settings.windowActiveOpacitySame ? Settings.opacity : Settings.windowActiveOpacity
   readonly property real inactiveOpacity: Settings.windowInactiveOpacitySame ? Settings.opacity : Settings.windowInactiveOpacity
 
+  // With the title tabs on (Settings.windowTitleTabs), the room their tab
+  // takes on its side of every window (Settings.windowTitleTabSide), added
+  // to the gaps on that side so tiled windows leave it free (see
+  // modules/WindowTitles/WindowTitles.qml).
+  function tabRoom(side) {
+    return Settings.windowTitleTabs && Settings.windowTitleTabSide === side ? Settings.windowTitleTabHeight : 0
+  }
+
   // Hyprland's gaps_out as top, right, bottom, left.
-  readonly property var gapsOut: [Settings.windowGapsOut, Settings.windowGapsOut, Settings.windowGapsOut, Settings.windowGapsOut]
+  readonly property var gapsOut: ["top", "right", "bottom", "left"].map(side => Settings.windowGapsOut + root.tabRoom(side))
 
   // A color as Hyprland writes it, opaque: rgba(rrggbbff).
   function hypr(color) {
@@ -49,9 +59,15 @@ Singleton {
   readonly property string borderColors: Settings.windowBorderColors
     ? `, col = { active_border = "${root.hypr(Theme.textColor)}", inactive_border = "${root.hypr(Theme.outlineColor)}" }` : ""
 
+  // A gap as the Lua table hl.config() takes, the tabs' side grown by
+  // tabRoom().
+  function gaps(size) {
+    return `{ top = ${size + root.tabRoom("top")}, right = ${size + root.tabRoom("right")}, bottom = ${size + root.tabRoom("bottom")}, left = ${size + root.tabRoom("left")} }`
+  }
+
   // As the Lua table hl.config() takes. A rounding_power of 2 makes circular
   // corners, as Qt draws the shell's.
-  readonly property string options: `{ general = { border_size = ${root.borderSize}, gaps_in = ${root.gapsIn}, gaps_out = ${Settings.windowGapsOut}${root.borderColors} }, decoration = { rounding = ${root.rounding}, rounding_power = 2, active_opacity = ${root.activeOpacity}, inactive_opacity = ${root.inactiveOpacity} } }`
+  readonly property string options: `{ general = { border_size = ${root.borderSize}, gaps_in = ${root.gaps(root.gapsIn)}, gaps_out = ${root.gaps(Settings.windowGapsOut)}${root.borderColors} }, decoration = { rounding = ${root.rounding}, rounding_power = 2, active_opacity = ${root.activeOpacity}, inactive_opacity = ${root.inactiveOpacity} } }`
 
   // Settings load a moment after this singleton starts (see services/Blur.qml
   // for the same wait): nothing is sent before they have settled.

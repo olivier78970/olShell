@@ -26,7 +26,8 @@ Item {
   // Draw each entry in the font family it names (for a list of fonts).
   property bool previewFonts: false
   // The options are positions ("top-right"...): each is drawn as a PositionIcon
-  // before its text (its list shows every position, in taller entries).
+  // before its text (its list shows every position, in taller entries). An
+  // option's `icon`, when it has one, is the position drawn instead of its value.
   property bool positionIcon: false
   // Float the list instead of growing the row to hold it.
   property bool overlay: false
@@ -125,7 +126,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: 34
         height: 22
-        position: String(root.current)
+        position: String(root.options[root.currentIndex]?.icon ?? root.current)
       }
 
       ThemedText {
@@ -213,7 +214,7 @@ Item {
           anchors.verticalCenter: parent.verticalCenter
           width: 34
           height: 22
-          position: String(entry.modelData.value)
+          position: String(entry.modelData.icon ?? entry.modelData.value)
         }
 
         ThemedText {

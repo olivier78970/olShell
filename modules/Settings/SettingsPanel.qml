@@ -454,6 +454,16 @@ ModalPanel {
   readonly property var positionOptions: Settings.choices.notificationPosition
     .map(name => ({ value: name, text: I18n.tr("settings.position." + name) }))
 
+  // The window title tabs' places, named in the current language, each with
+  // its PositionIcon ("tab-<side>-<start|center|end>": "rightTop" is the
+  // right side's start).
+  readonly property var titleTabPositionOptions: Settings.choices.windowTitleTabPosition
+    .map(name => {
+      const parts = name.match(/^(top|bottom|left|right)(.*)$/)
+      const along = ({ Left: "start", Top: "start", Center: "center", Right: "end", Bottom: "end" })[parts[2]]
+      return { value: name, text: I18n.tr("settings.windowTitleTabPosition." + name), icon: "tab-" + parts[1] + "-" + along }
+    })
+
   // The OSD positions, named in the current language.
   readonly property var osdPositionOptions: Settings.osdPositions
     .map(name => ({ value: name, text: I18n.tr("settings.position." + name) }))
@@ -652,6 +662,7 @@ ModalPanel {
     // A provider's model is picked from its list, once there is one.
     if (row.key.startsWith("chatAiModel:")) return root.chatAiModelsStatus(row.providerId) === ""
     if (row.key === "barAutoHideDelay") return Theme.barAutoHide
+    if (row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") return Settings.windowTitleTabs
     if (row.key === "barMonitor") return !Settings.barAllMonitors
     if (row.key === "gmailPassword") return Settings.gmailAddress !== ""
     // A click action opening a web app has no terminal or floating option.
@@ -778,6 +789,7 @@ ModalPanel {
     if (row.key === "gmailPassword" && Settings.gmailAddress === "") return I18n.tr("settings.gmailPassword.disabled")
     if (root.webAppActionOf(row) !== null) return I18n.tr("settings.widgetAction.webAppDisabled")
     if (row.key === "barAutoHideDelay" && !Theme.barAutoHide) return I18n.tr("settings.barAutoHide.disabledOff")
+    if ((row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") && !Settings.windowTitleTabs) return I18n.tr("settings.windowTitleTabHeight.disabled")
     if (row.key === "animationDuration" && !Settings.animations) return I18n.tr("settings.animationDuration.disabled")
     if (["hyprlandAnimationDuration", "hyprlandWindowStyle", "hyprlandWorkspaceStyle"].includes(row.key) && !Settings.hyprlandAnimations) return I18n.tr("settings.hyprlandAnimations.disabled")
     if (row.key === "hyprlandAnimationDuration" && Settings.hyprlandAnimationSame) return I18n.tr("settings.hyprlandAnimationSame.disabled", Settings.animationDuration)
@@ -825,6 +837,7 @@ ModalPanel {
     if (row.key === "appOpacityAdd") return root.appOpacityOptions
     if (row.key === "hyprlandWindowStyle" || row.key === "hyprlandWorkspaceStyle") return Settings.choices[row.key]
       .map(name => ({ value: name, text: I18n.tr("settings.hyprlandStyle." + name) }))
+    if (row.key === "windowTitleTabPosition") return root.titleTabPositionOptions
     if (row.key === "fontCaps") return root.capsOptions
     if (row.key === "wallpaperTransition") return root.transitionOptions
     if (row.key === "wallpaperCarousel" || row.key === "themeCarousel") return root.carouselOptions
