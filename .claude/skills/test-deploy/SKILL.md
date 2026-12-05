@@ -39,7 +39,7 @@ Take care of the runtime state while testing: `config/*.json` is the user's (a p
 
 ## Deploying
 
-Deploy only when the user asks. The `ship` skill's `ship.sh --deploy` does the whole sequence below (commit, merge, deploy, switch, check); the steps are here for doing it by hand.
+Deploy only when the user asks. The `deploy` skill's `deploy.sh --deploy` does the whole sequence below (commit, merge, deploy, switch, check); the steps are here for doing it by hand.
 
 1. `deploy` copies **master**, so the change must be committed and merged first. Feature work happens on a branch, merged into master with a `Merge <branch>: <what it does>` commit. Ask before merging if the user hasn't said to.
 2. `$S deploy`. It leaves the deployed copy's settings files alone, and lists files in the deployed copy that a deploy no longer copies (removed from master, or kept out by `.gitattributes`: `.claude/`, `CLAUDE.md`, `.gitignore`, `.gitattributes`); ask before deleting them.
