@@ -335,6 +335,11 @@ Singleton {
     { key: "launcherTab", category: "launcher", kind: "buttons", label: I18n.tr("settings.launcherTab") },
     { key: "launcherResults", category: "launcher", kind: "slider", label: I18n.tr("settings.launcherResults"), step: 1, format: v => String(v) },
     { key: "launcherHistory", category: "launcher", kind: "slider", label: I18n.tr("settings.launcherHistory"), step: 1, format: v => String(v) },
+    { key: "launcherAppGridRow", category: "launcher", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.launcherAppGrid"), toggles: [
+      { key: "launcherAppGrid", text: "" }
+    ] },
+    { key: "launcherGridIconSize", category: "launcher", kind: "slider", label: I18n.tr("settings.launcherGridIconSize"), step: 8, format: v => v + " px" },
+    { key: "launcherGridColumns", category: "launcher", kind: "slider", label: I18n.tr("settings.launcherGridColumns"), step: 1, format: v => String(v) },
     { key: "panelPick", category: "panelOptions", kind: "dropdown", label: I18n.tr("settings.panelPick") },
     { key: "panelPlacement", category: "panels", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.placement.all") },
     { key: "launcherPlacement", category: "panels", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.placement.launcher") },

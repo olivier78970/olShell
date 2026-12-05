@@ -15,19 +15,27 @@ Singleton {
   // The tab the next opening shows (one of Settings.choices.launcherTab), in
   // place of the one chosen in the settings; empty for that one.
   property string startTab: ""
+  // Whether the launcher opened last shows an icon grid whatever
+  // Settings.launcherAppGrid says (the `launcher toggleGrid` IPC call). Set
+  // at each opening and kept until the next, so the panel doesn't change
+  // while it animates away.
+  property bool forceGrid: false
   // The desktop entry ids of the applications (and games) last opened from
   // the launcher, the latest first, at most `maxRecent`.
   readonly property var recentApps: file.adapter.recentApps
   // How many are kept: the most the history setting allows.
   readonly property int maxRecent: Settings.limits.launcherHistory[1]
 
-  function toggle() {
+  // Opens the launcher, as an icon grid with `forceGrid` (else as the
+  // settings say), or closes it when it's open.
+  function toggle(forceGrid) {
     // Asked again while it is still waiting to open: cancel that.
     if (Panels.cancel(root) || root.visible) {
       root.startTab = ""
       root.visible = false
       return
     }
+    root.forceGrid = forceGrid === true
     Panels.open(root, () => root.visible = true)
   }
 

@@ -8,6 +8,7 @@ quickshell -p . ipc call wallpapers applyPod           # apply the Bing picture 
 quickshell -p . ipc call wallpapers applyRandom        # apply a random wallpaper other than the current one, to the focused monitor
 quickshell -p . ipc call wallpapers applyLast          # apply the focused monitor's wallpaper again (e.g. after a new picture of the day was downloaded)
 quickshell -p . ipc call launcher toggle               # open/close the application launcher
+quickshell -p . ipc call launcher toggleGrid           # open/close it as an icon grid, whatever the setting says
 quickshell -p . ipc call shortcuts toggle              # open/close the keyboard shortcuts panel
 quickshell -p . ipc call chatai toggle                 # open/close the chat AI panel
 quickshell -p . ipc call emoji toggle                  # open/close the emoji panel

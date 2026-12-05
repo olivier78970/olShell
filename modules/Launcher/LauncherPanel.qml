@@ -16,7 +16,9 @@ import qs.services
 // them.
 // Tab / Shift+Tab (with or without Ctrl, or Alt+1..6, or a click) switch
 // tabs, keeping the text; Up/Down (or Ctrl+N/P) move, Enter opens, Escape
-// closes.
+// closes. With Settings.launcherAppGrid (or `launcher toggleGrid`), the all, applications, games and
+// web apps tabs show an icon grid, where
+// Left/Right move along a row too.
 ModalPanel {
   id: root
 
@@ -72,21 +74,60 @@ ModalPanel {
   // The height of a result and of a section's heading (the all tab).
   readonly property real resultHeight: 52
   readonly property real headingHeight: 30
+  // Whether this opening wants a grid: always when the IPC call that opened
+  // it asked for one (LauncherState.forceGrid), else as the settings say
+  // (Settings.launcherAppGrid).
+  readonly property bool gridWanted: LauncherState.forceGrid || Settings.launcherAppGrid
+  // Whether the results are an icon grid rather than a list, when wanted
+  // (gridWanted): the all, applications,
+  // games and web apps tabs, searching or not (the all tab's files and web
+  // results get a cell with their glyph). The files and web tabs stay lists.
+  readonly property bool gridMode: root.gridWanted && [root.allTab, root.appsTab, root.gamesTab, root.webAppsTab].includes(root.tab)
+  // The view showing the results, which the keys and the selection act on.
+  readonly property var view: root.gridMode ? grid : list
+  // The grid's columns (Settings.launcherGridColumns), its icon size
+  // (Settings.launcherGridIconSize), and the size of a cell: the icon, its
+  // name under it, and the space around them. The launcher's width follows
+  // from them (see maxPanelWidth).
+  readonly property int gridColumns: Settings.launcherGridColumns
+  readonly property int gridIconSize: Settings.launcherGridIconSize
+  readonly property real cellWidth: root.gridIconSize + 68
+  readonly property real cellHeight: root.gridIconSize + 66
+  // How far Up / Down move the selection: a row of the grid, or one result.
+  readonly property int rowStep: root.gridMode ? root.gridColumns : 1
+  // How far Page Up / Page Down move it: the rows the view shows at once.
+  readonly property int pageStep: root.gridMode ? root.gridColumns * Math.round(root.maxGridHeight / root.cellHeight) : 8
   // The list is as tall as the results it shows, up to as many as the
   // settings ask for (Settings.launcherResults), the rest scrolling; and at
   // least one row, for the hint or "no results".
   readonly property real maxListHeight: Settings.launcherResults * (root.resultHeight + list.spacing) - list.spacing
   readonly property real resultsHeight: root.results.reduce((sum, item) => sum + (item.kind === "heading" ? root.headingHeight : root.resultHeight) + list.spacing, -list.spacing)
-  readonly property real listHeight: Math.max(root.resultHeight, Math.min(root.maxListHeight, root.resultsHeight))
+  // The grid is as tall as its rows, up to the same height.
+  readonly property real gridHeight: Math.ceil(root.results.length / root.gridColumns) * root.cellHeight
+  // The grid's limit: the whole rows that fit in the list's (at least one),
+  // so the last row's icons are never cut off.
+  readonly property real maxGridHeight: Math.max(1, Math.floor(root.maxListHeight / root.cellHeight)) * root.cellHeight
+  readonly property real listHeight: root.gridMode ? Math.max(root.resultHeight, Math.min(root.maxGridHeight, root.gridHeight))
+    : Math.max(root.resultHeight, Math.min(root.maxListHeight, root.resultsHeight))
+  // What an empty view says: a hint for a tab with nothing to show until
+  // something is typed, else that the search is running or found nothing.
+  readonly property string emptyText: I18n.tr(root.query.trim() === "" && root.tab === root.gamesTab ? "launcher.gamesHint"
+    : root.query.trim() === "" && root.tab === root.filesTab ? "launcher.filesHint"
+    : root.query.trim() === "" && root.tab === root.webTab ? "launcher.webHint"
+    : root.query.trim() === "" && root.tab === root.webAppsTab ? "launcher.webAppsHint"
+    : root.filesPending ? "launcher.searching" : "launcher.noResults")
   // The margins, the tabs and the search box, with the space between them
   // and the list.
   readonly property real chromeHeight: 32 + tabBar.height + searchBox.height + 24
 
-  maxPanelWidth: 640
+  // While the settings ask for a grid, as wide as its columns (in every tab,
+  // so the launcher keeps its width when switching), but at least 400 for
+  // the tabs and the search box; else 640. The screen still limits it.
+  maxPanelWidth: root.gridWanted ? Math.max(400, root.gridColumns * root.cellWidth + 32) : 640
   placement: Settings.launcherPlacement
   maxPanelHeight: root.chromeHeight + root.listHeight
   // The search box stays put while the list grows and shrinks.
-  placementHeight: root.chromeHeight + root.maxListHeight
+  placementHeight: root.chromeHeight + (root.gridMode ? root.maxGridHeight : root.maxListHeight)
   focusTarget: input
 
   open: LauncherState.visible
@@ -99,7 +140,7 @@ ModalPanel {
     root.fileResults = []
     root.fileResultsQuery = ""
     input.text = ""
-    list.currentIndex = root.firstSelectable()
+    root.view.currentIndex = root.firstSelectable()
     root.leaveEntry()
     // Pick up applications installed since the last look.
     DesktopLocale.refresh()
@@ -346,8 +387,8 @@ ModalPanel {
     // A click sets the tab bar's own index (no longer bound): keep it right.
     tabBar.currentIndex = root.tab
     root.leaveEntry()
-    list.currentIndex = root.firstSelectable()
-    list.positionViewAtBeginning()
+    root.view.currentIndex = root.firstSelectable()
+    root.view.positionViewAtBeginning()
     if (root.tab === root.filesTab || root.tab === root.allTab) root.searchFiles()
   }
 
@@ -371,9 +412,12 @@ ModalPanel {
     const apps = root.gameResults(query, true)
     const games = root.gameResults(query)
     const items = []
+    // The grid (see gridMode) has no headings: the sections follow each
+    // other in it.
+    const headings = !root.gridWanted
     const section = (title, list) => {
       if (list.length === 0) return
-      items.push({ kind: "heading", title: title })
+      if (headings) items.push({ kind: "heading", title: title })
       for (const item of list) items.push(item)
     }
     if (q === "") {
@@ -400,15 +444,16 @@ ModalPanel {
 
   // Moves the selection by `delta` results, over any heading.
   function move(delta) {
-    if (list.count === 0) return
-    let index = Math.max(0, Math.min(list.count - 1, list.currentIndex + delta))
+    const view = root.view
+    if (view.count === 0) return
+    let index = Math.max(0, Math.min(view.count - 1, view.currentIndex + delta))
     const step = delta > 0 ? 1 : -1
     while (root.results[index]?.kind === "heading") {
       const next = index + step
-      if (next < 0 || next >= list.count) { index = list.currentIndex; break }
+      if (next < 0 || next >= view.count) { index = view.currentIndex; break }
       index = next
     }
-    list.currentIndex = index
+    view.currentIndex = index
   }
 
   // Opens the selected result: runs the application (a terminal one through
@@ -416,8 +461,8 @@ ModalPanel {
   // application, the page in the browser, or the web app (or switches to
   // its window).
   function launchCurrent() {
-    if (list.currentIndex < 0 || list.currentIndex >= root.results.length) return
-    const item = root.results[list.currentIndex]
+    if (root.view.currentIndex < 0 || root.view.currentIndex >= root.results.length) return
+    const item = root.results[root.view.currentIndex]
     if (item.kind === "heading") return
     if (item.kind === "app") LauncherState.addRecent(item.entry.id)
     if (item.kind === "app" && item.entry.runInTerminal) TerminalApps.launch(item.entry.command, item.entry.workingDirectory)
@@ -438,16 +483,16 @@ ModalPanel {
       root.switchTab(event.key - Qt.Key_1)
       event.accepted = true
     } else if (event.key === Qt.Key_Down || (ctrl && (event.key === Qt.Key_N || event.key === Qt.Key_J))) {
-      root.move(1)
+      root.move(root.rowStep)
       event.accepted = true
     } else if (event.key === Qt.Key_Up || (ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K))) {
-      root.move(-1)
+      root.move(-root.rowStep)
       event.accepted = true
     } else if (event.key === Qt.Key_PageDown) {
-      root.move(8)
+      root.move(root.pageStep)
       event.accepted = true
     } else if (event.key === Qt.Key_PageUp) {
-      root.move(-8)
+      root.move(-root.pageStep)
       event.accepted = true
     }
   }
@@ -505,11 +550,20 @@ ModalPanel {
         onTextChanged: {
           root.leaveEntry()
           root.query = input.text
-          list.currentIndex = root.firstSelectable()
-          list.positionViewAtBeginning()
+          root.view.currentIndex = root.firstSelectable()
+          root.view.positionViewAtBeginning()
           if (root.tab === root.filesTab || root.tab === root.allTab) fileTimer.restart()
         }
         onAccepted: root.launchCurrent()
+        // In the grid, Left / Right move along a row instead of the cursor.
+        Keys.onLeftPressed: event => {
+          if (root.gridMode) root.move(-1)
+          else event.accepted = false
+        }
+        Keys.onRightPressed: event => {
+          if (root.gridMode) root.move(1)
+          else event.accepted = false
+        }
 
         ThemedText {
           visible: input.text.length === 0
@@ -523,6 +577,7 @@ ModalPanel {
     // Results
     ListView {
       id: list
+      visible: !root.gridMode
       width: parent.width
       height: parent.height - tabBar.height - searchBox.height - parent.spacing * 2
       clip: true
@@ -677,11 +732,122 @@ ModalPanel {
       ThemedText {
         visible: list.count === 0
         anchors.centerIn: parent
-        text: I18n.tr(root.query.trim() === "" && root.tab === root.gamesTab ? "launcher.gamesHint"
-          : root.query.trim() === "" && root.tab === root.filesTab ? "launcher.filesHint"
-          : root.query.trim() === "" && root.tab === root.webTab ? "launcher.webHint"
-          : root.query.trim() === "" && root.tab === root.webAppsTab ? "launcher.webAppsHint"
-          : root.filesPending ? "launcher.searching" : "launcher.noResults")
+        text: root.emptyText
+        opacity: 0.6
+      }
+    }
+
+    // Results as an icon grid (see gridMode): each application's or web
+    // app's icon with its name under it; a file's, folder's or web result's
+    // glyph with its name or title.
+    GridView {
+      id: grid
+      visible: root.gridMode
+      width: parent.width
+      height: list.height
+      clip: true
+      cellWidth: width / root.gridColumns
+      cellHeight: root.cellHeight
+      boundsBehavior: Flickable.StopAtBounds
+      highlightMoveDuration: 0
+      currentIndex: 0
+
+      model: ScriptModel {
+        values: root.gridMode ? root.results : []
+      }
+
+      delegate: Item {
+        id: cell
+
+        required property var modelData
+        required property int index
+        readonly property bool current: GridView.isCurrentItem
+        // The application, or null for a web app, file or web result.
+        readonly property var app: cell.modelData.kind === "app" ? cell.modelData.entry : null
+        // The application's icon file, or "" when the icon theme doesn't
+        // have it (a glyph is shown instead); a web app's favicon, "" until
+        // it is found.
+        readonly property string appIcon: cell.app ? Quickshell.iconPath(cell.app.icon, true) : (cell.modelData.image ?? "")
+
+        width: grid.cellWidth
+        height: grid.cellHeight
+
+        Rectangle {
+          anchors.fill: parent
+          anchors.margins: 4
+          radius: Theme.radiusFor(height)
+          color: cell.current ? Theme.accentColor : "transparent"
+        }
+
+        Item {
+          id: cellIcon
+          anchors.horizontalCenter: parent.horizontalCenter
+          anchors.top: parent.top
+          anchors.topMargin: 18
+          width: root.gridIconSize
+          height: root.gridIconSize
+
+          // At a fixed size, for the same reason as the list's icons.
+          Image {
+            id: cellImage
+            visible: cell.appIcon !== "" && status !== Image.Error
+            anchors.fill: parent
+            sourceSize.width: cellIcon.width
+            sourceSize.height: cellIcon.height
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            source: cell.appIcon
+          }
+
+          // The generic app glyph, when the icon is missing or its file
+          // can't be read (an icon theme's broken link).
+          ThemedText {
+            visible: !cellImage.visible
+            anchors.centerIn: parent
+            text: cell.app ? "󰀻" : cell.modelData.kind === "file" ? (cell.modelData.isDir ? "󰉋" : "󰈔") : (cell.modelData.icon ?? "")
+            sizeScale: root.gridIconSize / 22
+            color: cell.current ? Theme.backgroundColor : Theme.accentColor
+          }
+        }
+
+        ThemedText {
+          anchors.top: cellIcon.bottom
+          anchors.topMargin: 8
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.leftMargin: 6
+          anchors.rightMargin: 6
+          horizontalAlignment: Text.AlignHCenter
+          elide: Text.ElideRight
+          text: cell.app ? root.describe(cell.app).name : cell.modelData.kind === "file" ? cell.modelData.name : cell.modelData.title
+          color: cell.current ? Theme.backgroundColor : Theme.textColor
+          sizeScale: 0.7
+        }
+
+        MouseArea {
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          // Follow real mouse movement only, as in the list.
+          onPositionChanged: mouse => {
+            grid.currentIndex = cell.index
+            // The tooltip (the real process name) is an application's only.
+            if (cell.app) root.hoverEntry(cell.app, mapToItem(root.panel, mouse.x, mouse.y))
+          }
+          onExited: root.leaveEntry()
+          onClicked: {
+            grid.currentIndex = cell.index
+            root.launchCurrent()
+          }
+        }
+      }
+
+      onContentYChanged: root.leaveEntry()
+
+      ThemedText {
+        visible: grid.count === 0
+        anchors.centerIn: parent
+        text: root.emptyText
         opacity: 0.6
       }
     }

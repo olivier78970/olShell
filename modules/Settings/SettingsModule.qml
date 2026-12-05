@@ -96,7 +96,7 @@ Scope {
 
     // Sets one numeric setting by name (radius, opacity, spacing, barHeight,
     // barMarginTop, barMarginBottom, barMarginLeft, barMarginRight, panelGap,
-    // workspaceCount, launcherResults, launcherHistory, chatAiHistory,
+    // workspaceCount, launcherResults, launcherHistory, launcherGridIconSize, launcherGridColumns, chatAiHistory,
     // barAutoHideDelay, animationDuration, hyprlandAnimationDuration, borderWidth,
     // fontSize, appFontSize, alacrittyFontSize, fontWeight,
     // fontLetterSpacing, wallpaperDuration, wallpaperSideCount, themeSideCount,
@@ -123,7 +123,7 @@ Scope {
     // curvedJoins,
     // curvedJoinsRadiusSame, zoomBlocksInput, fontItalic, fontUnderline,
     // fontOutline, matugenHyprland, matugenZen, matugenBrave, matugenAlacritty, matugenGtk,
-    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, powerConfirm, bingWallpapers,
+    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, launcherAppGrid, powerConfirm, bingWallpapers,
     // chatAiListDir, chatAiFindFiles, chatAiSearchText, chatAiReadFile,
     // chatAiWebSearch, chatAiWebFetch, chatAiShellDocs, chatAiShellIpc,
     // chatAiShowUsage, chatAiShowHint, chatAiShowAccess, gmailEnabled) take
