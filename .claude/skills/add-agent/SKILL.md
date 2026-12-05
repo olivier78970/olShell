@@ -27,7 +27,7 @@ The usage script reads the login and sends its token only to its maker's endpoin
 - **A file** (`~/.codex/auth.json`, `~/.grok/auth.json`, with the environment variable that moves its folder): copy `codex-usage.py` or `grok-usage.py`.
 - **The keyring** (the Secret Service, as `agy` does): read it with `secret-tool lookup <attribute> <value>...` (copy `antigravity-usage.py`). The permission system refuses you any look at the keyring, even listing entries, so ask the user for the entry's label in Seahorse ("Passwords and Keys"). Go programs label it `Password for '<username>' on '<service>'`, which gives the attributes `service <service> username <username>`.
 - **Refreshing**: the script never refreshes or writes the token (the CLI does that when it runs): renewing can replace the refresh token the CLI keeps (Anthropic and OpenAI rotate theirs) and sign it out. The one exception is an access token too short-lived to wait for the CLI (Google's: an hour) whose refresh token the maker doesn't rotate: the script gets a new one in memory with the CLI's public OAuth client and never writes the login (`antigravity-usage.py`). Ask the user before making another such exception.
-- **An embedded OAuth client** id or secret (public by design for an installed app) makes GitHub's push protection refuse the push, once for the secret and once for the id. Tell the user before shipping; the `ship` skill says how to get it through.
+- **An embedded OAuth client** id or secret (public by design for an installed app) makes GitHub's push protection refuse the push, once for the secret and once for the id. Tell the user before shipping; the `deploy` skill says how to get it through.
 
 ## The places to edit
 

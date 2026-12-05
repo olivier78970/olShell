@@ -3,8 +3,8 @@
 # the user asked for them: checks, a one-sentence commit, a merge commit into
 # master, and optionally the push and the deploy. Run from the repo root, on
 # the feature branch with the work uncommitted (or already committed).
-#   ship.sh --check                         only the checks
-#   ship.sh -c "<commit sentence>" -m "<what it does>" [-t "<trailer>"] [--push] [--deploy]
+#   deploy.sh --check                         only the checks
+#   deploy.sh -c "<commit sentence>" -m "<what it does>" [-t "<trailer>"] [--push] [--deploy]
 # -c is the commit's single imperative sentence; -m completes "Merge <branch>: ";
 # -t is the attribution line the session's system reminder gives (added to both
 # messages). Without --push nothing is pushed, without --deploy nothing is
@@ -30,7 +30,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-fail() { echo "ship: $*" >&2; exit 1; }
+fail() { echo "deploy: $*" >&2; exit 1; }
 
 # The checks: debug logging in what is added, the translations, the file list
 # (and a setting check and the shell's errors, shown but not failing).
@@ -41,11 +41,11 @@ checks() {
 # Work of three files or more belongs on a branch (CLAUDE.md, Branches): say so
 # when it is sitting on master, uncommitted.
 if [ "$branch" = master ] && [ "$(git status --porcelain | wc -l)" -ge 3 ]; then
-  echo "ship: note: $(git status --porcelain | wc -l) files changed on master: a medium change gets a branch (git switch -c <name>)"
+  echo "deploy: note: $(git status --porcelain | wc -l) files changed on master: a medium change gets a branch (git switch -c <name>)"
 fi
 
 checks
-[ "$only_check" = 1 ] && { echo "ship: checks pass"; exit 0; }
+[ "$only_check" = 1 ] && { echo "deploy: checks pass"; exit 0; }
 
 [ "$branch" != master ] || fail "on master: switch to the feature branch first (git checkout -b <name>)"
 [ -n "$what" ] || fail "-m \"<what it does>\" is required"
@@ -58,7 +58,7 @@ fi
 git checkout -q master || fail "checkout master"
 git merge --no-ff "$branch" -m "$(message "Merge $branch: $what")" >/dev/null || fail "merge"
 [ -z "$(git status --porcelain)" ] || fail "master isn't clean after the merge"
-echo "ship: merged $branch into master ($(git log -1 --format=%h))"
+echo "deploy: merged $branch into master ($(git log -1 --format=%h))"
 
 # A refused push doesn't stop the deploy (master is merged either way), but
 # the script then ends in failure. GitHub's push protection prints the URLs

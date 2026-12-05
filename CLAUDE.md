@@ -18,7 +18,7 @@ The recurring changes each have a project skill (`.claude/skills/`) listing ever
 - **`remove-feature`**: removing a setting, widget, panel or service (or undoing a change spread over several files), and proving nothing is left.
 - **`multi-monitor`**: anything that depends on which monitor something is on (focused, main, a window's screen, per-monitor settings).
 - **`debug-qml`**: a runtime error, a warning or a feature that misbehaves, starting from `shell.sh errors`.
-- **`ship`**: commit, merge, push and deploy, when asked (`.claude/skills/ship/scripts/ship.sh` does the sequence).
+- **`deploy`**: commit, merge, push and deploy, when asked (`.claude/skills/deploy/scripts/deploy.sh` does the sequence).
 
 There is no build step, linter or test suite. The checks are scripts, run from the repo root:
 - `.claude/scripts/check-all.sh`: runs all the checks below that apply to the change in one go (and the shell's errors); use it before saying a change is done.

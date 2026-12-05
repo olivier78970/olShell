@@ -1,5 +1,5 @@
 ---
-name: ship
+name: deploy
 description: Commit olShell's work the project's way - a branch, a one-sentence commit, a merge commit into master, a push, and optionally the deploy to ~/.config/olShell. Use it whenever the user says commit, push, merge, ship, release or deploy, alone or together ("commit push and deploy"), and not before they ask.
 ---
 
@@ -9,11 +9,11 @@ Only when the user asks, and only the steps they named. A request for "commit" i
 
 ## The script
 
-`.claude/skills/ship/scripts/ship.sh` does the steps below in order, stopping at the first problem, and only the ones its flags name:
+`.claude/skills/deploy/scripts/deploy.sh` does the steps below in order, stopping at the first problem, and only the ones its flags name:
 
 ```sh
-.claude/skills/ship/scripts/ship.sh --check        # only the checks
-.claude/skills/ship/scripts/ship.sh -c "<commit sentence>" -m "<what it does>" -t "<attribution line>" [--push] [--deploy]
+.claude/skills/deploy/scripts/deploy.sh --check        # only the checks
+.claude/skills/deploy/scripts/deploy.sh -c "<commit sentence>" -m "<what it does>" -t "<attribution line>" [--push] [--deploy]
 ```
 
 `-c` is the commit's one imperative sentence, `-m` finishes `Merge <branch>: `, `-t` is the attribution line the session's system reminder gives (it goes on both messages). It must be run on the feature branch, and refuses on master, with `console.log` in the changes, with translations out of step, or with `docs/structure.md` out of date. Only add `--push` or `--deploy` when the user said so. After `--deploy`, tell the user which shell runs (the script fails if both do) and what was backed up. Stop a stray shell by its pid, never with `pkill -f`.
@@ -30,7 +30,7 @@ Only when the user asks, and only the steps they named. A request for "commit" i
 
 `git push origin master`, after the merge. The branch itself isn't pushed unless asked.
 
-GitHub's push protection refuses a push holding something that looks like a secret (`GH013`), such as a CLI's public OAuth client id and secret in a usage script; each finding gives its own `unblock-secret` URL, and a second finding may only show once the first is allowed. Give the user the URLs, with whether the value is really public: when it is, they allow it there and you push again (the commits stay as they are); when it isn't, it comes out of the commit before anything is pushed. `ship.sh` prints these URLs, still deploys, and ends in failure.
+GitHub's push protection refuses a push holding something that looks like a secret (`GH013`), such as a CLI's public OAuth client id and secret in a usage script; each finding gives its own `unblock-secret` URL, and a second finding may only show once the first is allowed. Give the user the URLs, with whether the value is really public: when it is, they allow it there and you push again (the commits stay as they are); when it isn't, it comes out of the commit before anything is pushed. `deploy.sh` prints these URLs, still deploys, and ends in failure.
 
 ## Deploy
 
