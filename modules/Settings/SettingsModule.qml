@@ -96,7 +96,8 @@ Scope {
 
     // Sets one numeric setting by name (radius, opacity, spacing, barHeight,
     // barMarginTop, barMarginBottom, barMarginLeft, barMarginRight, panelGap,
-    // workspaceCount, launcherResults, launcherHistory, launcherGridIconSize, launcherGridColumns, chatAiHistory,
+    // workspaceCount, launcherResults, launcherHistory, launcherGridIconSize, launcherGridColumns,
+    // launcherGridRows, chatAiHistory,
     // barAutoHideDelay, animationDuration, hyprlandAnimationDuration, borderWidth,
     // fontSize, appFontSize, alacrittyFontSize, fontWeight,
     // fontLetterSpacing, wallpaperDuration, wallpaperSideCount, themeSideCount,

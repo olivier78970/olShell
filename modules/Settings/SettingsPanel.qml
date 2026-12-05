@@ -662,7 +662,6 @@ ModalPanel {
     // A provider's model is picked from its list, once there is one.
     if (row.key.startsWith("chatAiModel:")) return root.chatAiModelsStatus(row.providerId) === ""
     if (row.key === "barAutoHideDelay") return Theme.barAutoHide
-    if (row.key === "launcherGridIconSize" || row.key === "launcherGridColumns") return Settings.launcherAppGrid
     if (row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") return Settings.windowTitleTabs
     if (row.key === "barMonitor") return !Settings.barAllMonitors
     if (row.key === "gmailPassword") return Settings.gmailAddress !== ""
@@ -790,7 +789,6 @@ ModalPanel {
     if (row.key === "gmailPassword" && Settings.gmailAddress === "") return I18n.tr("settings.gmailPassword.disabled")
     if (root.webAppActionOf(row) !== null) return I18n.tr("settings.widgetAction.webAppDisabled")
     if (row.key === "barAutoHideDelay" && !Theme.barAutoHide) return I18n.tr("settings.barAutoHide.disabledOff")
-    if ((row.key === "launcherGridIconSize" || row.key === "launcherGridColumns") && !Settings.launcherAppGrid) return I18n.tr("settings.launcherGridIconSize.disabled")
     if ((row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") && !Settings.windowTitleTabs) return I18n.tr("settings.windowTitleTabHeight.disabled")
     if (row.key === "animationDuration" && !Settings.animations) return I18n.tr("settings.animationDuration.disabled")
     if (["hyprlandAnimationDuration", "hyprlandWindowStyle", "hyprlandWorkspaceStyle"].includes(row.key) && !Settings.hyprlandAnimations) return I18n.tr("settings.hyprlandAnimations.disabled")
