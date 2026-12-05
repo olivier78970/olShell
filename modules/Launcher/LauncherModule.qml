@@ -14,6 +14,13 @@ Scope {
     function toggle(): void {
       LauncherState.toggle()
     }
+
+    // Opens the launcher showing an icon grid, whatever
+    // Settings.launcherAppGrid says, or closes it when it's open. The setting
+    // itself doesn't change.
+    function toggleGrid(): void {
+      LauncherState.toggle(true)
+    }
   }
 
   // Keeps the panel a moment after it closes, so it can animate away.

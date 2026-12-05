@@ -174,6 +174,9 @@ Singleton {
     activeWindowLayout: "auto",
     launcherResults: 10,
     launcherHistory: 3,
+    launcherAppGrid: false,
+    launcherGridIconSize: 48,
+    launcherGridColumns: 6,
     launcherEngines: [
       { browser: true, on: true },
       { name: "YouTube", url: "https://www.youtube.com/results?search_query=%s", on: true },
