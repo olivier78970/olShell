@@ -63,6 +63,7 @@ Singleton {
     launcherHistory: [0, 10],
     launcherGridIconSize: [24, 128],
     launcherGridColumns: [3, 10],
+    launcherGridRows: [1, 10],
     chatAiHistory: [0, 200],
     switcherIconSize: [24, 96],
     switcherMaxShown: [3, 20],
@@ -565,6 +566,8 @@ Singleton {
   readonly property int launcherGridIconSize: root.valid("launcherGridIconSize", file.adapter.launcherGridIconSize)
   // How many columns the grid has.
   readonly property int launcherGridColumns: root.valid("launcherGridColumns", file.adapter.launcherGridColumns)
+  // How many rows of the grid show at once, the rest scrolling.
+  readonly property int launcherGridRows: root.valid("launcherGridRows", file.adapter.launcherGridRows)
   // The bar clock: how it shows the date (one of choices.clockDate: the day
   // and month spelled out, abbreviated, in figures, or no date), and whether
   // the time has seconds (without them the clock only changes once a minute).
@@ -1508,6 +1511,7 @@ Singleton {
       property bool launcherAppGrid: Defaults.values.launcherAppGrid
       property int launcherGridIconSize: Defaults.values.launcherGridIconSize
       property int launcherGridColumns: Defaults.values.launcherGridColumns
+      property int launcherGridRows: Defaults.values.launcherGridRows
       property var launcherEngines: Defaults.values.launcherEngines
       property string cpuLayout: Defaults.values.cpuLayout
       property string ramLayout: Defaults.values.ramLayout

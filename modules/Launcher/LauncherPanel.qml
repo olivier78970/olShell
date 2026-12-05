@@ -96,17 +96,17 @@ ModalPanel {
   // How far Up / Down move the selection: a row of the grid, or one result.
   readonly property int rowStep: root.gridMode ? root.gridColumns : 1
   // How far Page Up / Page Down move it: the rows the view shows at once.
-  readonly property int pageStep: root.gridMode ? root.gridColumns * Math.round(root.maxGridHeight / root.cellHeight) : 8
+  readonly property int pageStep: root.gridMode ? root.gridColumns * Settings.launcherGridRows : 8
   // The list is as tall as the results it shows, up to as many as the
   // settings ask for (Settings.launcherResults), the rest scrolling; and at
   // least one row, for the hint or "no results".
   readonly property real maxListHeight: Settings.launcherResults * (root.resultHeight + list.spacing) - list.spacing
   readonly property real resultsHeight: root.results.reduce((sum, item) => sum + (item.kind === "heading" ? root.headingHeight : root.resultHeight) + list.spacing, -list.spacing)
-  // The grid is as tall as its rows, up to the same height.
+  // The grid is as tall as its rows, up to its own limit (maxGridHeight).
   readonly property real gridHeight: Math.ceil(root.results.length / root.gridColumns) * root.cellHeight
-  // The grid's limit: the whole rows that fit in the list's (at least one),
-  // so the last row's icons are never cut off.
-  readonly property real maxGridHeight: Math.max(1, Math.floor(root.maxListHeight / root.cellHeight)) * root.cellHeight
+  // The grid's limit: as many whole rows as the settings ask for
+  // (Settings.launcherGridRows), so the last row's icons are never cut off.
+  readonly property real maxGridHeight: Settings.launcherGridRows * root.cellHeight
   readonly property real listHeight: root.gridMode ? Math.max(root.resultHeight, Math.min(root.maxGridHeight, root.gridHeight))
     : Math.max(root.resultHeight, Math.min(root.maxListHeight, root.resultsHeight))
   // What an empty view says: a hint for a tab with nothing to show until
