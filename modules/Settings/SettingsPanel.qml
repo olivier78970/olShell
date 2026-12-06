@@ -37,7 +37,7 @@ ModalPanel {
   // The rows of every category, top to bottom: the ones holding a setting
   // (see SettingsPages), then the launcher's engines, the web apps, the theme's added apps,
   // the profiles, the clocks and the app opacities.
-  readonly property var allRows: SettingsPages.rows.concat(root.engineRows).concat(root.webAppRows).concat(root.chatAiProviderRows).concat(root.matugenAppRows).concat(root.profileRows).concat(root.worldClockRows).concat(root.gmailRows).concat(root.appOpacityRows)
+  readonly property var allRows: SettingsPages.rows.concat(root.engineRows).concat(root.webAppRows).concat(root.chatAiProviderRows).concat(root.matugenAppRows).concat(root.profileRows).concat(root.worldClockRows).concat(root.gmailRows).concat(root.appOpacityRows).concat(root.dockPinnedRows)
 
   // The Profiles category: a row typing in a name to save the current
   // configuration under (Enter saves; an existing name is replaced), then a
@@ -61,6 +61,30 @@ ModalPanel {
   function profileLabel(name) {
     return name === Profiles.factory ? I18n.tr("settings.profiles.factory") : name
   }
+
+  // The Dock tab's pinned applications, a row each with a button taking it
+  // off, then the row adding one, picked among the installed applications.
+  readonly property var dockPinnedRows: Settings.dockPinned.map((id, index) => ({
+    key: "dockPinned:" + index,
+    category: "dock",
+    kind: "action",
+    pinnedId: id,
+    label: DesktopEntries.byId(id)?.name ?? id,
+    title: index === 0 ? I18n.tr("settings.dockPinned") : ""
+  })).concat([{
+    key: "dockPinnedAdd",
+    category: "dock",
+    kind: "dropdown",
+    label: I18n.tr("settings.dockPinned.add"),
+    title: Settings.dockPinned.length === 0 ? I18n.tr("settings.dockPinned") : ""
+  }])
+
+  // The installed applications not pinned to the dock yet, by name, after
+  // the entry asking to pick one.
+  readonly property var dockPinnedOptions: [{ value: "", text: I18n.tr("settings.dockPinned.pick") }].concat(DesktopEntries.applications.values
+    .filter(entry => !entry.noDisplay && !Settings.dockPinned.includes(entry.id))
+    .map(entry => ({ value: entry.id, text: entry.name }))
+    .sort((a, b) => a.text.localeCompare(b.text)))
 
   // The Clock tab's places for the clocks tab, a row each with a button
   // taking it out, then a row typing in a place to add (Enter searches for
@@ -506,11 +530,13 @@ ModalPanel {
     if (row.key === "panelPick") return SettingsPanelState.panelPage
     // Adding an app holds no value of its own.
     if (row.key === "appOpacityAdd") return ""
+    if (row.key === "dockPinnedAdd") return ""
     if (row.key.startsWith("chatAiModel:")) return ChatAi.providerOf(row.providerId)?.model ?? ""
     if (row.key === "chatAiDefaultProvider") return ChatAi.defaultProviderId
     // Unset, the main monitor is the first one.
     if (row.key === "mainMonitor") return Matugen.mainMonitor
     if (row.key === "barMonitor") return Settings.activeBarMonitor
+    if (row.key === "dockPosition") return Settings.activeDockPosition
     if (row.key === "monitorMode") return MonitorLayout.focused?.mode ?? ""
     if (row.key === "monitorScale") return MonitorLayout.focused?.scale ?? 1
     if (row.key === "monitorMirror") return MonitorLayout.focusedMirror
@@ -589,6 +615,7 @@ ModalPanel {
     if (row.key === "addMatugenApp") return I18n.tr("settings.launcherEngines.addButton")
     if (row.key === "addChatAiProvider") return I18n.tr("settings.launcherEngines.addButton")
     if (row.key.startsWith("worldClock:")) return I18n.tr("settings.worldClocks.remove")
+    if (row.key.startsWith("dockPinned:")) return I18n.tr("settings.worldClocks.remove")
     return ""
   }
 
@@ -644,6 +671,7 @@ ModalPanel {
     if (row.key === "addMatugenApp") root.addMatugenApp()
     if (row.key === "addChatAiProvider") root.addChatAiProvider()
     if (row.key.startsWith("worldClock:")) Settings.removeWorldClock(row.clockIndex)
+    if (row.key.startsWith("dockPinned:")) Settings.unpinDockApp(row.pinnedId)
   }
 
   // Makes the custom theme's colors those of the theme in use (without its
@@ -662,6 +690,7 @@ ModalPanel {
     // A provider's model is picked from its list, once there is one.
     if (row.key.startsWith("chatAiModel:")) return root.chatAiModelsStatus(row.providerId) === ""
     if (row.key === "barAutoHideDelay") return Theme.barAutoHide
+    if (row.key === "dockAutoHideDelay") return Settings.dockAutoHide
     if (row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") return Settings.windowTitleTabs
     if (row.key === "barMonitor") return !Settings.barAllMonitors
     if (row.key === "gmailPassword") return Settings.gmailAddress !== ""
@@ -681,6 +710,7 @@ ModalPanel {
     // A window value following the shell's has nothing of its own to set.
     if (row.key === "windowBorderWidth") return !Settings.windowBorderSame
     if (row.key === "windowRounding") return !Settings.windowRoundingSame
+    if (row.key === "dockSpacing") return !Settings.dockSpacingSame
     if (row.key === "windowGapsIn") return !Settings.windowGapsInSame
     if (row.key === "curvedJoinsRadiusSameRow") return Theme.panelGap <= 0 && Theme.curvedJoins
     if (row.key === "curvedJoinsRadius") return Theme.panelGap <= 0 && Theme.curvedJoins && !Settings.curvedJoinsRadiusSame
@@ -783,12 +813,14 @@ ModalPanel {
     if (root.blurRows.includes(row.key) && !Settings.blur) return I18n.tr("settings.blur.disabledOff")
     if (row.key === "windowBorderWidth" && Settings.windowBorderSame) return I18n.tr("settings.windowBorderSame.disabled")
     if (row.key === "windowRounding" && Settings.windowRoundingSame) return I18n.tr("settings.windowRoundingSame.disabled")
+    if (row.key === "dockSpacing" && Settings.dockSpacingSame) return I18n.tr("settings.dockSpacingSame.disabled")
     if (row.key === "windowGapsIn" && Settings.windowGapsInSame) return I18n.tr("settings.windowGapsInSame.disabled")
     if (row.key === "appFontSize" && !Settings.appFontSync) return I18n.tr("settings.fontSize.disabled")
     if (row.key === "barMonitor" && Settings.barAllMonitors) return I18n.tr("settings.barMonitor.disabled")
     if (row.key === "gmailPassword" && Settings.gmailAddress === "") return I18n.tr("settings.gmailPassword.disabled")
     if (root.webAppActionOf(row) !== null) return I18n.tr("settings.widgetAction.webAppDisabled")
     if (row.key === "barAutoHideDelay" && !Theme.barAutoHide) return I18n.tr("settings.barAutoHide.disabledOff")
+    if (row.key === "dockAutoHideDelay" && !Settings.dockAutoHide) return I18n.tr("settings.dockAutoHide.disabledOff")
     if ((row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") && !Settings.windowTitleTabs) return I18n.tr("settings.windowTitleTabHeight.disabled")
     if (row.key === "animationDuration" && !Settings.animations) return I18n.tr("settings.animationDuration.disabled")
     if (["hyprlandAnimationDuration", "hyprlandWindowStyle", "hyprlandWorkspaceStyle"].includes(row.key) && !Settings.hyprlandAnimations) return I18n.tr("settings.hyprlandAnimations.disabled")
@@ -835,6 +867,7 @@ ModalPanel {
     if (row.key.startsWith("chatAiModel:")) return root.chatAiModelOptions(row.providerId)
     if (row.key === "chatAiDefaultProvider") return ChatAi.known.map(provider => ({ value: provider.id, text: provider.name }))
     if (row.key === "appOpacityAdd") return root.appOpacityOptions
+    if (row.key === "dockPinnedAdd") return root.dockPinnedOptions
     if (row.key === "hyprlandWindowStyle" || row.key === "hyprlandWorkspaceStyle") return Settings.choices[row.key]
       .map(name => ({ value: name, text: I18n.tr("settings.hyprlandStyle." + name) }))
     if (row.key === "windowTitleTabPosition") return root.titleTabPositionOptions
@@ -847,6 +880,7 @@ ModalPanel {
     if (["osdPosition", "volumeOsdPosition", "lockKeysOsdPosition"].includes(row.key)) return root.osdPositionOptions
     if (row.key === "barStyle") return root.barStyleOptions
     if (row.key === "barPosition") return root.barPositionOptions
+    if (row.key === "dockPosition") return root.dockPositionOptions
     if (row.key === "launcherTab") return root.launcherTabOptions
     if (row.key === "clockDate") return root.clockDateOptions
     if (row.key.endsWith("Layout") && Settings.choices[row.key]) return root.layoutOptions
@@ -868,6 +902,18 @@ ModalPanel {
   // Which edge of the screen the bar is on, named in the current language.
   readonly property var barPositionOptions: Settings.choices.barPosition
     .map(name => ({ value: name, text: I18n.tr("settings.barPosition." + name) }))
+  // The dock's edges, named as the bar's, its corners along the top or
+  // bottom edge, as the OSDs', and those along a side edge, drawn as an
+  // upright tab against that side, at its start or end; not those on the
+  // bar's edge, which the dock can't share.
+  readonly property var dockPositionOptions: Settings.choices.dockPosition
+    .filter(name => !Settings.dockOnBarEdge(name))
+    .map(name => {
+      const parts = name.split("-")
+      if (parts.length === 1) return { value: name, text: I18n.tr("settings.barPosition." + name) }
+      if (parts[0] === "top" || parts[0] === "bottom") return { value: name, text: I18n.tr("settings.position." + name) }
+      return { value: name, text: I18n.tr("settings.dockPosition." + name), icon: "tab-" + parts[0] + "-" + (parts[1] === "top" ? "start" : "end") }
+    })
 
   // Where a panel can open, named in the current language.
   readonly property var placementOptions: Settings.panelPlacements
@@ -1119,7 +1165,7 @@ ModalPanel {
     if (!root.rowEnabled(row)) return
     if (row.kind === "slider") {
       root.setSlider(row, (row.key === "monitorBrightness" || (row.key === "workspaceCount" && Settings.workspacesPerMonitor) ? root.sliderValueOf(row) : Settings.get(row.key)) + direction * row.step * steps)
-    } else if ((row.kind === "dropdown" && row.key !== "appOpacityAdd" && !row.key.startsWith("monitor")) || row.kind === "buttons") {
+    } else if ((row.kind === "dropdown" && row.key !== "appOpacityAdd" && row.key !== "dockPinnedAdd" && !row.key.startsWith("monitor")) || row.kind === "buttons") {
       // (Stepping through the apps to add would add each of them, and through
       // the modes would change them one flicker at a time.)
       const values = root.optionsOf(row).map(option => option.value)

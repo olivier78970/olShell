@@ -9,6 +9,7 @@ import qs.modules.AppSwitcher
 import qs.modules.Bar
 import qs.modules.ChatAi
 import qs.modules.Clock
+import qs.modules.Dock
 import qs.modules.Emoji
 import qs.modules.Launcher
 import qs.modules.Lock
@@ -85,6 +86,12 @@ ShellRoot {
   readonly property var notificationRules: NotificationActions.rules
 
   Bar {}
+  // The dock, only built while it is on.
+  LazyLoader {
+    active: Settings.dock
+
+    Dock {}
+  }
   LazyLoader {
     active: Settings.widgetEnabled("clock")
 

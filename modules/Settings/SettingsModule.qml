@@ -97,7 +97,8 @@ Scope {
     // Sets one numeric setting by name (radius, opacity, spacing, barHeight,
     // barMarginTop, barMarginBottom, barMarginLeft, barMarginRight, panelGap,
     // workspaceCount, launcherResults, launcherHistory, launcherGridIconSize, launcherGridColumns,
-    // launcherGridRows, chatAiHistory,
+    // launcherGridRows, dockIconSize, dockSpacing, dockAutoHideDelay, dockMarginTop, dockMarginBottom, dockMarginLeft,
+    // dockMarginRight, chatAiHistory,
     // barAutoHideDelay, animationDuration, hyprlandAnimationDuration, borderWidth,
     // fontSize, appFontSize, alacrittyFontSize, fontWeight,
     // fontLetterSpacing, wallpaperDuration, wallpaperSideCount, themeSideCount,
@@ -124,7 +125,7 @@ Scope {
     // curvedJoins,
     // curvedJoinsRadiusSame, zoomBlocksInput, fontItalic, fontUnderline,
     // fontOutline, matugenHyprland, matugenZen, matugenBrave, matugenAlacritty, matugenGtk,
-    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, launcherAppGrid, powerConfirm, bingWallpapers,
+    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, launcherAppGrid, dock, dockAutoHide, dockOverWindows, dockSpacingSame, dockLauncher, powerConfirm, bingWallpapers,
     // chatAiListDir, chatAiFindFiles, chatAiSearchText, chatAiReadFile,
     // chatAiWebSearch, chatAiWebFetch, chatAiShellDocs, chatAiShellIpc,
     // chatAiShowUsage, chatAiShowHint, chatAiShowAccess, gmailEnabled) take
@@ -199,6 +200,27 @@ Scope {
     // own. The calls below take an engine's place in that list, from 0.
     function engines(): string {
       return JSON.stringify(Settings.launcherEngines)
+    }
+
+    // The applications pinned to the dock, as JSON: their desktop entries'
+    // ids, in order.
+    function dockPinned(): string {
+      return JSON.stringify(Settings.dockPinned)
+    }
+
+    // Pins an application to the dock (at the end), by its desktop entry's
+    // id, or takes it off; moves pinned application `index` (from 0) `steps`
+    // places later (negative: earlier).
+    function pinDockApp(id: string): void {
+      Settings.pinDockApp(id)
+    }
+
+    function unpinDockApp(id: string): void {
+      Settings.unpinDockApp(id)
+    }
+
+    function moveDockPinned(index: int, steps: int): void {
+      Settings.moveDockPinned(index, steps)
     }
 
     // The clock panel's clocks tab's places, as JSON: [{ name, zone }].
@@ -323,7 +345,7 @@ Scope {
     // The same for a setting with a fixed list of choices (wallpaperTransition,
     // wallpaperCarousel, themeCarousel,
     // themeMode, themePill, themeAccent, matugenScheme, matugenSource,
-    // matugenAccent, fontCaps, barStyle, barPosition, hyprlandWindowStyle,
+    // matugenAccent, fontCaps, barStyle, barPosition, dockPosition, hyprlandWindowStyle,
     // hyprlandWorkspaceStyle, windowTitleTabPosition, launcherTab, clockDate, cpuLayout, ramLayout, diskLayout,
     // volumeLayout, networkLayout, activeWindowLayout (auto, vertical or horizontal),
     // switcherOrientation, switcherScope, weatherUnit, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),

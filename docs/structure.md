@@ -180,6 +180,11 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`WeatherTab.qml`](../modules/Clock/WeatherTab.qml): The weather page of the clock popup, from services/Weather.qml: the conditions now (with the place and when it was fetched), the next…
 - [`WorldClockTab.qml`](../modules/Clock/WorldClockTab.qml): The clocks page of the clock popup: the time here, large, by an analog clock and today's date, then a card for each place set in the…
 
+### modules/Dock/
+
+- [`Dock.qml`](../modules/Dock/Dock.qml): The dock: a pill centered along an edge of the main monitor (Settings.activeMainMonitor; the bottom, or the edge of…
+- [`DockCell.qml`](../modules/Dock/DockCell.qml): A button of the dock, sized by the dock, holding its icon as children.
+
 ### modules/Emoji/
 
 - [`EmojiModule.qml`](../modules/Emoji/EmojiModule.qml): The emoji panel (EmojiPanel.qml), built only while it is open and freed once it closes, so a panel that isn't showing takes no memory.

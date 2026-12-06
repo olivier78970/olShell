@@ -30,6 +30,7 @@ Singleton {
     ] },
     { id: "text", icon: "󰛖", label: I18n.tr("settings.category.text") },
     { id: "bar", icon: "󰍜", label: I18n.tr("settings.category.bar") },
+    { id: "dock", icon: "󱂩", label: I18n.tr("settings.category.dock") },
     // Bar widgets: the layout, then one tab for the widgets with settings of
     // their own: a dropdown picks the widget (widgetPages), and the rows of
     // its page are listed under it.
@@ -186,6 +187,26 @@ Singleton {
     { key: "barMarginBottom", category: "bar", kind: "slider", label: I18n.tr("settings.barMarginBottom"), step: 1, format: v => v + " px" },
     { key: "barMarginLeft", category: "bar", kind: "slider", label: I18n.tr("settings.barMarginLeft"), step: 5, format: v => v + " px" },
     { key: "barMarginRight", category: "bar", kind: "slider", label: I18n.tr("settings.barMarginRight"), step: 5, format: v => v + " px" },
+    { key: "dockRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dock"), toggles: [
+      { key: "dock", text: "" }
+    ] },
+    { key: "dockPosition", category: "dock", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.dockPosition") },
+    { key: "dockLauncherRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dockLauncher"), toggles: [
+      { key: "dockLauncher", text: "" }
+    ] },
+    { key: "dockOverWindowsRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dockOverWindows"), toggles: [
+      { key: "dockOverWindows", text: "" }
+    ] },
+    { key: "dockAutoHideRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dockAutoHide"), toggles: [
+      { key: "dockAutoHide", text: "" }
+    ] },
+    { key: "dockAutoHideDelay", category: "dock", kind: "slider", label: I18n.tr("settings.barAutoHideDelay"), step: 50, format: v => v + " ms" },
+    { key: "dockIconSize", category: "dock", kind: "slider", label: I18n.tr("settings.dockIconSize"), step: 4, format: v => v + " px" },
+    { key: "dockSpacing", category: "dock", kind: "slider", same: "dockSpacingSame", sameText: I18n.tr("settings.dockSpacingSame"), label: I18n.tr("settings.dockSpacing"), step: 1, format: v => v + " px" },
+    { key: "dockMarginTop", category: "dock", kind: "slider", label: I18n.tr("settings.dockMarginTop"), step: 1, format: v => v + " px" },
+    { key: "dockMarginBottom", category: "dock", kind: "slider", label: I18n.tr("settings.dockMarginBottom"), step: 1, format: v => v + " px" },
+    { key: "dockMarginLeft", category: "dock", kind: "slider", label: I18n.tr("settings.dockMarginLeft"), step: 5, format: v => v + " px" },
+    { key: "dockMarginRight", category: "dock", kind: "slider", label: I18n.tr("settings.dockMarginRight"), step: 5, format: v => v + " px" },
     { key: "widgetPick", category: "widgets", kind: "dropdown", label: I18n.tr("settings.widgetPick") },
     { key: "workspaceCount", category: "widgetWorkspaces", kind: "slider", settings: ["workspaceCountByMonitor"], label: I18n.tr("settings.workspaceCount"), tooltip: I18n.tr("settings.workspaceCount.tooltip"), step: 1, format: v => String(v) },
     { key: "workspaceCountFromHyprlandRow", category: "widgetWorkspaces", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.workspaceCountFromHyprland"), toggles: [
@@ -553,6 +574,8 @@ Singleton {
     if (categoryId === "panelClock") keys.push("worldClocks")
     // Nor do the Other apps tab's added apps.
     if (categoryId === "themeApps") keys.push("matugenApps")
+    // Nor do the dock's pinned applications.
+    if (categoryId === "dock") keys.push("dockPinned")
     // Nor do the App opacity tab's app opacities.
     if (categoryId === "appOpacity") keys.push("appOpacities")
     return keys
