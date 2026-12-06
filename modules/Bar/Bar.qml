@@ -383,14 +383,17 @@ Scope {
             const parts = text.trim().split(",").map(s => parseInt(s.trim(), 10))
             if (parts.length !== 2 || parts.some(isNaN)) return
             const [cx, cy] = parts
-            const withinX = cx >= root.screen.x && cx < root.screen.x + root.screen.width
-            const withinY = cy >= root.screen.y && cy < root.screen.y + root.screen.height
+            // On the bar's own monitor, both ways: a monitor next to it, past
+            // the edge, is beyond that edge's coordinates too (the bar then
+            // kept coming back while the pointer was anywhere on it).
+            const onScreen = cx >= root.screen.x && cx < root.screen.x + root.screen.width
+              && cy >= root.screen.y && cy < root.screen.y + root.screen.height
             const depth = hoverStrip.depth
-            const nearEdge = ({
-              top: withinX && cy <= root.screen.y + depth,
-              bottom: withinX && cy >= root.screen.y + root.screen.height - depth,
-              left: withinY && cx <= root.screen.x + depth,
-              right: withinY && cx >= root.screen.x + root.screen.width - depth
+            const nearEdge = onScreen && ({
+              top: cy < root.screen.y + depth,
+              bottom: cy >= root.screen.y + root.screen.height - depth,
+              left: cx < root.screen.x + depth,
+              right: cx >= root.screen.x + root.screen.width - depth
             })[Theme.barPosition]
             if (nearEdge) {
               hideTimer.stop()

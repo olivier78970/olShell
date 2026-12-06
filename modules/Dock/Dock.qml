@@ -1,0 +1,708 @@
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Widgets
+import qs.components
+import qs.config
+import qs.services
+
+// The dock: a pill centered along an edge of the main monitor
+// (Settings.activeMainMonitor; the bottom, or the edge of Settings.activeDockPosition,
+// its icons then in a column on the left or right edge, or a corner: at that
+// end of the top or bottom edge ("top-left"...), or of the left or right edge,
+// in a column ("left-top"...)), holding a button opening the launcher as an
+// icon grid (with Settings.dockLauncher), then an icon for each open
+// application, its windows gathered.
+// Pinned applications (Settings.dockPinned) come first and stay while
+// closed. A click on an application focuses its window, or the next of its
+// windows when one already has the focus, or starts it when none is open; a
+// middle click opens a new one; a right click opens its menu (pin or unpin
+// it). Shown while Settings.dock is on (see
+// shell.qml), and it keeps its room free from
+// the windows (or floats over them, with Settings.dockOverWindows), its
+// margins set as the bar's are. With Settings.dockAutoHide
+// it hides exactly as the bar does (see modules/Bar/Bar.qml): it slides off
+// the screen and fades once the pointer has been away from it for
+// Settings.dockAutoHideDelay, the windows taking its room, and comes back,
+// the windows making room again, as soon as the pointer is at its edge.
+PanelWindow {
+  id: root
+
+  // The edge it stands against, where along it (the end of a corner: "left"
+  // or "right" on the top or bottom edge, "top" or "bottom" on a side one;
+  // else "center"), and whether its icons are in a column.
+  readonly property string edge: Settings.activeDockPosition.split("-")[0]
+  readonly property string along: Settings.activeDockPosition.split("-")[1] ?? "center"
+  readonly property bool vertical: root.edge === "left" || root.edge === "right"
+  // The margin on the near side (between the screen edge and the dock), and
+  // on the far one (between the dock and the windows), as the bar's.
+  readonly property int nearMargin: ({ top: Settings.dockMarginTop, bottom: Settings.dockMarginBottom, left: Settings.dockMarginLeft, right: Settings.dockMarginRight })[root.edge]
+  readonly property int farMargin: ({ top: Settings.dockMarginBottom, bottom: Settings.dockMarginTop, left: Settings.dockMarginRight, right: Settings.dockMarginLeft })[root.edge]
+  // The space around the icons inside the pill, across the dock, and at its
+  // ends: what makes the first and last icons as far from the ends as the
+  // bar's widgets are from their pill's (Theme.pillPadding), the icons'
+  // cells bringing their own padding (cellPad) to it.
+  readonly property int padding: 6
+  readonly property real endPadding: Math.max(0, Theme.pillPadding - root.cellPad)
+  readonly property int iconSize: Settings.dockIconSize
+  // The app grid button's glyph next to the applications' icons: its
+  // outline this much of an icon.
+  readonly property real glyphScale: 0.7
+  // The space between two icons, as the bar's between its widgets: the
+  // setting's, or the widget spacing.
+  readonly property real spacing: Settings.dockSpacingSame ? Theme.widgetSpacing : Settings.dockSpacing
+  // Each icon's cell: across the dock, the icon and on the screen edge's
+  // side the room for its window dots; along it, the icon padded by half the
+  // spacing on each side (6 px at most, for its highlight), the rest of the
+  // spacing going between the cells, so the icons are `spacing` apart.
+  readonly property int cellSize: root.iconSize + 12
+  readonly property real cellPad: Math.min(6, root.spacing / 2)
+  readonly property real cellAlong: root.iconSize + 2 * root.cellPad
+  readonly property real cellWidth: root.vertical ? root.cellSize : root.cellAlong
+  readonly property real cellHeight: root.vertical ? root.cellAlong : root.cellSize
+  // Where a cell's icon sits: centered along the dock; across it, 4 px from
+  // the side away from the edge, the dots' room on the other.
+  readonly property real iconX: !root.vertical ? root.cellPad : root.edge === "left" ? 8 : 4
+  readonly property real iconY: root.vertical ? root.cellPad : root.edge === "top" ? 8 : 4
+  // The same for an icon without dots (a pinned application not open):
+  // centered across the dock too.
+  readonly property real centeredX: !root.vertical ? root.cellPad : (root.cellSize - root.iconSize) / 2
+  readonly property real centeredY: root.vertical ? root.cellPad : (root.cellSize - root.iconSize) / 2
+
+  // Whether it hides until the pointer reaches its edge, and whether it is
+  // drawn right now: always, unless auto-hide is on and the pointer has
+  // been away from it for Settings.dockAutoHideDelay.
+  readonly property bool autoHide: Settings.dockAutoHide
+  property bool revealed: !root.autoHide
+  // How long showing or hiding it takes, in ms (0 with animations off).
+  readonly property int revealDuration: Theme.animationDuration
+  // The pill's depth from the edge, and the window's: the pill, plus the
+  // near margin while auto-hiding (the window then reaches the screen edge
+  // itself, carrying the margins inside: see insetLeft...).
+  readonly property real thickness: root.vertical ? pill.width : pill.height
+  readonly property real block: root.thickness + (root.autoHide ? root.nearMargin : 0)
+  // The margins the dock is inset by inside the window, on each side, while
+  // auto-hiding (the window carries them otherwise).
+  readonly property real insetLeft: root.autoHide && root.edge !== "right" ? Settings.dockMarginLeft : 0
+  readonly property real insetRight: root.autoHide && root.edge !== "left" ? Settings.dockMarginRight : 0
+  readonly property real insetTop: root.autoHide && root.edge !== "bottom" ? Settings.dockMarginTop : 0
+  readonly property real insetBottom: root.autoHide && root.edge !== "top" ? Settings.dockMarginBottom : 0
+  // Whether the pointer is on the dock or at its edge, which keeps it shown.
+  // A function rather than a bound property: the hover handlers call it as
+  // their own state changes, before such a binding would have caught up
+  // (it read the old value, and the dock never hid).
+  function hovered() {
+    return stayHover.hovered || stripHover.hovered
+  }
+  // Whether its room is kept free from the windows: from the instant it is
+  // revealed, until its hide animation has finished (as the bar's).
+  property bool spaceReserved: !root.autoHide
+  // Hyprland's own outer gap on the dock's side, added to the room it
+  // reserves while auto-hiding: Hyprland doesn't pad a reservation that
+  // comes and goes this fast (as the bar found). HyprlandWindows.gapsOut
+  // lists them top, right, bottom, left.
+  readonly property real hyprGapsOut: HyprlandWindows.gapsOut[["top", "right", "bottom", "left"].indexOf(root.edge)]
+
+  onRevealedChanged: {
+    if (root.revealed) {
+      unreserveTimer.stop()
+      root.spaceReserved = true
+    } else {
+      unreserveTimer.restart()
+    }
+  }
+  // Whether a full-screen panel is open: its backdrop, over the whole
+  // screen, takes the pointer from the dock, whose hover handlers then say it
+  // left. While auto-hiding, the dock slides away as the panel opens and
+  // stays hidden until it has closed (it then comes back as usual, the
+  // pointer at its edge); it neither watches the edge nor heeds hovering
+  // meanwhile.
+  readonly property bool panelOpen: Panels.all.some(panel => panel.visible)
+
+  onPanelOpenChanged: {
+    if (!root.panelOpen) return
+    hideTimer.stop()
+    if (root.autoHide) root.revealed = false
+  }
+  onAutoHideChanged: {
+    root.revealed = !root.autoHide || root.hovered()
+    unreserveTimer.stop()
+    root.spaceReserved = root.revealed
+  }
+
+  Timer {
+    id: unreserveTimer
+    interval: root.revealDuration
+    onTriggered: root.spaceReserved = false
+  }
+
+  // The applications on the dock: the pinned ones (Settings.dockPinned)
+  // first, in their order, whether open or not, then the other open ones, in
+  // the order their first window opened. Each is { key, appId, entry,
+  // windows }: its desktop entry's id (else its app id) gathering its
+  // windows, the app id to find its icon by, its desktop entry (null for
+  // none) and its windows, Hyprland's toplevels (none for a pinned one not
+  // open).
+  readonly property var apps: {
+    const apps = Settings.dockPinned.map(id => ({ key: id, appId: id, entry: DesktopEntries.byId(id), windows: [] }))
+    for (const toplevel of Hyprland.toplevels.values) {
+      const appId = root.appIdOf(toplevel)
+      if (appId === "") continue
+      const entry = DesktopEntries.heuristicLookup(appId)
+      const key = entry?.id ?? appId
+      const app = apps.find(other => other.key === key)
+      if (app) app.windows.push(toplevel)
+      else apps.push({ key: key, appId: appId, entry: entry, windows: [toplevel] })
+    }
+    return apps
+  }
+
+  screen: Quickshell.screens.find(screen => screen.name === Settings.activeMainMonitor) ?? Quickshell.screens[0]
+
+  // Settings load a moment after this window's first frame, and a margin
+  // the window gets while they are still arriving can be lost (as the bar
+  // found): the margins are held at 0 until they have settled.
+  property bool settled: false
+
+  Timer {
+    interval: 200
+    running: true
+    onTriggered: root.settled = true
+  }
+
+  // Spans its edge of the screen between the margins across it, the pill
+  // centered in it; only the pill's strip takes the pointer, the rest
+  // passing through to the windows. The margin on the far side isn't the
+  // window's but part of the room it keeps (exclusiveZone). While
+  // auto-hiding, the window reaches the screen's edges instead, the margins
+  // inside it, so the pointer at the edge is in the window.
+  anchors {
+    top: root.edge !== "bottom"
+    bottom: root.edge !== "top"
+    left: root.edge !== "right"
+    right: root.edge !== "left"
+  }
+  margins.top: root.settled && !root.autoHide && root.edge !== "bottom" ? Settings.dockMarginTop : 0
+  margins.bottom: root.settled && !root.autoHide && root.edge !== "top" ? Settings.dockMarginBottom : 0
+  margins.left: root.settled && !root.autoHide && root.edge !== "right" ? Settings.dockMarginLeft : 0
+  margins.right: root.settled && !root.autoHide && root.edge !== "left" ? Settings.dockMarginRight : 0
+  implicitWidth: root.vertical ? root.block : pill.width
+  implicitHeight: root.vertical ? pill.height : root.block
+  // The room kept free from the windows: the pill and the far margin, plus
+  // Hyprland's gap while auto-hiding, and only while its space is reserved;
+  // none with Settings.dockOverWindows, the dock then floating over them.
+  exclusionMode: ExclusionMode.Normal
+  exclusiveZone: {
+    if (!root.settled || Settings.dockOverWindows) return 0
+    if (root.autoHide && !root.spaceReserved) return 0
+    const zone = root.thickness + root.farMargin
+    return root.autoHide ? zone + root.hyprGapsOut : zone
+  }
+  color: "transparent"
+  focusable: false
+  // While hidden, only the strip flush with the screen edge takes the
+  // pointer, so it can find the dock again; once shown, the dock's strip
+  // does too.
+  mask: Region {
+    item: root.autoHide && !root.revealed ? hoverStrip : zone
+
+    Region {
+      item: root.autoHide ? hoverStrip : nothing
+    }
+  }
+
+  Item {
+    id: nothing
+  }
+
+  // Flush with the screen edge, along the whole window, while
+  // auto-hiding: the pointer resting there keeps the dock shown.
+  Item {
+    id: hoverStrip
+    readonly property real depth: 10
+    x: root.edge === "right" ? parent.width - width : 0
+    y: root.edge === "bottom" ? parent.height - height : 0
+    width: root.vertical ? hoverStrip.depth : parent.width
+    height: root.vertical ? parent.height : hoverStrip.depth
+
+    HoverHandler {
+      id: stripHover
+      onHoveredChanged: root.hoverChanged()
+    }
+  }
+
+  // The pointer left the dock and its edge: hides after the delay.
+  function hoverChanged() {
+    // (Not while an icon is dragged: it holds the pointer; nor while an
+    // icon's menu is open, which keeps the dock shown.)
+    if (root.panelOpen || root.dragIndex >= 0 || menu.visible) return
+    if (root.hovered()) hideTimer.stop()
+    else if (root.autoHide) hideTimer.restart()
+  }
+
+  // Reveals the dock once the pointer reaches its edge, polling Hyprland's
+  // cursor position as the bar does: a quick flick to the edge can cross the
+  // strip without a single event in it. The edge is where the dock's window
+  // starts: the screen's, or past what other surfaces reserve there (the
+  // bar on the same edge), as Hyprland's monitor list gives it.
+  Timer {
+    interval: 50
+    running: root.autoHide && !root.revealed && !root.panelOpen
+    repeat: true
+    onTriggered: edgeCheck.running = true
+  }
+
+  Process {
+    id: edgeCheck
+    // The pointer's position on the first line, then the monitors as JSON.
+    command: ["hyprctl", "--batch", "cursorpos ; j/monitors"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        const newline = text.indexOf("\n")
+        const parts = text.slice(0, newline).trim().split(",").map(part => parseInt(part.trim(), 10))
+        if (parts.length !== 2 || parts.some(isNaN)) return
+        const [cx, cy] = parts
+        let monitor = null
+        try {
+          monitor = JSON.parse(text.slice(newline + 1)).find(other => other.name === root.screen.name)
+        } catch (e) {}
+        // The room reserved on the dock's edge (Hyprland lists left, top,
+        // right, bottom), but for the dock's own while it is still kept
+        // (during its hide animation).
+        const reserved = monitor?.reserved?.[["left", "top", "right", "bottom"].indexOf(root.edge)] ?? 0
+        const offset = Math.max(0, reserved - root.exclusiveZone)
+        const screen = root.screen
+        // On the dock's own monitor, both ways: a monitor next to it, past
+        // the edge, is beyond that edge's coordinates too (the dock then kept
+        // coming back while the pointer was anywhere on it).
+        const onScreen = cx >= screen.x && cx < screen.x + screen.width
+          && cy >= screen.y && cy < screen.y + screen.height
+        const depth = hoverStrip.depth
+        const nearEdge = onScreen && ({
+          top: cy >= screen.y + offset && cy < screen.y + offset + depth,
+          bottom: cy < screen.y + screen.height - offset && cy >= screen.y + screen.height - offset - depth,
+          left: cx >= screen.x + offset && cx < screen.x + offset + depth,
+          right: cx < screen.x + screen.width - offset && cx >= screen.x + screen.width - offset - depth
+        })[root.edge]
+        // (A poll still running as the dock was revealed by the one before
+        // it is ignored: it would stop the hide timer the pointer leaving
+        // the edge has just started, and the dock would stay shown.)
+        if (nearEdge && !root.revealed && !root.panelOpen) {
+          root.revealed = true
+          // Hides after the delay unless the pointer is on the dock or its
+          // edge (it may have flicked to the edge and away without a hover
+          // event, and then no leaving one starts the timer either).
+          if (root.hovered()) hideTimer.stop()
+          else hideTimer.restart()
+        }
+      }
+    }
+  }
+
+  Timer {
+    id: hideTimer
+    interval: Settings.dockAutoHideDelay
+    onTriggered: root.revealed = false
+  }
+
+  // A window's application id: its Wayland app id, or else its Hyprland
+  // class ("" for a window not mapped yet).
+  function appIdOf(toplevel) {
+    return toplevel.wayland?.appId || toplevel.lastIpcObject?.class || ""
+  }
+
+  // The application being dragged (its place in `apps`; -1 for none) and how
+  // far along the dock, in pixels. While it is, the icons between where it
+  // was and where it would go move aside (shiftOf), and its own follows the
+  // pointer.
+  property int dragIndex: -1
+  property real dragOffset: 0
+  // From one application's icon to the next's.
+  readonly property real pitch: root.iconSize + root.spacing
+  // Where the dragged application would go. A pinned one, among the pinned
+  // ones. Another one, among or right after the pinned ones, to be pinned
+  // there; further on, or without a desktop entry to start it by, nowhere
+  // (its own place).
+  readonly property int dropIndex: {
+    if (root.dragIndex < 0) return -1
+    const pinned = Settings.dockPinned.length
+    const target = Math.max(0, Math.min(root.apps.length - 1, Math.round(root.dragIndex + root.dragOffset / root.pitch)))
+    if (root.dragIndex < pinned) return Math.min(target, pinned - 1)
+    if (target > pinned || !root.apps[root.dragIndex].entry) return root.dragIndex
+    return target
+  }
+
+  // How far application `index`'s icon moves aside for the dragged one.
+  function shiftOf(index) {
+    const from = root.dragIndex
+    const to = root.dropIndex
+    if (from < 0 || index === from) return 0
+    if (from < to && index > from && index <= to) return -root.pitch
+    if (to < from && index >= to && index < from) return root.pitch
+    return 0
+  }
+
+  // The dragged application was let go: moves it where it would go (a
+  // pinned one), or pins it there (another one).
+  function drop() {
+    const from = root.dragIndex
+    const to = root.dropIndex
+    const app = root.apps[from]
+    root.dragIndex = -1
+    root.dragOffset = 0
+    if (from >= 0 && to !== from) {
+      if (from < Settings.dockPinned.length) Settings.moveDockPinned(from, to - from)
+      else Settings.pinDockApp(app.entry.id, to)
+    }
+    root.hoverChanged()
+  }
+
+  // A click on an application: focuses its window (see focusApp), or starts
+  // it when none is open (a pinned one).
+  function activate(app) {
+    menu.visible = false
+    if (app.windows.length > 0) root.focusApp(app)
+    else app.entry?.execute()
+  }
+
+  // Focuses one of an application's windows: the one after the focused one
+  // when it has the focus already (going round), else its first.
+  function focusApp(app) {
+    const current = app.windows.findIndex(window => window.activated)
+    const window = app.windows[(current + 1) % app.windows.length]
+    Hyprland.dispatch("hl.dsp.focus({ window = " + JSON.stringify("address:0x" + window.address.replace(/^0x/, "")) + " })")
+  }
+
+  // An application's icon: its desktop entry's (`entry`: a theme icon, or a
+  // file for an absolute path), or else one named after its app id; "" when
+  // the icon theme has neither (as in the bar's window title).
+  function iconOf(appId, entry) {
+    const icon = entry ? entry.icon : ""
+    if (icon.startsWith("/")) return "file://" + icon
+    if (icon !== "") return Quickshell.iconPath(icon, true)
+    return Quickshell.iconPath(appId, true) || Quickshell.iconPath(appId.toLowerCase(), true)
+  }
+
+  // The dock's strip: across the window, as long as the pill. Centered
+  // between the side insets, or at their end for a corner (placed, not
+  // anchored: anchors turned on and off as the edge changes leave stale
+  // sizes).
+  Item {
+    id: zone
+    readonly property real spanWidth: parent.width - root.insetLeft - root.insetRight
+    readonly property real spanHeight: parent.height - root.insetTop - root.insetBottom
+    x: root.vertical ? 0 : root.insetLeft + (root.along === "left" ? 0 : root.along === "right" ? zone.spanWidth - width : (zone.spanWidth - width) / 2)
+    y: !root.vertical ? 0 : root.insetTop + (root.along === "top" ? 0 : root.along === "bottom" ? zone.spanHeight - height : (zone.spanHeight - height) / 2)
+    width: root.vertical ? parent.width : pill.width
+    height: root.vertical ? pill.height : parent.height
+
+    // Once shown, the pointer anywhere in the strip keeps it shown.
+    HoverHandler {
+      id: stayHover
+      onHoveredChanged: root.hoverChanged()
+    }
+
+    Rectangle {
+      id: pill
+      // Against the edge, past the near margin while auto-hiding (the
+      // window then carries it inside).
+      x: root.edge === "left" ? root.insetLeft : root.edge === "right" ? parent.width - width - root.insetRight : 0
+      y: root.edge === "top" ? root.insetTop : root.edge === "bottom" ? parent.height - height - root.insetBottom : 0
+      // Slides out past the edge and fades while hidden, as the bar.
+      opacity: root.revealed ? 1 : 0
+
+      Behavior on opacity {
+        NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic }
+      }
+
+      transform: Translate {
+        x: root.revealed || !root.vertical ? 0 : (root.edge === "left" ? -pill.width : pill.width)
+        y: root.revealed || root.vertical ? 0 : (root.edge === "top" ? -pill.height : pill.height)
+
+        Behavior on x {
+          NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic }
+        }
+
+        Behavior on y {
+          NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic }
+        }
+      }
+      width: row.implicitWidth + (root.vertical ? root.padding : root.endPadding) * 2
+      height: row.implicitHeight + (root.vertical ? root.endPadding : root.padding) * 2
+      radius: Theme.radiusFor(Math.min(width, height))
+      color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
+      border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
+      border.width: Theme.borderWidth
+
+      // The cells in a line, or a column on a side edge, the icons `spacing`
+      // apart (the cells' own padding is part of it).
+      Grid {
+        id: row
+        x: root.vertical ? root.padding : root.endPadding
+        y: root.vertical ? root.endPadding : root.padding
+        rows: root.vertical ? -1 : 1
+        columns: root.vertical ? 1 : -1
+        spacing: root.spacing - 2 * root.cellPad
+
+        // The launcher button: opens the launcher as an icon grid (a middle
+        // click opens it as the settings say). Along the dock, as long as its
+        // glyph's drawn outline (smaller than an icon) plus the cells'
+        // padding, so it is `spacing` from the first application as they are
+        // from each other.
+        DockCell {
+          id: launcherCell
+          // The glyph's outline along the dock.
+          readonly property real ink: root.vertical ? launcherMetrics.tightBoundingRect.height : launcherMetrics.tightBoundingRect.width
+
+          visible: Settings.dockLauncher && Settings.widgetEnabled("launcher")
+          width: root.vertical ? root.cellWidth : launcherCell.ink + 2 * root.cellPad
+          height: root.vertical ? launcherCell.ink + 2 * root.cellPad : root.cellHeight
+          onClicked: LauncherState.toggle(true)
+          onMiddleClicked: LauncherState.toggle()
+
+          // The glyph's outline at a 100 px font, to size the font so the
+          // outline is `glyphScale` of an application's icon (a font's glyph
+          // only fills part of its size).
+          TextMetrics {
+            id: referenceMetrics
+            font.family: launcherGlyph.font.family
+            font.weight: launcherGlyph.font.weight
+            font.pixelSize: 100
+            text: launcherGlyph.text
+          }
+
+          // The glyph's outline at its size, and where its baseline sits in
+          // the text, to place the outline exactly.
+          TextMetrics {
+            id: launcherMetrics
+            font: launcherGlyph.font
+            text: launcherGlyph.text
+          }
+
+          FontMetrics {
+            id: launcherFont
+            font: launcherGlyph.font
+          }
+
+          // Its outline centered in the button both ways: it has no window
+          // dots to leave room for, as an application's icon does.
+          ThemedText {
+            id: launcherGlyph
+            readonly property rect ink: launcherMetrics.tightBoundingRect
+            readonly property real largest: Math.max(referenceMetrics.tightBoundingRect.width, referenceMetrics.tightBoundingRect.height)
+
+            x: (launcherCell.width - launcherGlyph.ink.width) / 2 - launcherGlyph.ink.x
+            y: (launcherCell.height - launcherGlyph.ink.height) / 2 - launcherFont.ascent - launcherGlyph.ink.y
+            font.pixelSize: launcherGlyph.largest > 0 ? root.iconSize * root.glyphScale * 100 / launcherGlyph.largest : root.iconSize * 0.7
+            text: "󰀻"
+          }
+        }
+
+        Repeater {
+          model: root.apps
+
+          DockCell {
+            id: cell
+            required property var modelData
+            required property int index
+            readonly property string iconSource: root.iconOf(cell.modelData.appId, cell.modelData.entry)
+            readonly property bool focused: cell.modelData.windows.some(window => window.activated)
+            // Where its icon sits: leaving room for its window dots, or
+            // centered without any.
+            readonly property real iconX: cell.modelData.windows.length > 0 ? root.iconX : root.centeredX
+            readonly property real iconY: cell.modelData.windows.length > 0 ? root.iconY : root.centeredY
+            // Whether it is the one dragged, and how far it is moved along
+            // the dock: with the pointer, or aside for the dragged one.
+            readonly property bool dragged: root.dragIndex === cell.index
+            readonly property real offset: cell.dragged ? root.dragOffset : root.shiftOf(cell.index)
+
+            width: root.cellWidth
+            height: root.cellHeight
+            // The dragged icon above the others.
+            z: cell.dragged ? 1 : 0
+            draggable: true
+            onClicked: root.activate(cell.modelData)
+            onMiddleClicked: cell.modelData.entry?.execute()
+            onDragMoved: (dx, dy) => {
+              root.dragIndex = cell.index
+              root.dragOffset = root.vertical ? dy : dx
+            }
+            onDropped: root.drop()
+            onRightClicked: root.openMenu(cell.modelData, cell)
+
+            transform: Translate {
+              x: root.vertical ? 0 : cell.offset
+              y: root.vertical ? cell.offset : 0
+
+              // The others slide aside; the dragged one keeps up with the
+              // pointer.
+              Behavior on x {
+                enabled: !cell.dragged
+                NumberAnimation { duration: Theme.animationDuration; easing.type: Easing.OutCubic }
+              }
+              Behavior on y {
+                enabled: !cell.dragged
+                NumberAnimation { duration: Theme.animationDuration; easing.type: Easing.OutCubic }
+              }
+            }
+
+            IconImage {
+              id: icon
+              visible: cell.iconSource !== "" && icon.status !== Image.Error
+              x: cell.iconX
+              y: cell.iconY
+              implicitSize: root.iconSize
+              source: cell.iconSource
+            }
+
+            // The generic glyph, where there's no icon to show (as in the
+            // launcher).
+            ThemedText {
+              visible: !icon.visible
+              x: cell.iconX + (root.iconSize - width) / 2
+              y: cell.iconY + (root.iconSize - height) / 2
+              font.pixelSize: root.iconSize * 0.7
+              text: "󰀻"
+            }
+
+            // A dot per window (three at most), on the screen edge's side, in
+            // the accent color while one of them has the focus.
+            Grid {
+              x: !root.vertical ? (parent.width - width) / 2 : root.edge === "left" ? 2 : parent.width - width - 2
+              y: root.vertical ? (parent.height - height) / 2 : root.edge === "top" ? 2 : parent.height - height - 2
+              rows: root.vertical ? -1 : 1
+              columns: root.vertical ? 1 : -1
+              spacing: 3
+
+              Repeater {
+                model: Math.min(cell.modelData.windows.length, 3)
+
+                Rectangle {
+                  width: 4
+                  height: 4
+                  radius: 2
+                  color: cell.focused ? Theme.accentColor : Theme.textColor
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // Opens application `app`'s menu by its icon `cell`: pinning it to the
+  // dock, or taking it off (none for one that can't be pinned, without a
+  // desktop entry to start it by).
+  function openMenu(app, cell) {
+    const pinned = Settings.dockPinned.includes(app.key)
+    if (!pinned && !app.entry) return
+    menu.app = app
+    menu.pinned = pinned
+    // Anchored on the icon, centered on it, and pushed out to
+    // the dock's outer side, as far from it as the bar's menus are from the
+    // bar (Theme.panelOffset: the panel gap, or with none, flush over the
+    // border).
+    const at = cell.mapToItem(pill, 0, 0)
+    const gap = Theme.panelOffset()
+    menu.push = ({
+      top: pill.height - at.y - cell.height,
+      bottom: at.y,
+      left: pill.width - at.x - cell.width,
+      right: at.x
+    })[root.edge] + gap
+    menu.anchor.item = cell
+    menu.visible = true
+  }
+
+  // An application's menu, a popup by its icon on the side away from the
+  // screen edge (see openMenu). A click on an entry, or anywhere else, closes it.
+  PopupWindow {
+    id: menu
+
+    // The application it's for, and whether it is pinned.
+    property var app: null
+    property bool pinned: false
+
+    visible: false
+    color: "transparent"
+    // How far past the icon's outer side it opens (see openMenu).
+    property real push: 0
+
+    anchor.edges: ({ top: Edges.Bottom, bottom: Edges.Top, left: Edges.Right, right: Edges.Left })[root.edge]
+    anchor.gravity: ({ top: Edges.Bottom, bottom: Edges.Top, left: Edges.Right, right: Edges.Left })[root.edge]
+    anchor.margins.top: root.edge === "bottom" ? -menu.push : 0
+    anchor.margins.bottom: root.edge === "top" ? -menu.push : 0
+    anchor.margins.left: root.edge === "right" ? -menu.push : 0
+    anchor.margins.right: root.edge === "left" ? -menu.push : 0
+    implicitWidth: entries.implicitWidth + 12
+    implicitHeight: entries.implicitHeight + 12
+
+    onVisibleChanged: if (!menu.visible) root.hoverChanged()
+
+    // While it's open, an invisible surface over the whole screen takes any
+    // click outside it (on the dock too), closes it and swallows the click,
+    // as the bar's click catcher does. Not a HyprlandFocusGrab: one counted
+    // clicks on the menu itself as outside it, so its entries never got
+    // them (and with the menu alone in it, it never took at all). The menu,
+    // a popup of the dock's layer surface, still gets the pointer over it.
+    // Its own namespace keeps it out of the blur rule (see services/Blur.qml).
+    PanelWindow {
+      visible: menu.visible
+      screen: root.screen
+      WlrLayershell.layer: WlrLayer.Overlay
+      WlrLayershell.namespace: "quickshell:backdrop"
+      anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+      }
+      color: "transparent"
+      focusable: false
+      exclusionMode: ExclusionMode.Ignore
+
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+        onPressed: menu.visible = false
+      }
+    }
+
+    Rectangle {
+      anchors.fill: parent
+      radius: Theme.radiusFor(Math.min(width, height))
+      color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
+      border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
+      border.width: Theme.borderWidth
+    }
+
+    Column {
+      id: entries
+      x: 6
+      y: 6
+
+      PowerMenuOption {
+        visible: !menu.pinned
+        icon: "󰐃"
+        label: I18n.tr("dock.pin")
+        onClicked: {
+          menu.visible = false
+          Settings.pinDockApp(menu.app.entry.id)
+        }
+      }
+
+      PowerMenuOption {
+        visible: menu.pinned
+        icon: "󰐄"
+        label: I18n.tr("dock.unpin")
+        onClicked: {
+          menu.visible = false
+          Settings.unpinDockApp(menu.app.key)
+        }
+      }
+    }
+  }
+}

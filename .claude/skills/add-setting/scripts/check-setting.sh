@@ -50,7 +50,9 @@ else
   optional "Theme.qml (visual settings)" "Settings\.$key\b" config/Theme.qml
 fi
 
-check "SettingsPages.qml row or toggle" "key: \"$key\"" modules/Settings/SettingsPages.qml
+# A slider's link button (SameButton) names its setting as `same:` on the
+# slider's row.
+check "SettingsPages.qml row or toggle" "(key|same): \"$key\"" modules/Settings/SettingsPages.qml
 check "SettingsModule.qml IPC comment" "\b$key\b" modules/Settings/SettingsModule.qml
 
 # Its label must be in each of the three dictionaries (en, fr, es): the text

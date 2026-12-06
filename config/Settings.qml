@@ -62,6 +62,13 @@ Singleton {
     launcherResults: [3, 20],
     launcherHistory: [0, 10],
     launcherGridIconSize: [24, 128],
+    dockIconSize: [24, 72],
+    dockSpacing: [0, 24],
+    dockAutoHideDelay: [0, 3000],
+    dockMarginTop: [0, 100],
+    dockMarginBottom: [0, 100],
+    dockMarginLeft: [0, 300],
+    dockMarginRight: [0, 300],
     launcherGridColumns: [3, 10],
     launcherGridRows: [1, 10],
     chatAiHistory: [0, 200],
@@ -102,6 +109,7 @@ Singleton {
   // surface_container_* ones ("normal" is surface_container).
   readonly property var choices: ({
     barPosition: ["top", "bottom", "left", "right"],
+    dockPosition: ["top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "left-top", "right-top", "left-bottom", "right-bottom"],
     barStyle: ["widgets", "full"],
     cpuLayout: ["auto", "vertical", "horizontal"],
     ramLayout: ["auto", "vertical", "horizontal"],
@@ -560,6 +568,56 @@ Singleton {
   // How many of the applications last opened the launcher lists first with
   // an empty search (0: none).
   readonly property int launcherHistory: root.valid("launcherHistory", file.adapter.launcherHistory)
+  // Whether the dock (modules/Dock/Dock.qml) shows along the bottom of the
+  // main monitor: a launcher button and the open applications.
+  readonly property bool dock: root.valid("dock", file.adapter.dock)
+  // The edge of the screen the dock stands against, centered on it, or a
+  // corner: at that end of the top or bottom edge ("top-left"...), or of
+  // the left or right edge, the dock in a column ("left-top"...).
+  readonly property string dockPosition: root.valid("dockPosition", file.adapter.dockPosition)
+  // Whether the dock position `position` is on the edge the bar takes on the
+  // dock's monitor (the main one): the dock can't share it, though a
+  // vertical corner ("left-top"...) touching the bar's edge runs the other
+  // way and can.
+  function dockOnBarEdge(position) {
+    return root.barShownOn(root.activeMainMonitor) && position.split("-")[0] === root.barPosition
+  }
+  // The dock position in effect: dockPosition, or the same place on the
+  // opposite edge while that is the bar's (the saved one is kept for when
+  // the bar moves).
+  readonly property string activeDockPosition: {
+    if (!root.dockOnBarEdge(root.dockPosition)) return root.dockPosition
+    const parts = root.dockPosition.split("-")
+    parts[0] = ({ top: "bottom", bottom: "top", left: "right", right: "left" })[parts[0]]
+    return parts.join("-")
+  }
+  // Whether the dock slides away until the pointer reaches its edge, and
+  // how long the pointer has to be away from it before it does, in ms.
+  readonly property bool dockAutoHide: root.valid("dockAutoHide", file.adapter.dockAutoHide)
+  readonly property int dockAutoHideDelay: root.valid("dockAutoHideDelay", file.adapter.dockAutoHideDelay)
+  // Whether the dock starts with its button opening the launcher as an icon
+  // grid (only while the launcher widget is enabled, too).
+  readonly property bool dockLauncher: root.valid("dockLauncher", file.adapter.dockLauncher)
+  // The applications always on the dock, first, in this order, by their
+  // desktop entry's id: started by a click while none of their windows is
+  // open.
+  readonly property var dockPinned: root.valid("dockPinned", file.adapter.dockPinned)
+  // Whether the dock floats over the windows rather than keeping its room
+  // free from them.
+  readonly property bool dockOverWindows: root.valid("dockOverWindows", file.adapter.dockOverWindows)
+  // The size of the dock's icons, in pixels.
+  readonly property int dockIconSize: root.valid("dockIconSize", file.adapter.dockIconSize)
+  // The space between the dock's icons, in pixels, or with dockSpacingSame
+  // the widget spacing (`spacing`, the Appearance tab's).
+  readonly property int dockSpacing: root.valid("dockSpacing", file.adapter.dockSpacing)
+  readonly property bool dockSpacingSame: root.valid("dockSpacingSame", file.adapter.dockSpacingSame)
+  // The dock's margins, as the bar's, each on its side of the screen: the
+  // one on its edge's side from that edge, the opposite one between it and
+  // the windows, and the two across, the dock centered between them.
+  readonly property int dockMarginTop: root.valid("dockMarginTop", file.adapter.dockMarginTop)
+  readonly property int dockMarginBottom: root.valid("dockMarginBottom", file.adapter.dockMarginBottom)
+  readonly property int dockMarginLeft: root.valid("dockMarginLeft", file.adapter.dockMarginLeft)
+  readonly property int dockMarginRight: root.valid("dockMarginRight", file.adapter.dockMarginRight)
   // Whether the applications and games tabs show an icon grid rather than a list.
   readonly property bool launcherAppGrid: root.valid("launcherAppGrid", file.adapter.launcherAppGrid)
   // The size of the grid's icons, in pixels.
@@ -862,6 +920,30 @@ Singleton {
     root.set("worldClocks", root.worldClocks.concat([{ name: name, zone: zone }]))
   }
 
+  // Pins an application to the dock by its desktop entry's id: at place
+  // `index` among the pinned ones (from 0), or at the end without one.
+  function pinDockApp(id, index) {
+    if (typeof id !== "string" || id.trim() === "" || root.dockPinned.includes(id.trim())) return
+    const list = root.dockPinned.slice()
+    const at = typeof index === "number" && index >= 0 ? Math.min(index, list.length) : list.length
+    list.splice(at, 0, id.trim())
+    root.set("dockPinned", list)
+  }
+
+  // Takes an application off the dock's pinned ones.
+  function unpinDockApp(id) {
+    root.set("dockPinned", root.dockPinned.filter(other => other !== id))
+  }
+
+  // Moves pinned application `index` `steps` places later (negative: earlier).
+  function moveDockPinned(index, steps) {
+    const list = root.dockPinned.slice()
+    const target = Math.max(0, Math.min(list.length - 1, index + steps))
+    if (index < 0 || index >= list.length || target === index) return
+    list.splice(target, 0, list.splice(index, 1)[0])
+    root.set("dockPinned", list)
+  }
+
   function removeWorldClock(index) {
     root.set("worldClocks", root.worldClocks.filter((clock, other) => other !== index))
   }
@@ -941,6 +1023,13 @@ Singleton {
     // The search engines: the valid ones, with the browser's once (put first
     // if it went missing).
     // The clocks tab's places: those with a name and a time zone's name.
+    if (key === "dockPinned") {
+      const ids = []
+      for (const id of root.asArray(value)) {
+        if (typeof id === "string" && id.trim() !== "" && !ids.includes(id.trim())) ids.push(id.trim())
+      }
+      return ids
+    }
     if (key === "worldClocks") {
       return root.asArray(value).filter(clock => clock !== null && typeof clock === "object"
           && typeof clock.name === "string" && clock.name.trim().length > 0
@@ -1313,6 +1402,12 @@ Singleton {
       root.addAppOpacity(value)
       return
     }
+    // An application to pin to the dock, by its desktop entry's id (the
+    // settings panel's row adding one).
+    if (key === "dockPinnedAdd") {
+      root.pinDockApp(value)
+      return
+    }
     // A chat AI provider's model, by the provider's id (the settings panel's
     // model rows).
     if (typeof key === "string" && key.startsWith("chatAiModel:")) {
@@ -1508,6 +1603,20 @@ Singleton {
       property bool clockSeconds: Defaults.values.clockSeconds
       property int launcherResults: Defaults.values.launcherResults
       property int launcherHistory: Defaults.values.launcherHistory
+      property bool dock: Defaults.values.dock
+      property string dockPosition: Defaults.values.dockPosition
+      property bool dockAutoHide: Defaults.values.dockAutoHide
+      property bool dockOverWindows: Defaults.values.dockOverWindows
+      property var dockPinned: Defaults.values.dockPinned
+      property bool dockLauncher: Defaults.values.dockLauncher
+      property int dockAutoHideDelay: Defaults.values.dockAutoHideDelay
+      property int dockIconSize: Defaults.values.dockIconSize
+      property int dockSpacing: Defaults.values.dockSpacing
+      property bool dockSpacingSame: Defaults.values.dockSpacingSame
+      property int dockMarginTop: Defaults.values.dockMarginTop
+      property int dockMarginBottom: Defaults.values.dockMarginBottom
+      property int dockMarginLeft: Defaults.values.dockMarginLeft
+      property int dockMarginRight: Defaults.values.dockMarginRight
       property bool launcherAppGrid: Defaults.values.launcherAppGrid
       property int launcherGridIconSize: Defaults.values.launcherGridIconSize
       property int launcherGridColumns: Defaults.values.launcherGridColumns
