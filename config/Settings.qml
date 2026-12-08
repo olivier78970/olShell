@@ -27,6 +27,38 @@ Singleton {
     blurContrast: [0, 2],
     blurBrightness: [0, 2],
     blurVibrancy: [0, 1],
+    blurAcrylicAberration: [0, 0.25],
+    blurAcrylicBulb: [4, 256],
+    blurAcrylicClarity: [0, 1],
+    blurAcrylicRefraction: [0, 48],
+    blurAcrylicTintAlpha: [0, 1],
+    blurAuroraColor1Alpha: [0, 1],
+    blurAuroraColor2Alpha: [0, 1],
+    blurAuroraIntensity: [0, 1],
+    blurAuroraSpeed: [0, 10],
+    blurDropsSpeed: [0, 10],
+    blurFluidColorAlpha: [0, 1],
+    blurFluidDistortion: [0, 10],
+    blurFluidFill: [0, 1],
+    blurFluidMass: [0.1, 10],
+    blurFluidPrecision: [0.5, 8],
+    blurFluidSpeed: [0, 10],
+    blurFluidTurbulence: [0, 5],
+    blurHazeIntensity: [0, 1],
+    blurHazeIridescence: [0, 1],
+    blurShimmerSpeed: [0, 10],
+    blurRippleDuration: [0.05, 5],
+    blurRippleRadius: [1, 1000],
+    blurRippleStrength: [0, 32],
+    blurRippleWidth: [1, 200],
+    blurWaterDamping: [0, 1],
+    blurWaterDuration: [0.5, 60],
+    blurWaterRadius: [1, 1000],
+    blurWaterSpeed: [0, 10],
+    blurWaterStrength: [0, 32],
+    blurGlassRefraction: [0, 20],
+    blurGlassRoughness: [0, 1],
+    blurGlassSize: [4, 512],
     windowBorderWidth: [0, 10],
     windowRounding: [0, 30],
     windowGapsIn: [0, 40],
@@ -145,6 +177,7 @@ Singleton {
     switcherOrientation: ["vertical", "horizontal"],
     switcherScope: ["all", "workspace", "monitor"],
     weatherUnit: ["celsius", "fahrenheit"],
+    blurVariant: ["kawase", "acrylic", "aurora", "drops", "fluid_jar", "frost", "haze", "heat_shimmer", "prism", "ripple", "water"],
     agentDefault: ["claude", "codex", "grok", "antigravity", "opencode", "kilo", "pi"],
     agentClick: ["cli", "desktop", "none"],
     agentMiddleClick: ["cli", "desktop", "none"],
@@ -159,8 +192,9 @@ Singleton {
     themeAccent: ["default"].concat(ThemePresets.accentNames)
   })
 
-  // The custom theme's colors, which only take a "#rrggbb" color.
-  readonly property var colorKeys: ["customBackground", "customPill", "customBorder", "customText", "customAccent"]
+  // The colors, which only take a "#rrggbb" color: the custom theme's, and
+  // the acrylic blur's tint.
+  readonly property var colorKeys: ["customBackground", "customPill", "customBorder", "customText", "customAccent", "blurAcrylicTint", "blurAuroraColor1", "blurAuroraColor2", "blurFluidColor"]
 
   function validColor(value) {
     return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim())
@@ -289,6 +323,55 @@ Singleton {
   readonly property real blurBrightness: root.valid("blurBrightness", file.adapter.blurBrightness)
   readonly property real blurVibrancy: root.valid("blurVibrancy", file.adapter.blurVibrancy)
   readonly property bool blurXray: root.valid("blurXray", file.adapter.blurXray)
+  // Hyprland's blur pattern (decoration.blur.variant, one of
+  // choices.blurVariant): its default kawase, or an effect that may cost
+  // much more GPU and CPU.
+  readonly property string blurVariant: root.valid("blurVariant", file.adapter.blurVariant)
+  // The acrylic variant's own options (decoration.blur.acrylic): the
+  // chromatic separation in its lens (relative), the width of its curved
+  // edge and its lens's largest displacement (pixels), how much of the sharp
+  // backdrop passes through (0 to 1), and its tint ("#rrggbb") with its
+  // alpha (0 to 1), which controls how much light it absorbs.
+  readonly property real blurAcrylicAberration: root.valid("blurAcrylicAberration", file.adapter.blurAcrylicAberration)
+  readonly property int blurAcrylicBulb: root.valid("blurAcrylicBulb", file.adapter.blurAcrylicBulb)
+  readonly property real blurAcrylicClarity: root.valid("blurAcrylicClarity", file.adapter.blurAcrylicClarity)
+  readonly property int blurAcrylicRefraction: root.valid("blurAcrylicRefraction", file.adapter.blurAcrylicRefraction)
+  readonly property string blurAcrylicTint: root.valid("blurAcrylicTint", file.adapter.blurAcrylicTint)
+  readonly property real blurAcrylicTintAlpha: root.valid("blurAcrylicTintAlpha", file.adapter.blurAcrylicTintAlpha)
+  // The other variants' own options (decoration.blur.<variant>, and
+  // decoration.blur.glass for aurora, drops, heat_shimmer and prism), named
+  // after Hyprland's: colors as "#rrggbb" with their alpha (0 to 1) apart,
+  // fractions, speeds and durations as they are, pixels whole.
+  readonly property string blurAuroraColor1: root.valid("blurAuroraColor1", file.adapter.blurAuroraColor1)
+  readonly property real blurAuroraColor1Alpha: root.valid("blurAuroraColor1Alpha", file.adapter.blurAuroraColor1Alpha)
+  readonly property string blurAuroraColor2: root.valid("blurAuroraColor2", file.adapter.blurAuroraColor2)
+  readonly property real blurAuroraColor2Alpha: root.valid("blurAuroraColor2Alpha", file.adapter.blurAuroraColor2Alpha)
+  readonly property real blurAuroraIntensity: root.valid("blurAuroraIntensity", file.adapter.blurAuroraIntensity)
+  readonly property real blurAuroraSpeed: root.valid("blurAuroraSpeed", file.adapter.blurAuroraSpeed)
+  readonly property real blurDropsSpeed: root.valid("blurDropsSpeed", file.adapter.blurDropsSpeed)
+  readonly property string blurFluidColor: root.valid("blurFluidColor", file.adapter.blurFluidColor)
+  readonly property real blurFluidColorAlpha: root.valid("blurFluidColorAlpha", file.adapter.blurFluidColorAlpha)
+  readonly property real blurFluidDistortion: root.valid("blurFluidDistortion", file.adapter.blurFluidDistortion)
+  readonly property real blurFluidFill: root.valid("blurFluidFill", file.adapter.blurFluidFill)
+  readonly property real blurFluidMass: root.valid("blurFluidMass", file.adapter.blurFluidMass)
+  readonly property real blurFluidPrecision: root.valid("blurFluidPrecision", file.adapter.blurFluidPrecision)
+  readonly property real blurFluidSpeed: root.valid("blurFluidSpeed", file.adapter.blurFluidSpeed)
+  readonly property real blurFluidTurbulence: root.valid("blurFluidTurbulence", file.adapter.blurFluidTurbulence)
+  readonly property real blurHazeIntensity: root.valid("blurHazeIntensity", file.adapter.blurHazeIntensity)
+  readonly property real blurHazeIridescence: root.valid("blurHazeIridescence", file.adapter.blurHazeIridescence)
+  readonly property real blurShimmerSpeed: root.valid("blurShimmerSpeed", file.adapter.blurShimmerSpeed)
+  readonly property real blurRippleDuration: root.valid("blurRippleDuration", file.adapter.blurRippleDuration)
+  readonly property int blurRippleRadius: root.valid("blurRippleRadius", file.adapter.blurRippleRadius)
+  readonly property int blurRippleStrength: root.valid("blurRippleStrength", file.adapter.blurRippleStrength)
+  readonly property int blurRippleWidth: root.valid("blurRippleWidth", file.adapter.blurRippleWidth)
+  readonly property real blurWaterDamping: root.valid("blurWaterDamping", file.adapter.blurWaterDamping)
+  readonly property real blurWaterDuration: root.valid("blurWaterDuration", file.adapter.blurWaterDuration)
+  readonly property int blurWaterRadius: root.valid("blurWaterRadius", file.adapter.blurWaterRadius)
+  readonly property real blurWaterSpeed: root.valid("blurWaterSpeed", file.adapter.blurWaterSpeed)
+  readonly property int blurWaterStrength: root.valid("blurWaterStrength", file.adapter.blurWaterStrength)
+  readonly property int blurGlassRefraction: root.valid("blurGlassRefraction", file.adapter.blurGlassRefraction)
+  readonly property real blurGlassRoughness: root.valid("blurGlassRoughness", file.adapter.blurGlassRoughness)
+  readonly property int blurGlassSize: root.valid("blurGlassSize", file.adapter.blurGlassSize)
   // Hyprland's window look, which the shell always sets (see
   // services/HyprlandWindows.qml): the windows' border width and corner
   // radius (each its own, or with *Same the shell's border width and widget
@@ -1153,7 +1236,7 @@ Singleton {
     if (typeof value !== "number" || isNaN(value)) return root.defaults[key]
     const clamped = Math.max(min, Math.min(max, value))
     if (["opacity", "windowActiveOpacity", "windowInactiveOpacity", "hyprlandAnimationDuration"].includes(key)) return Math.round(clamped * 100) / 100
-    if (["blurNoise", "blurContrast", "blurBrightness", "blurVibrancy"].includes(key)) return Math.round(clamped * 10000) / 10000
+    if (["blurNoise", "blurContrast", "blurBrightness", "blurVibrancy", "blurAcrylicAberration", "blurAcrylicClarity", "blurAcrylicTintAlpha", "blurAuroraColor1Alpha", "blurAuroraColor2Alpha", "blurAuroraIntensity", "blurAuroraSpeed", "blurDropsSpeed", "blurFluidColorAlpha", "blurFluidDistortion", "blurFluidFill", "blurFluidMass", "blurFluidPrecision", "blurFluidSpeed", "blurFluidTurbulence", "blurHazeIntensity", "blurHazeIridescence", "blurShimmerSpeed", "blurRippleDuration", "blurWaterDamping", "blurWaterDuration", "blurWaterSpeed", "blurGlassRoughness"].includes(key)) return Math.round(clamped * 10000) / 10000
     if (key === "fontWeight") return Math.round(clamped / 100) * 100
     return key === "wallpaperDuration" || key === "fontLetterSpacing" || key === "zoomStep" || key === "matugenContrast" || key === "matugenLightness" ? Math.round(clamped * 10) / 10 : Math.round(clamped)
   }
@@ -1486,6 +1569,43 @@ Singleton {
       property real blurBrightness: Defaults.values.blurBrightness
       property real blurVibrancy: Defaults.values.blurVibrancy
       property bool blurXray: Defaults.values.blurXray
+      property string blurVariant: Defaults.values.blurVariant
+      property real blurAcrylicAberration: Defaults.values.blurAcrylicAberration
+      property int blurAcrylicBulb: Defaults.values.blurAcrylicBulb
+      property real blurAcrylicClarity: Defaults.values.blurAcrylicClarity
+      property int blurAcrylicRefraction: Defaults.values.blurAcrylicRefraction
+      property string blurAcrylicTint: Defaults.values.blurAcrylicTint
+      property real blurAcrylicTintAlpha: Defaults.values.blurAcrylicTintAlpha
+      property string blurAuroraColor1: Defaults.values.blurAuroraColor1
+      property real blurAuroraColor1Alpha: Defaults.values.blurAuroraColor1Alpha
+      property string blurAuroraColor2: Defaults.values.blurAuroraColor2
+      property real blurAuroraColor2Alpha: Defaults.values.blurAuroraColor2Alpha
+      property real blurAuroraIntensity: Defaults.values.blurAuroraIntensity
+      property real blurAuroraSpeed: Defaults.values.blurAuroraSpeed
+      property real blurDropsSpeed: Defaults.values.blurDropsSpeed
+      property string blurFluidColor: Defaults.values.blurFluidColor
+      property real blurFluidColorAlpha: Defaults.values.blurFluidColorAlpha
+      property real blurFluidDistortion: Defaults.values.blurFluidDistortion
+      property real blurFluidFill: Defaults.values.blurFluidFill
+      property real blurFluidMass: Defaults.values.blurFluidMass
+      property real blurFluidPrecision: Defaults.values.blurFluidPrecision
+      property real blurFluidSpeed: Defaults.values.blurFluidSpeed
+      property real blurFluidTurbulence: Defaults.values.blurFluidTurbulence
+      property real blurHazeIntensity: Defaults.values.blurHazeIntensity
+      property real blurHazeIridescence: Defaults.values.blurHazeIridescence
+      property real blurShimmerSpeed: Defaults.values.blurShimmerSpeed
+      property real blurRippleDuration: Defaults.values.blurRippleDuration
+      property int blurRippleRadius: Defaults.values.blurRippleRadius
+      property int blurRippleStrength: Defaults.values.blurRippleStrength
+      property int blurRippleWidth: Defaults.values.blurRippleWidth
+      property real blurWaterDamping: Defaults.values.blurWaterDamping
+      property real blurWaterDuration: Defaults.values.blurWaterDuration
+      property int blurWaterRadius: Defaults.values.blurWaterRadius
+      property real blurWaterSpeed: Defaults.values.blurWaterSpeed
+      property int blurWaterStrength: Defaults.values.blurWaterStrength
+      property int blurGlassRefraction: Defaults.values.blurGlassRefraction
+      property real blurGlassRoughness: Defaults.values.blurGlassRoughness
+      property int blurGlassSize: Defaults.values.blurGlassSize
       property int windowBorderWidth: Defaults.values.windowBorderWidth
       property bool windowBorderSame: Defaults.values.windowBorderSame
       property bool windowBorderColors: Defaults.values.windowBorderColors

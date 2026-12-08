@@ -59,10 +59,22 @@ Singleton {
   readonly property bool xray: Settings.blurXray
   onXrayChanged: if (root.settled) root.apply()
 
+  // A color ("#rrggbb") with its alpha (0 to 1) as Hyprland takes one:
+  // 0xAARRGGBB.
+  function color(rgb, alpha) {
+    return "0x" + Math.round(alpha * 255).toString(16).padStart(2, "0") + rgb.slice(1)
+  }
+  // The acrylic variant's tint.
+  readonly property string acrylicTint: root.color(Settings.blurAcrylicTint, Settings.blurAcrylicTintAlpha)
+  // The other variants' own options, as hl.config() takes them (see
+  // `options`).
+  readonly property string variantOptions: `aurora = { color1 = ${root.color(Settings.blurAuroraColor1, Settings.blurAuroraColor1Alpha)}, color2 = ${root.color(Settings.blurAuroraColor2, Settings.blurAuroraColor2Alpha)}, intensity = ${Settings.blurAuroraIntensity}, speed = ${Settings.blurAuroraSpeed} }, drops = { speed = ${Settings.blurDropsSpeed} }, fluid_jar = { color = ${root.color(Settings.blurFluidColor, Settings.blurFluidColorAlpha)}, distortion = ${Settings.blurFluidDistortion}, fill_amount = ${Settings.blurFluidFill}, mass = ${Settings.blurFluidMass}, precision = ${Settings.blurFluidPrecision}, speed = ${Settings.blurFluidSpeed}, turbulence = ${Settings.blurFluidTurbulence} }, haze = { intensity = ${Settings.blurHazeIntensity}, iridescence = ${Settings.blurHazeIridescence} }, heat_shimmer = { speed = ${Settings.blurShimmerSpeed} }, ripple = { duration = ${Settings.blurRippleDuration}, radius = ${Settings.blurRippleRadius}, strength = ${Settings.blurRippleStrength}, width = ${Settings.blurRippleWidth} }, water = { damping = ${Settings.blurWaterDamping}, duration = ${Settings.blurWaterDuration}, radius = ${Settings.blurWaterRadius}, speed = ${Settings.blurWaterSpeed}, strength = ${Settings.blurWaterStrength} }, glass = { refraction = ${Settings.blurGlassRefraction}, roughness = ${Settings.blurGlassRoughness}, size = ${Settings.blurGlassSize} }`
+
   // Hyprland's blur options, as the Lua table hl.config() takes: only
-  // disabled while the blur is off.
+  // disabled while the blur is off. Each variant's own options go along
+  // whatever the variant, used only by it.
   readonly property string options: !root.active ? `{ decoration = { blur = { enabled = false } } }`
-    : `{ decoration = { blur = { enabled = true, size = ${Settings.blurSize}, passes = ${Settings.blurPasses}, noise = ${Settings.blurNoise}, contrast = ${Settings.blurContrast}, brightness = ${Settings.blurBrightness}, vibrancy = ${Settings.blurVibrancy}, xray = ${Settings.blurXray} } } }`
+    : `{ decoration = { blur = { enabled = true, size = ${Settings.blurSize}, passes = ${Settings.blurPasses}, noise = ${Settings.blurNoise}, contrast = ${Settings.blurContrast}, brightness = ${Settings.blurBrightness}, vibrancy = ${Settings.blurVibrancy}, xray = ${Settings.blurXray}, variant = ${JSON.stringify(Settings.blurVariant)}, acrylic = { aberration = ${Settings.blurAcrylicAberration}, bulb = ${Settings.blurAcrylicBulb}, clarity = ${Settings.blurAcrylicClarity}, refraction = ${Settings.blurAcrylicRefraction}, tint = ${root.acrylicTint} }, ${root.variantOptions} } } }`
 
   // A slider changes them at every step of a drag: they are set once it
   // pauses for a moment. Turning the blur on or off changes them too, and

@@ -52,8 +52,18 @@ PopupWindow {
   implicitWidth: content.implicitWidth + 24
   implicitHeight: content.implicitHeight + 24
 
-  // Being shown is what gives this window keyboard focus, for Escape.
-  onVisibleChanged: if (root.visible) frame.forceActiveFocus()
+  // Being shown is what gives this window keyboard focus, for Escape. It is
+  // counted in Panels.pickersOpen while shown, so the bar's focus grab
+  // doesn't close the panel under it.
+  property bool counted: false
+  onVisibleChanged: {
+    if (root.visible) frame.forceActiveFocus()
+    if (root.visible !== root.counted) {
+      Panels.pickersOpen = Math.max(0, Panels.pickersOpen + (root.visible ? 1 : -1))
+      root.counted = root.visible
+    }
+  }
+  Component.onDestruction: if (root.counted) Panels.pickersOpen = Math.max(0, Panels.pickersOpen - 1)
 
   Rectangle {
     id: frame

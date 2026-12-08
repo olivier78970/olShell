@@ -225,10 +225,28 @@ Scope {
       // anyway, and a click Hyprland counts on it while its holes catch up
       // with a menu that grew (see clickCatcher's remap) mustn't end the
       // grab and close the menu.
+      // Paused while a color picker is open over a panel (its own popup grab
+      // would end this one, closing the panel): the picker closes on a
+      // click outside by itself, and the grab comes back a moment after it
+      // has (grabResume), once that click is over: back during it, the grab
+      // took the same click as one outside and closed the panel.
       HyprlandFocusGrab {
-        active: root.anyOpen
+        active: root.anyOpen && Panels.pickersOpen === 0 && !grabResume.running
         windows: [root, clickCatcher]
         onCleared: root.dismissAll()
+      }
+
+      Timer {
+        id: grabResume
+        interval: 300
+      }
+
+      Connections {
+        target: Panels
+
+        function onPickersOpenChanged() {
+          if (Panels.pickersOpen === 0) grabResume.restart()
+        }
       }
 
       // Escape closes the open menus, as it does a panel (a panel open on
