@@ -190,6 +190,13 @@ PanelWindow {
   // between it and the far edge of the screen the same margin as a tall
   // popup menu keeps (see PopupMenu's room). Centered on the whole screen,
   // the frame keeps clear of the bar on both sides.
+  // The tallest the frame can be on this screen, whatever maxPanelHeight
+  // asks: `roomHeight` with `fitScreen`, else 90 % of the screen (attached,
+  // what the bar leaves). A panel showing whole rows sizes them to fit it.
+  readonly property real heightLimit: root.fitScreen ? root.roomHeight
+    : !root.attached ? root.areaHeight * 0.9
+    : Theme.barVertical ? root.areaHeight - Theme.barMarginTop - Theme.barMarginBottom
+    : root.areaHeight - root.barZone - 20
   readonly property real roomHeight: {
     const gap = Math.max(0, Theme.panelGap)
     const edge = 10
@@ -322,10 +329,7 @@ PanelWindow {
       width: Math.floor(Math.min(root.maxPanelWidth, !root.attached ? root.areaWidth * 0.9
         : Theme.barVertical ? root.areaWidth - root.barZone - 20
         : root.areaWidth - Theme.barMarginLeft - Theme.barMarginRight))
-      height: Math.floor(Math.min(root.maxPanelHeight, root.fitScreen ? root.roomHeight
-        : !root.attached ? root.areaHeight * 0.9
-        : Theme.barVertical ? root.areaHeight - Theme.barMarginTop - Theme.barMarginBottom
-        : root.areaHeight - root.barZone - 20))
+      height: Math.floor(Math.min(root.maxPanelHeight, root.heightLimit))
       focus: true
       opacity: root.progress
 

@@ -16,9 +16,10 @@ import qs.services
 // them.
 // Tab / Shift+Tab (with or without Ctrl, or Alt+1..6, or a click) switch
 // tabs, keeping the text; Up/Down (or Ctrl+N/P) move, Enter opens, Escape
-// closes. With Settings.launcherAppGrid (or `launcher toggleGrid`), the all, applications, games and
-// web apps tabs show an icon grid, where
-// Left/Right move along a row too.
+// closes. With Settings.launcherAppGrid (or `launcher toggleGrid`), it
+// shows the applications as an icon grid, without the tabs (the web apps
+// widget's opening shows the web apps instead), where Left/Right move along
+// a row too.
 ModalPanel {
   id: root
 
@@ -96,7 +97,7 @@ ModalPanel {
   // How far Up / Down move the selection: a row of the grid, or one result.
   readonly property int rowStep: root.gridMode ? root.gridColumns : 1
   // How far Page Up / Page Down move it: the rows the view shows at once.
-  readonly property int pageStep: root.gridMode ? root.gridColumns * Settings.launcherGridRows : 8
+  readonly property int pageStep: root.gridMode ? root.gridColumns * Math.round(root.maxGridHeight / root.cellHeight) : 8
   // The list is as tall as the results it shows, up to as many as the
   // settings ask for (Settings.launcherResults), the rest scrolling; and at
   // least one row, for the hint or "no results".
@@ -106,9 +107,14 @@ ModalPanel {
   readonly property real gridHeight: Math.ceil(root.results.length / root.gridColumns) * root.cellHeight
   // The grid's limit: as many whole rows as the settings ask for
   // (Settings.launcherGridRows), so the last row's icons are never cut off.
-  readonly property real maxGridHeight: Settings.launcherGridRows * root.cellHeight
-  readonly property real listHeight: root.gridMode ? Math.max(root.resultHeight, Math.min(root.maxGridHeight, root.gridHeight))
-    : Math.max(root.resultHeight, Math.min(root.maxListHeight, root.resultsHeight))
+  // Fewer when the screen has no room for them all, so a row is never cut
+  // off at the bottom either (at least one).
+  readonly property real maxGridHeight: Math.max(1, Math.min(Settings.launcherGridRows,
+    Math.floor((root.heightLimit - root.chromeHeight) / root.cellHeight))) * root.cellHeight
+  // Empty, it is as tall as a result, or as its hint when wrapped longer.
+  readonly property real emptyHeight: Math.max(root.resultHeight, (root.gridMode ? gridHint : listHint).implicitHeight + 16)
+  readonly property real listHeight: root.gridMode ? Math.max(root.emptyHeight, Math.min(root.maxGridHeight, root.gridHeight))
+    : Math.max(root.emptyHeight, Math.min(root.maxListHeight, root.resultsHeight))
   // What an empty view says: a hint for a tab with nothing to show until
   // something is typed, else that the search is running or found nothing.
   readonly property string emptyText: I18n.tr(root.query.trim() === "" && root.tab === root.gamesTab ? "launcher.gamesHint"
@@ -118,7 +124,7 @@ ModalPanel {
     : root.filesPending ? "launcher.searching" : "launcher.noResults")
   // The margins, the tabs and the search box, with the space between them
   // and the list.
-  readonly property real chromeHeight: 32 + tabBar.height + searchBox.height + 24
+  readonly property real chromeHeight: 32 + (tabBar.visible ? tabBar.height + 12 : 0) + searchBox.height + 12
 
   // While the settings ask for a grid, as wide as its columns (in every tab,
   // so the launcher keeps its width when switching), but at least 400 for
@@ -133,9 +139,10 @@ ModalPanel {
   open: LauncherState.visible
   onCloseRequested: LauncherState.visible = false
   onOpened: {
-    // The tab asked for (the web apps widget's), else the one chosen in the
-    // settings (their ids are in the tabs' order).
-    root.switchTab(Math.max(0, Settings.choices.launcherTab.indexOf(LauncherState.startTab || Settings.launcherTab)))
+    // The tab asked for (the web apps widget's), else the applications for
+    // a grid (which hides the tabs), else the one chosen in the settings
+    // (their ids are in the tabs' order).
+    root.switchTab(Math.max(0, Settings.choices.launcherTab.indexOf(LauncherState.startTab || (root.gridWanted ? "apps" : Settings.launcherTab))))
     LauncherState.startTab = ""
     root.fileResults = []
     root.fileResultsQuery = ""
@@ -476,7 +483,10 @@ ModalPanel {
   onKeyPressed: event => {
     const ctrl = (event.modifiers & Qt.ControlModifier) !== 0
     const alt = (event.modifiers & Qt.AltModifier) !== 0
-    if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+    // The grid hides the tabs: it doesn't switch them either.
+    if (root.gridWanted && (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab || (alt && event.key >= Qt.Key_1 && event.key < Qt.Key_1 + root.tabs.length))) {
+      event.accepted = true
+    } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
       root.switchTab(root.tab + (event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1))
       event.accepted = true
     } else if (alt && event.key >= Qt.Key_1 && event.key < Qt.Key_1 + root.tabs.length) {
@@ -502,9 +512,11 @@ ModalPanel {
     anchors.margins: 16
     spacing: 12
 
+    // Hidden for a grid, which stays on the tab it opened on.
     TabBar {
       id: tabBar
       width: parent.width
+      visible: !root.gridWanted
       model: root.tabs
       iconsOnly: true
       onCurrentIndexChanged: if (currentIndex !== root.tab) root.switchTab(currentIndex)
@@ -579,7 +591,7 @@ ModalPanel {
       id: list
       visible: !root.gridMode
       width: parent.width
-      height: parent.height - tabBar.height - searchBox.height - parent.spacing * 2
+      height: parent.height - root.chromeHeight + 32
       clip: true
       spacing: 2
       boundsBehavior: Flickable.StopAtBounds
@@ -729,9 +741,14 @@ ModalPanel {
 
       onContentYChanged: root.leaveEntry()
 
+      // Wrapped within the view, centered, so a long hint isn't cut off.
       ThemedText {
+        id: listHint
         visible: list.count === 0
         anchors.centerIn: parent
+        width: parent.width - 32
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
         text: root.emptyText
         opacity: 0.6
       }
@@ -844,9 +861,14 @@ ModalPanel {
 
       onContentYChanged: root.leaveEntry()
 
+      // Wrapped within the view, centered, so a long hint isn't cut off.
       ThemedText {
+        id: gridHint
         visible: grid.count === 0
         anchors.centerIn: parent
+        width: parent.width - 32
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
         text: root.emptyText
         opacity: 0.6
       }
