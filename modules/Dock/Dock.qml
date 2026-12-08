@@ -16,7 +16,8 @@ import qs.services
 // icon grid (with Settings.dockLauncher), then an icon for each open
 // application, its windows gathered.
 // Pinned applications (Settings.dockPinned) come first and stay while
-// closed. A click on an application focuses its window, or the next of its
+// closed, a line dividing them from the others (and the app grid button
+// from the applications). A click on an application focuses its window, or the next of its
 // windows when one already has the focus, or starts it when none is open; a
 // middle click opens a new one; a right click opens its menu (pin or unpin
 // it). Shown while Settings.dock is on (see
@@ -47,6 +48,12 @@ PanelWindow {
   readonly property int padding: 6
   readonly property real endPadding: Math.max(0, Theme.pillPadding - root.cellPad)
   readonly property int iconSize: Settings.dockIconSize
+  // How large the hovered icon grows (Settings.dockHoverZoom, 1 for not at
+  // all), and the room the window keeps for it past the pill, on the side
+  // away from the edge: transparent, it neither takes the pointer (see
+  // zone, the mask) nor keeps the windows away (exclusiveZone).
+  readonly property real zoom: Settings.dockHoverZoom / 100
+  readonly property real zoomRoom: Math.ceil(root.iconSize * (root.zoom - 1))
   // The app grid button's glyph next to the applications' icons: its
   // outline this much of an icon.
   readonly property real glyphScale: 0.7
@@ -198,8 +205,8 @@ PanelWindow {
   margins.bottom: root.settled && !root.autoHide && root.edge !== "top" ? Settings.dockMarginBottom : 0
   margins.left: root.settled && !root.autoHide && root.edge !== "right" ? Settings.dockMarginLeft : 0
   margins.right: root.settled && !root.autoHide && root.edge !== "left" ? Settings.dockMarginRight : 0
-  implicitWidth: root.vertical ? root.block : pill.width
-  implicitHeight: root.vertical ? pill.height : root.block
+  implicitWidth: root.vertical ? root.block + root.zoomRoom : pill.width
+  implicitHeight: root.vertical ? pill.height : root.block + root.zoomRoom
   // The room kept free from the windows: the pill and the far margin, plus
   // Hyprland's gap while auto-hiding, and only while its space is reserved;
   // none with Settings.dockOverWindows, the dock then floating over them.
@@ -331,6 +338,13 @@ PanelWindow {
   property real dragOffset: 0
   // From one application's icon to the next's.
   readonly property real pitch: root.iconSize + root.spacing
+  // Whether the app grid button is shown (it needs the launcher widget).
+  readonly property bool launcherShown: Settings.dockLauncher && Settings.widgetEnabled("launcher")
+  // The lines after the app grid button, and between the pinned
+  // applications and the others (when there are both sides): their
+  // thickness, and their length across the dock.
+  readonly property real dividerWidth: Math.max(1, Theme.borderWidth)
+  readonly property real dividerLength: root.iconSize * 0.6
   // Where the dragged application would go. A pinned one, among the pinned
   // ones. Another one, among or right after the pinned ones, to be pinned
   // there; further on, or without a desktop entry to start it by, nowhere
@@ -342,6 +356,15 @@ PanelWindow {
     if (root.dragIndex < pinned) return Math.min(target, pinned - 1)
     if (target > pinned || !root.apps[root.dragIndex].entry) return root.dragIndex
     return target
+  }
+
+  // How far the line after the pinned applications moves while one that
+  // isn't pinned is dragged where it would be pinned: a place further, as
+  // the pinned ones it would join move aside for it.
+  property real dividerShift: root.dragIndex >= Settings.dockPinned.length && root.dropIndex !== root.dragIndex ? root.pitch : 0
+
+  Behavior on dividerShift {
+    NumberAnimation { duration: Theme.animationDuration; easing.type: Easing.OutCubic }
   }
 
   // How far application `index`'s icon moves aside for the dragged one.
@@ -395,18 +418,18 @@ PanelWindow {
     return Quickshell.iconPath(appId, true) || Quickshell.iconPath(appId.toLowerCase(), true)
   }
 
-  // The dock's strip: across the window, as long as the pill. Centered
-  // between the side insets, or at their end for a corner (placed, not
-  // anchored: anchors turned on and off as the edge changes leave stale
-  // sizes).
+  // The dock's strip: across the window but for the zoom's room
+  // (zoomRoom), as long as the pill. Centered between the side insets, or at
+  // their end for a corner (placed, not anchored: anchors turned on and off
+  // as the edge changes leave stale sizes).
   Item {
     id: zone
     readonly property real spanWidth: parent.width - root.insetLeft - root.insetRight
     readonly property real spanHeight: parent.height - root.insetTop - root.insetBottom
-    x: root.vertical ? 0 : root.insetLeft + (root.along === "left" ? 0 : root.along === "right" ? zone.spanWidth - width : (zone.spanWidth - width) / 2)
-    y: !root.vertical ? 0 : root.insetTop + (root.along === "top" ? 0 : root.along === "bottom" ? zone.spanHeight - height : (zone.spanHeight - height) / 2)
-    width: root.vertical ? parent.width : pill.width
-    height: root.vertical ? pill.height : parent.height
+    x: root.vertical ? (root.edge === "right" ? root.zoomRoom : 0) : root.insetLeft + (root.along === "left" ? 0 : root.along === "right" ? zone.spanWidth - width : (zone.spanWidth - width) / 2)
+    y: !root.vertical ? (root.edge === "bottom" ? root.zoomRoom : 0) : root.insetTop + (root.along === "top" ? 0 : root.along === "bottom" ? zone.spanHeight - height : (zone.spanHeight - height) / 2)
+    width: root.vertical ? parent.width - root.zoomRoom : pill.width
+    height: root.vertical ? pill.height : parent.height - root.zoomRoom
 
     // Once shown, the pointer anywhere in the strip keeps it shown.
     HoverHandler {
@@ -466,7 +489,7 @@ PanelWindow {
           // The glyph's outline along the dock.
           readonly property real ink: root.vertical ? launcherMetrics.tightBoundingRect.height : launcherMetrics.tightBoundingRect.width
 
-          visible: Settings.dockLauncher && Settings.widgetEnabled("launcher")
+          visible: root.launcherShown
           width: root.vertical ? root.cellWidth : launcherCell.ink + 2 * root.cellPad
           height: root.vertical ? launcherCell.ink + 2 * root.cellPad : root.cellHeight
           onClicked: LauncherState.toggle(true)
@@ -521,19 +544,35 @@ PanelWindow {
             // application's icon.
             readonly property string iconSource: (cell.modelData.webApp ? WebApps.iconOf(cell.modelData.webApp) : "") || root.iconOf(cell.modelData.appId, cell.modelData.entry)
             readonly property bool focused: cell.modelData.windows.some(window => window.activated)
+            // Its icon's scale: Settings.dockHoverZoom while hovered (not
+            // while an icon is dragged), growing away from the edge. The cell
+            // grows along the dock with it (`grown`), so the icons keep
+            // their spacing and the dock lengthens.
+            property real iconScale: cell.hovered && root.dragIndex < 0 ? root.zoom : 1
+            readonly property int iconOrigin: ({ top: Item.Top, bottom: Item.Bottom, left: Item.Left, right: Item.Right })[root.edge]
+            readonly property real grown: root.iconSize * (cell.iconScale - 1)
+            // The first application after the app grid button, and the
+            // first after the pinned ones, start with a line dividing them
+            // (`lead` along the dock, before its own room): a spacing on
+            // each side of it.
+            readonly property real lead: (cell.index === 0 && root.launcherShown) || (cell.index > 0 && cell.index === Settings.dockPinned.length) ? root.spacing + root.dividerWidth : 0
+
+            Behavior on iconScale {
+              NumberAnimation { duration: Theme.animationDuration; easing.type: Easing.OutCubic }
+            }
             // Where its icon sits: leaving room for its window dots, or
             // centered without any.
-            readonly property real iconX: cell.modelData.windows.length > 0 ? root.iconX : root.centeredX
-            readonly property real iconY: cell.modelData.windows.length > 0 ? root.iconY : root.centeredY
+            readonly property real iconX: (cell.modelData.windows.length > 0 ? root.iconX : root.centeredX) + (root.vertical ? 0 : cell.lead + cell.grown / 2)
+            readonly property real iconY: (cell.modelData.windows.length > 0 ? root.iconY : root.centeredY) + (root.vertical ? cell.lead + cell.grown / 2 : 0)
             // Whether it is the one dragged, and how far it is moved along
             // the dock: with the pointer, or aside for the dragged one.
             readonly property bool dragged: root.dragIndex === cell.index
             readonly property real offset: cell.dragged ? root.dragOffset : root.shiftOf(cell.index)
 
-            width: root.cellWidth
-            height: root.cellHeight
-            // The dragged icon above the others.
-            z: cell.dragged ? 1 : 0
+            width: root.cellWidth + (root.vertical ? 0 : cell.lead + cell.grown)
+            height: root.cellHeight + (root.vertical ? cell.lead + cell.grown : 0)
+            // The dragged or enlarged icon above the others.
+            z: cell.dragged || cell.iconScale > 1 ? 1 : 0
             draggable: true
             onClicked: root.activate(cell.modelData)
             onMiddleClicked: cell.modelData.entry?.execute()
@@ -545,6 +584,7 @@ PanelWindow {
             onRightClicked: root.openMenu(cell.modelData, cell)
 
             transform: Translate {
+              id: cellShift
               x: root.vertical ? 0 : cell.offset
               y: root.vertical ? cell.offset : 0
 
@@ -560,6 +600,52 @@ PanelWindow {
               }
             }
 
+            // The line dividing it from the app grid button or the pinned
+            // applications:
+            // `cellPad` into the cell, so a spacing from the previous icon,
+            // and as far from its own (lead), across the dock at the icons'
+            // middle.
+            Rectangle {
+              id: divider
+              visible: cell.lead > 0
+              x: root.vertical ? root.iconX + (root.iconSize - root.dividerLength) / 2 : root.cellPad
+              y: !root.vertical ? root.iconY + (root.iconSize - root.dividerLength) / 2 : root.cellPad
+              width: root.vertical ? root.dividerLength : root.dividerWidth
+              height: root.vertical ? root.dividerWidth : root.dividerLength
+              color: Theme.outlineColor
+
+              // It stays put while its cell is dragged or slides aside for
+              // the dragged one (undoing the cell's own move, as it goes),
+              // but the line after the pinned applications moves along with
+              // them as they make room for one more (dividerShift).
+              readonly property real shift: cell.index > 0 && cell.index === Settings.dockPinned.length ? root.dividerShift : 0
+              transform: Translate {
+                x: -cellShift.x + (root.vertical ? 0 : divider.shift)
+                y: -cellShift.y + (root.vertical ? divider.shift : 0)
+              }
+            }
+
+            // Behind the hovered icon (Settings.dockHoverHighlight), as
+            // large as the icon with its zoom, padded by 4 px across the
+            // dock and filling the cell along it. A rounded rectangle at
+            // any radius: its corners follow the radius setting
+            // (Theme.radius, from none to 30 % of its size at the most),
+            // rather than turning it into a circle as radiusFor() would.
+            Rectangle {
+              readonly property bool shown: Settings.dockHoverHighlight && cell.hovered && root.dragIndex < 0
+              x: root.vertical ? cell.iconX - (root.edge === "right" ? cell.grown : 0) - 4 : cell.lead
+              y: root.vertical ? cell.lead : cell.iconY - (root.edge === "bottom" ? cell.grown : 0) - 4
+              width: root.vertical ? root.iconSize + cell.grown + 8 : cell.width - cell.lead
+              height: root.vertical ? cell.height - cell.lead : root.iconSize + cell.grown + 8
+              radius: Math.min(width, height) * 0.3 * Theme.radius / Settings.limits.radius[1]
+              color: Qt.rgba(Theme.accentColor.r, Theme.accentColor.g, Theme.accentColor.b, 0.18)
+              opacity: shown ? 1 : 0
+
+              Behavior on opacity {
+                NumberAnimation { duration: Theme.animationDuration; easing.type: Easing.OutCubic }
+              }
+            }
+
             IconImage {
               id: icon
               visible: cell.iconSource !== "" && icon.status !== Image.Error
@@ -567,6 +653,8 @@ PanelWindow {
               y: cell.iconY
               implicitSize: root.iconSize
               source: cell.iconSource
+              scale: cell.iconScale
+              transformOrigin: cell.iconOrigin
             }
 
             // The generic glyph, where there's no icon to show (as in the
@@ -577,13 +665,15 @@ PanelWindow {
               y: cell.iconY + (root.iconSize - height) / 2
               font.pixelSize: root.iconSize * 0.7
               text: "󰀻"
+              scale: cell.iconScale
+              transformOrigin: cell.iconOrigin
             }
 
             // A dot per window (three at most), on the screen edge's side, in
             // the accent color while one of them has the focus.
             Grid {
-              x: !root.vertical ? (parent.width - width) / 2 : root.edge === "left" ? 2 : parent.width - width - 2
-              y: root.vertical ? (parent.height - height) / 2 : root.edge === "top" ? 2 : parent.height - height - 2
+              x: !root.vertical ? cell.lead + (parent.width - cell.lead - width) / 2 : root.edge === "left" ? 2 : parent.width - width - 2
+              y: root.vertical ? cell.lead + (parent.height - cell.lead - height) / 2 : root.edge === "top" ? 2 : parent.height - height - 2
               rows: root.vertical ? -1 : 1
               columns: root.vertical ? 1 : -1
               spacing: 3

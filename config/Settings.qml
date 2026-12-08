@@ -63,6 +63,7 @@ Singleton {
     launcherHistory: [0, 10],
     launcherGridIconSize: [24, 128],
     dockIconSize: [24, 72],
+    dockHoverZoom: [100, 200],
     dockSpacing: [0, 24],
     dockAutoHideDelay: [0, 3000],
     dockMarginTop: [0, 100],
@@ -607,6 +608,11 @@ Singleton {
   readonly property bool dockOverWindows: root.valid("dockOverWindows", file.adapter.dockOverWindows)
   // The size of the dock's icons, in pixels.
   readonly property int dockIconSize: root.valid("dockIconSize", file.adapter.dockIconSize)
+  // How large the dock's hovered icon grows, in percent of its size (100:
+  // it doesn't).
+  readonly property int dockHoverZoom: root.valid("dockHoverZoom", file.adapter.dockHoverZoom)
+  // Whether the dock's hovered icon is highlighted.
+  readonly property bool dockHoverHighlight: root.valid("dockHoverHighlight", file.adapter.dockHoverHighlight)
   // The space between the dock's icons, in pixels, or with dockSpacingSame
   // the widget spacing (`spacing`, the Appearance tab's).
   readonly property int dockSpacing: root.valid("dockSpacing", file.adapter.dockSpacing)
@@ -1403,12 +1409,6 @@ Singleton {
       root.addAppOpacity(value)
       return
     }
-    // An application to pin to the dock, by its desktop entry's id (the
-    // settings panel's row adding one).
-    if (key === "dockPinnedAdd") {
-      root.pinDockApp(value)
-      return
-    }
     // A chat AI provider's model, by the provider's id (the settings panel's
     // model rows).
     if (typeof key === "string" && key.startsWith("chatAiModel:")) {
@@ -1612,6 +1612,8 @@ Singleton {
       property bool dockLauncher: Defaults.values.dockLauncher
       property int dockAutoHideDelay: Defaults.values.dockAutoHideDelay
       property int dockIconSize: Defaults.values.dockIconSize
+      property int dockHoverZoom: Defaults.values.dockHoverZoom
+      property bool dockHoverHighlight: Defaults.values.dockHoverHighlight
       property int dockSpacing: Defaults.values.dockSpacing
       property bool dockSpacingSame: Defaults.values.dockSpacingSame
       property int dockMarginTop: Defaults.values.dockMarginTop

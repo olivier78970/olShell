@@ -76,7 +76,7 @@ Scope {
 
     // Opens the panel on a page: a category without tabs or a tab (the
     // names resetPage takes, e.g. "wallpaper", "monitors", "launcher", "panels" for
-    // the Panels category's Placement tab, "blur"), or a category with tabs
+    // the Panels category's Placement tab, "blur", "dockPinned"), or a category with tabs
     // by its id, on its first tab, or a widget's page (widgetCpu...), on the
     // Widgets tab picking that widget, or a panel's page (panelPower, panelSwitcher, panelClock), on the Panels tab. An unknown page opens it where it was.
     function open(page: string): void {
@@ -97,7 +97,7 @@ Scope {
     // Sets one numeric setting by name (radius, opacity, spacing, barHeight,
     // barMarginTop, barMarginBottom, barMarginLeft, barMarginRight, panelGap,
     // workspaceCount, launcherResults, launcherHistory, launcherGridIconSize, launcherGridColumns,
-    // launcherGridRows, dockIconSize, dockSpacing, dockAutoHideDelay, dockMarginTop, dockMarginBottom, dockMarginLeft,
+    // launcherGridRows, dockIconSize, dockHoverZoom, dockSpacing, dockAutoHideDelay, dockMarginTop, dockMarginBottom, dockMarginLeft,
     // dockMarginRight, chatAiHistory,
     // barAutoHideDelay, animationDuration, hyprlandAnimationDuration, borderWidth,
     // fontSize, appFontSize, alacrittyFontSize, fontWeight,
@@ -125,7 +125,7 @@ Scope {
     // curvedJoins,
     // curvedJoinsRadiusSame, zoomBlocksInput, fontItalic, fontUnderline,
     // fontOutline, matugenHyprland, matugenZen, matugenBrave, matugenAlacritty, matugenGtk,
-    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, launcherAppGrid, dock, dockAutoHide, dockOverWindows, dockSpacingSame, dockLauncher, powerConfirm, bingWallpapers,
+    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, launcherAppGrid, dock, dockAutoHide, dockOverWindows, dockSpacingSame, dockLauncher, dockHoverHighlight, powerConfirm, bingWallpapers,
     // chatAiListDir, chatAiFindFiles, chatAiSearchText, chatAiReadFile,
     // chatAiWebSearch, chatAiWebFetch, chatAiShellDocs, chatAiShellIpc,
     // chatAiShowUsage, chatAiShowHint, chatAiShowAccess, gmailEnabled) take

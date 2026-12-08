@@ -62,29 +62,18 @@ ModalPanel {
     return name === Profiles.factory ? I18n.tr("settings.profiles.factory") : name
   }
 
-  // The Dock tab's pinned applications, a row each with a button taking it
-  // off, then the row adding one, picked among the installed applications.
-  readonly property var dockPinnedRows: Settings.dockPinned.map((id, index) => ({
-    key: "dockPinned:" + index,
-    category: "dock",
-    kind: "action",
-    pinnedId: id,
-    label: DesktopEntries.byId(id)?.name ?? id,
-    title: index === 0 ? I18n.tr("settings.dockPinned") : ""
-  })).concat([{
-    key: "dockPinnedAdd",
-    category: "dock",
-    kind: "dropdown",
-    label: I18n.tr("settings.dockPinned.add"),
-    title: Settings.dockPinned.length === 0 ? I18n.tr("settings.dockPinned") : ""
-  }])
-
-  // The installed applications not pinned to the dock yet, by name, after
-  // the entry asking to pick one.
-  readonly property var dockPinnedOptions: [{ value: "", text: I18n.tr("settings.dockPinned.pick") }].concat(DesktopEntries.applications.values
-    .filter(entry => !entry.noDisplay && !Settings.dockPinned.includes(entry.id))
-    .map(entry => ({ value: entry.id, text: entry.name }))
-    .sort((a, b) => a.text.localeCompare(b.text)))
+  // The Dock category's Pinned applications tab: a row per pinned
+  // application with a button taking it off (applications are pinned from
+  // their icon's menu on the dock), or a row saying so while none is.
+  readonly property var dockPinnedRows: Settings.dockPinned.length === 0
+    ? [{ key: "dockPinnedNone", category: "dockPinned", kind: "action", label: I18n.tr("settings.dockPinned.none") }]
+    : Settings.dockPinned.map((id, index) => ({
+      key: "dockPinned:" + index,
+      category: "dockPinned",
+      kind: "action",
+      pinnedId: id,
+      label: DesktopEntries.byId(id)?.name ?? id
+    }))
 
   // The Clock tab's places for the clocks tab, a row each with a button
   // taking it out, then a row typing in a place to add (Enter searches for
@@ -532,7 +521,6 @@ ModalPanel {
     if (row.key === "panelPick") return SettingsPanelState.panelPage
     // Adding an app holds no value of its own.
     if (row.key === "appOpacityAdd") return ""
-    if (row.key === "dockPinnedAdd") return ""
     if (row.key.startsWith("chatAiModel:")) return ChatAi.providerOf(row.providerId)?.model ?? ""
     if (row.key === "chatAiDefaultProvider") return ChatAi.defaultProviderId
     // Unset, the main monitor is the first one.
@@ -869,7 +857,6 @@ ModalPanel {
     if (row.key.startsWith("chatAiModel:")) return root.chatAiModelOptions(row.providerId)
     if (row.key === "chatAiDefaultProvider") return ChatAi.known.map(provider => ({ value: provider.id, text: provider.name }))
     if (row.key === "appOpacityAdd") return root.appOpacityOptions
-    if (row.key === "dockPinnedAdd") return root.dockPinnedOptions
     if (row.key === "hyprlandWindowStyle" || row.key === "hyprlandWorkspaceStyle") return Settings.choices[row.key]
       .map(name => ({ value: name, text: I18n.tr("settings.hyprlandStyle." + name) }))
     if (row.key === "windowTitleTabPosition") return root.titleTabPositionOptions
@@ -1167,7 +1154,7 @@ ModalPanel {
     if (!root.rowEnabled(row)) return
     if (row.kind === "slider") {
       root.setSlider(row, (row.key === "monitorBrightness" || (row.key === "workspaceCount" && Settings.workspacesPerMonitor) ? root.sliderValueOf(row) : Settings.get(row.key)) + direction * row.step * steps)
-    } else if ((row.kind === "dropdown" && row.key !== "appOpacityAdd" && row.key !== "dockPinnedAdd" && !row.key.startsWith("monitor")) || row.kind === "buttons") {
+    } else if ((row.kind === "dropdown" && row.key !== "appOpacityAdd" && !row.key.startsWith("monitor")) || row.kind === "buttons") {
       // (Stepping through the apps to add would add each of them, and through
       // the modes would change them one flicker at a time.)
       const values = root.optionsOf(row).map(option => option.value)
@@ -1795,6 +1782,7 @@ ModalPanel {
                 label: row.modelData.profile !== undefined && root.confirmProfile === row.modelData.profile ? I18n.tr(root.confirmProfileAction === "save" ? "settings.profiles.confirmSave" : "settings.profiles.confirm", root.profileLabel(row.modelData.profile)) : row.modelData.label
                 buttons: row.modelData.kind !== "action" ? []
                   : row.modelData.profile !== undefined ? root.profileButtons(row.modelData)
+                  : root.actionButtonText(row.modelData) === "" ? []
                   : [{ text: root.actionButtonText(row.modelData), enabled: true }]
                 highlightLabel: row.modelData.profile !== undefined && row.modelData.profile === Profiles.current && Profiles.modified
                 selected: root.selected === row.index
