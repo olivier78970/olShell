@@ -153,9 +153,12 @@ PanelWindow {
   // none) and its windows, Hyprland's toplevels (none for a pinned one not
   // open). A web app's window (see WebApps.appOf) is one of its own, apart
   // from its browser's, with `webApp` its web app (its favicon as icon) and
-  // no entry (so it can't be pinned).
+  // no entry; pinned, its key ("webapp:" and its address) is kept in
+  // Settings.dockPinned like a desktop entry's id (see pinIdOf).
   readonly property var apps: {
-    const apps = Settings.dockPinned.map(id => ({ key: id, appId: id, entry: DesktopEntries.byId(id), windows: [] }))
+    const apps = Settings.dockPinned.map(id => id.startsWith("webapp:")
+      ? { key: id, appId: id, entry: null, windows: [], webApp: Settings.webApps.find(app => "webapp:" + app.url === id) ?? null }
+      : { key: id, appId: id, entry: DesktopEntries.byId(id), windows: [] })
     for (const toplevel of Hyprland.toplevels.values) {
       const appId = root.appIdOf(toplevel)
       if (appId === "") continue
@@ -163,8 +166,10 @@ PanelWindow {
       if (webApp) {
         const key = "webapp:" + webApp.url
         const app = apps.find(other => other.key === key)
-        if (app) app.windows.push(toplevel)
-        else apps.push({ key: key, appId: appId, entry: null, windows: [toplevel], webApp: webApp })
+        if (app) {
+          app.windows.push(toplevel)
+          app.appId = appId
+        } else apps.push({ key: key, appId: appId, entry: null, windows: [toplevel], webApp: webApp })
         continue
       }
       const entry = DesktopEntries.heuristicLookup(appId)
@@ -347,14 +352,14 @@ PanelWindow {
   readonly property real dividerLength: root.iconSize * 0.6
   // Where the dragged application would go. A pinned one, among the pinned
   // ones. Another one, among or right after the pinned ones, to be pinned
-  // there; further on, or without a desktop entry to start it by, nowhere
+  // there; further on, or with nothing to start it by (see pinIdOf), nowhere
   // (its own place).
   readonly property int dropIndex: {
     if (root.dragIndex < 0) return -1
     const pinned = Settings.dockPinned.length
     const target = Math.max(0, Math.min(root.apps.length - 1, Math.round(root.dragIndex + root.dragOffset / root.pitch)))
     if (root.dragIndex < pinned) return Math.min(target, pinned - 1)
-    if (target > pinned || !root.apps[root.dragIndex].entry) return root.dragIndex
+    if (target > pinned || root.pinIdOf(root.apps[root.dragIndex]) === "") return root.dragIndex
     return target
   }
 
@@ -387,25 +392,43 @@ PanelWindow {
     root.dragOffset = 0
     if (from >= 0 && to !== from) {
       if (from < Settings.dockPinned.length) Settings.moveDockPinned(from, to - from)
-      else Settings.pinDockApp(app.entry.id, to)
+      else Settings.pinDockApp(root.pinIdOf(app), to)
     }
     root.hoverChanged()
   }
 
+  // What application `app` is pinned by in Settings.dockPinned: its desktop
+  // entry's id, or for a web app its key ("webapp:" and its address); ""
+  // for one that can't be pinned, with nothing to start it by.
+  function pinIdOf(app) {
+    if (app.entry) return app.entry.id
+    if (app.webApp) return app.key
+    return ""
+  }
+
   // A click on an application: focuses its window (see focusApp), or starts
-  // it when none is open (a pinned one).
+  // it when none is open (a pinned one; a web app through WebApps.launch).
   function activate(app) {
     menu.visible = false
     if (app.windows.length > 0) root.focusApp(app)
+    else if (app.webApp) WebApps.launch(app.webApp)
     else app.entry?.execute()
   }
 
   // Focuses one of an application's windows: the one after the focused one
-  // when it has the focus already (going round), else its first.
+  // when it has the focus already (going round), else its first. The
+  // pointer stays on the dock: Hyprland's warps (cursor.no_warps) are
+  // turned off for the focus only, then put back as they were, in one
+  // `hyprctl eval` so nothing else runs in between.
   function focusApp(app) {
     const current = app.windows.findIndex(window => window.activated)
     const window = app.windows[(current + 1) % app.windows.length]
-    Hyprland.dispatch("hl.dsp.focus({ window = " + JSON.stringify("address:0x" + window.address.replace(/^0x/, "")) + " })")
+    const target = JSON.stringify("address:0x" + window.address.replace(/^0x/, ""))
+    Quickshell.execDetached(["hyprctl", "eval",
+      "local warps = hl.get_config(\"cursor.no_warps\"); "
+      + "hl.config({ cursor = { no_warps = true } }); "
+      + "hl.dispatch(hl.dsp.focus({ window = " + target + " })); "
+      + "hl.config({ cursor = { no_warps = warps } })"])
   }
 
   // An application's icon: its desktop entry's (`entry`: a theme icon, or a
@@ -696,11 +719,11 @@ PanelWindow {
   }
 
   // Opens application `app`'s menu by its icon `cell`: pinning it to the
-  // dock, or taking it off (none for one that can't be pinned, without a
-  // desktop entry to start it by).
+  // dock, or taking it off (none for one that can't be pinned, with nothing
+  // to start it by: see pinIdOf).
   function openMenu(app, cell) {
     const pinned = Settings.dockPinned.includes(app.key)
-    if (!pinned && !app.entry) return
+    if (!pinned && root.pinIdOf(app) === "") return
     menu.app = app
     menu.pinned = pinned
     // Anchored on the icon, centered on it, and pushed out to
@@ -792,7 +815,7 @@ PanelWindow {
         label: I18n.tr("dock.pin")
         onClicked: {
           menu.visible = false
-          Settings.pinDockApp(menu.app.entry.id)
+          Settings.pinDockApp(root.pinIdOf(menu.app))
         }
       }
 

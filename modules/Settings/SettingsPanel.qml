@@ -63,7 +63,7 @@ ModalPanel {
   }
 
   // The Dock category's Pinned applications tab: a row per pinned
-  // application with a button taking it off (applications are pinned from
+  // application (a web app by its name) with a button taking it off (applications are pinned from
   // their icon's menu on the dock), or a row saying so while none is.
   readonly property var dockPinnedRows: Settings.dockPinned.length === 0
     ? [{ key: "dockPinnedNone", category: "dockPinned", kind: "action", label: I18n.tr("settings.dockPinned.none") }]
@@ -72,7 +72,9 @@ ModalPanel {
       category: "dockPinned",
       kind: "action",
       pinnedId: id,
-      label: DesktopEntries.byId(id)?.name ?? id
+      label: id.startsWith("webapp:")
+        ? Settings.webApps.find(app => "webapp:" + app.url === id)?.name ?? id.slice(7)
+        : DesktopEntries.byId(id)?.name ?? id
     }))
 
   // The Clock tab's places for the clocks tab, a row each with a button
