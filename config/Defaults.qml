@@ -182,6 +182,8 @@ Singleton {
     dockLauncher: true,
     dockAutoHideDelay: 500,
     dockIconSize: 40,
+    dockHoverZoom: 100,
+    dockHoverHighlight: true,
     dockSpacing: 4,
     dockSpacingSame: false,
     dockMarginTop: 0,

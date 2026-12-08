@@ -30,7 +30,11 @@ Singleton {
     ] },
     { id: "text", icon: "󰛖", label: I18n.tr("settings.category.text") },
     { id: "bar", icon: "󰍜", label: I18n.tr("settings.category.bar") },
-    { id: "dock", icon: "󱂩", label: I18n.tr("settings.category.dock") },
+    // Dock: its look and behaviour, then the applications pinned to it.
+    { id: "dockCategory", icon: "󱂩", label: I18n.tr("settings.category.dock"), tabs: [
+      { id: "dock", label: I18n.tr("settings.tab.appearance") },
+      { id: "dockPinned", label: I18n.tr("settings.dockPinned") }
+    ] },
     // Bar widgets: the layout, then one tab for the widgets with settings of
     // their own: a dropdown picks the widget (widgetPages), and the rows of
     // its page are listed under it.
@@ -190,7 +194,6 @@ Singleton {
     { key: "dockRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dock"), toggles: [
       { key: "dock", text: "" }
     ] },
-    { key: "dockPosition", category: "dock", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.dockPosition") },
     { key: "dockLauncherRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dockLauncher"), toggles: [
       { key: "dockLauncher", text: "" }
     ] },
@@ -200,8 +203,13 @@ Singleton {
     { key: "dockAutoHideRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dockAutoHide"), toggles: [
       { key: "dockAutoHide", text: "" }
     ] },
+    { key: "dockHoverHighlightRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dockHoverHighlight"), toggles: [
+      { key: "dockHoverHighlight", text: "" }
+    ] },
+    { key: "dockPosition", category: "dock", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.dockPosition") },
     { key: "dockAutoHideDelay", category: "dock", kind: "slider", label: I18n.tr("settings.barAutoHideDelay"), step: 50, format: v => v + " ms" },
     { key: "dockIconSize", category: "dock", kind: "slider", label: I18n.tr("settings.dockIconSize"), step: 4, format: v => v + " px" },
+    { key: "dockHoverZoom", category: "dock", kind: "slider", label: I18n.tr("settings.dockHoverZoom"), tooltip: I18n.tr("settings.dockHoverZoom.tooltip"), step: 10, format: v => v === 100 ? I18n.tr("settings.dockHoverZoom.off") : v + " %" },
     { key: "dockSpacing", category: "dock", kind: "slider", same: "dockSpacingSame", sameText: I18n.tr("settings.dockSpacingSame"), label: I18n.tr("settings.dockSpacing"), step: 1, format: v => v + " px" },
     { key: "dockMarginTop", category: "dock", kind: "slider", label: I18n.tr("settings.dockMarginTop"), step: 1, format: v => v + " px" },
     { key: "dockMarginBottom", category: "dock", kind: "slider", label: I18n.tr("settings.dockMarginBottom"), step: 1, format: v => v + " px" },
@@ -575,7 +583,7 @@ Singleton {
     // Nor do the Other apps tab's added apps.
     if (categoryId === "themeApps") keys.push("matugenApps")
     // Nor do the dock's pinned applications.
-    if (categoryId === "dock") keys.push("dockPinned")
+    if (categoryId === "dockPinned") keys.push("dockPinned")
     // Nor do the App opacity tab's app opacities.
     if (categoryId === "appOpacity") keys.push("appOpacities")
     return keys

@@ -13,6 +13,8 @@ Item {
 
 
   property bool draggable: false
+  // Whether the pointer is on it.
+  readonly property bool hovered: mouse.containsMouse
 
   signal clicked()
   signal middleClicked()
