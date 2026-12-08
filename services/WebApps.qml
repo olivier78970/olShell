@@ -36,7 +36,8 @@ Singleton {
   // milliseconds (a browser starting cold takes a few seconds).
   readonly property int claimTime: 15000
   // The web apps launched and waiting for their window, oldest first:
-  // [{ url, until }], `until` the time the wait ends.
+  // [{ url, until, floating }], `until` the time the wait ends, `floating`
+  // whether the window is made floating once it opens.
   property var waiting: []
 
   // The open window of each web app, by address: Hyprland's window address
@@ -50,6 +51,13 @@ Singleton {
     return Hyprland.toplevels.values.find(toplevel => toplevel.address.replace(/^0x/, "") === address) ?? null
   }
 
+  // The web app whose window Hyprland toplevel `toplevel` is, else null.
+  function appOf(toplevel) {
+    const address = toplevel.address.replace(/^0x/, "")
+    const url = Object.keys(root.windows).find(url => root.windows[url] === address)
+    return url === undefined ? null : Settings.webApps.find(app => app.url === url) ?? null
+  }
+
   // Whether web app `app`'s window is open.
   function isOpen(app) {
     return root.windowOf(app) !== null
@@ -61,7 +69,10 @@ Singleton {
   // shell. With an `address` (a page of the web app's site, as a mail of a
   // Gmail notification), a new window opens on it even if the web app's is
   // open (a browser window can't be sent to another page), and is the web
-  // app's window from then on.
+  // app's window from then on. A web app set `floating` gets a floating
+  // window, sized like a floating terminal application's and centered: the
+  // browser may hand the address to a copy of it already running, so this
+  // is done to the window once it shows rather than asked of the command.
   function launch(app, address) {
     const window = address ? null : root.windowOf(app)
     if (window) {
@@ -70,10 +81,21 @@ Singleton {
     }
     const words = root.split(Settings.webAppCommand)
     if (words.length === 0) return
-    root.waiting = root.waiting.filter(other => other.url !== app.url).concat([{ url: app.url, until: Date.now() + root.claimTime }])
+    root.waiting = root.waiting.filter(other => other.url !== app.url).concat([{ url: app.url, until: Date.now() + root.claimTime, floating: app.floating === true }])
     const url = address || app.url
     const command = words.some(word => word.includes("%s")) ? words.map(word => word.split("%s").join(url)) : words.concat([url])
     Quickshell.execDetached(command)
+  }
+
+  // Makes window `target` (Hyprland's "address:0x...") floating, sized like
+  // a floating terminal application's (TerminalApps.floatingSize()) and
+  // centered.
+  function float(target) {
+    const [width, height] = TerminalApps.floatingSize()
+    const window = JSON.stringify(target)
+    Hyprland.dispatch("hl.dsp.window.float({ action = \"set\", window = " + window + " })")
+    Hyprland.dispatch("hl.dsp.window.resize({ x = " + width + ", y = " + height + ", window = " + window + " })")
+    Hyprland.dispatch("hl.dsp.window.center({ window = " + window + " })")
   }
 
   // `text` split into words as a shell would, without running anything:
@@ -148,7 +170,7 @@ Singleton {
     target: Hyprland
 
     // openwindow>>ADDRESS,WORKSPACE,CLASS,TITLE: the window of the web app
-    // waiting longest, if any; closewindow>>ADDRESS: that web app's window
+    // waiting longest, if any (made floating if it asked to be); closewindow>>ADDRESS: that web app's window
     // is gone.
     function onRawEvent(event) {
       if (event.name === "openwindow") {
@@ -159,7 +181,9 @@ Singleton {
           return
         }
         root.waiting = waiting.slice(1)
-        root.windows = Object.assign({}, root.windows, { [waiting[0].url]: event.data.split(",")[0] })
+        const address = event.data.split(",")[0]
+        root.windows = Object.assign({}, root.windows, { [waiting[0].url]: address })
+        if (waiting[0].floating) root.float("address:0x" + address)
       } else if (event.name === "closewindow") {
         const windows = {}
         for (const url in root.windows) {

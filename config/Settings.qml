@@ -650,9 +650,9 @@ Singleton {
   // are left out of the launcher.
   readonly property var launcherEngines: root.valid("launcherEngines", file.adapter.launcherEngines)
   // The web apps the bar's web apps widget opens, in order: each
-  // { name, url, on }, a site opened with webAppCommand (see
-  // services/WebApps.qml). Those not `on` are left out of the
-  // widget's menu.
+  // { name, url, on, floating }, a site opened with webAppCommand (see
+  // services/WebApps.qml), in a floating window when `floating`. Those not
+  // `on` are left out of the widget's menu.
   readonly property var webApps: root.valid("webApps", file.adapter.webApps)
   // The command opening a web app: a program and its arguments, %s standing
   // for the app's address (added at the end when there is none). Run without
@@ -838,7 +838,8 @@ Singleton {
       && typeof url === "string" && /^https?:\/\/\S+$/.test(url.trim())
   }
 
-  // Changes `fields` ({ name, url, on }, any of them) of web app `index`.
+  // Changes `fields` ({ name, url, on, floating }, any of them) of web app
+  // `index`.
   // Returns false, changing nothing, when that doesn't make a valid web app.
   function setWebApp(index, fields) {
     const list = root.webApps.map(app => Object.assign({}, app))
@@ -852,7 +853,7 @@ Singleton {
   // Adds a web app at the end of the list (on); false if it isn't valid.
   function addWebApp(name, url) {
     if (!root.validWebApp(name, url)) return false
-    root.set("webApps", root.webApps.concat([{ name: name.trim(), url: url.trim(), on: true }]))
+    root.set("webApps", root.webApps.concat([{ name: name.trim(), url: url.trim(), on: true, floating: false }]))
     return true
   }
 
@@ -1055,7 +1056,7 @@ Singleton {
     if (key === "webApps") {
       return root.asArray(value)
         .filter(app => app !== null && typeof app === "object" && root.validWebApp(app.name, app.url))
-        .map(app => ({ name: app.name.trim(), url: app.url.trim(), on: typeof app.on === "boolean" ? app.on : true }))
+        .map(app => ({ name: app.name.trim(), url: app.url.trim(), on: typeof app.on === "boolean" ? app.on : true, floating: app.floating === true }))
     }
     // The added apps: those with a name, their other fields as text.
     // The app opacities: those with a class (once each), their opacities

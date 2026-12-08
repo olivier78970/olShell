@@ -22,16 +22,22 @@ Singleton {
     return Apps.terminalCommand(command, windowClass)
   }
 
+  // The size of a floating window, in logical pixels: Apps.appTerminalWidth
+  // by Apps.appTerminalHeight of the focused monitor, as [width, height].
+  function floatingSize() {
+    // Window sizes are in logical pixels, monitor sizes in physical ones.
+    const scale = root.monitor ? root.monitor.scale : 1
+    return [root.monitor ? Math.round(root.monitor.width / scale * Apps.appTerminalWidth) : 1200,
+      root.monitor ? Math.round(root.monitor.height / scale * Apps.appTerminalHeight) : 800]
+  }
+
   // Opens `command` in a floating window centered on the focused monitor
   // (Apps.appTerminalWidth by Apps.appTerminalHeight of it), after changing to
   // `workingDirectory` when there is one: Hyprland gives the window the first
   // one the program opens. It starts it as a shell command, so each argument
   // is quoted.
   function launchFloating(command, workingDirectory) {
-    // Window sizes are in logical pixels, monitor sizes in physical ones.
-    const scale = root.monitor ? root.monitor.scale : 1
-    const width = root.monitor ? Math.round(root.monitor.width / scale * Apps.appTerminalWidth) : 1200
-    const height = root.monitor ? Math.round(root.monitor.height / scale * Apps.appTerminalHeight) : 800
+    const [width, height] = root.floatingSize()
     const quote = arg => "'" + String(arg).replace(/'/g, "'\\''") + "'"
     let line = command.map(quote).join(" ")
     if (workingDirectory) line = "cd " + quote(workingDirectory) + " && " + line

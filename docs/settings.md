@@ -157,7 +157,7 @@ The settings, with their range:
 | Launcher | Grid rows (how many rows of the application grid show at once, the rest scrolling; the launcher grows or shrinks to fit them, up to what the screen allows. It also applies when the grid is opened with launcher toggleGrid, so it can be set while the grid is off) | 1 – 10 | 4 |
 | Launcher | Web search engines (on / off, name, address with `%s` where the search goes, order; add and remove) | any; the browser's default engine can be turned off and moved, not removed | the browser's default engine, YouTube, Wikipedia |
 | Web apps | Command opening a web app: a program and its arguments, `%s` standing for the address (added at the end without one); run without a shell, quotes grouping words | any; empty puts the default back | `zen-browser -P webapp --new-window %s` |
-| Web apps | Web apps (on / off, the off ones left out of the bar widget's menu; name, web address, order; add and remove) | any name, an `http(s)://` address | none |
+| Web apps | Web apps (on / off, the off ones left out of the bar widget's menu; name, web address, order; add and remove; whether each opens in a floating window) | any name, an `http(s)://` address | none |
 | Default apps | Web browser (http and https links, HTML files) | dropdown of the installed applications of that kind | Brave |
 | Default apps | Mail client (`mailto:` links); also the web apps whose site can compose a mail (Gmail, Outlook) | dropdown of the installed applications of that kind | the Gmail web app |
 | Default apps | File manager (folders) | dropdown of the installed applications of that kind | Files (Nautilus) |
@@ -270,7 +270,7 @@ Every call is `quickshell -p . ipc call settings <command> …`.
   - `group <widget> <on|hover|off>`: the mode of the group that widget is in.
   - `moveGroup <widget> <steps>`: move the group that widget is in earlier or later in its pill.
   - `layout`: prints the layout and dividers as JSON.
-- The web apps: `webApps` (prints them as JSON), `addWebApp <name> <url>`, `removeWebApp <index>`, `moveWebApp <index> <steps>`, `webAppOn <index> <1|0>` (index from 0).
+- The web apps: `webApps` (prints them as JSON), `addWebApp <name> <url>`, `removeWebApp <index>`, `moveWebApp <index> <steps>`, `webAppOn <index> <1|0>`, `webAppFloating <index> <1|0>` (opens it in a floating window or not; index from 0).
 
 **Keys, kinds and values.** `map` lists everything the calls above take, in the current language, so nothing here goes stale:
 

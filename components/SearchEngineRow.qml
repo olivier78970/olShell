@@ -9,6 +9,9 @@ import qs.config
 // With `iconSource`, an image (a web app's favicon) goes between the check
 // box and the fields; with `fallbackIcon`, a glyph takes its place while
 // there is no image (none found, or one that doesn't load).
+// With `floatable` (a web app's row), a button before the arrows switches
+// whether it opens in a floating window (`floating`, highlighted when on;
+// `floatingToggled` on click).
 // With `browser`, it is the default browser's engine instead: `label` in
 // place of the fields, and no remove button (the arrows move right into its
 // place).
@@ -20,7 +23,8 @@ import qs.config
 // `editing` (or leaves it, to have a refused value typed again). Typing that
 // ends any other way (`editing` moved or cleared) is committed too. When the
 // row is selected, `focusIndex` marks what the keyboard is on: 0 the check
-// box, 1 the name, 2 the address, 3 the remove button.
+// box, 1 the name, 2 the address, then with `floatable` 3 the floating button
+// and 4 the remove button, else 3 the remove button.
 Item {
   id: root
 
@@ -39,10 +43,14 @@ Item {
   property int focusIndex: -1
   // The field being typed in: "name", "url" or "" for none.
   property string editing: ""
+  // Whether the row has the floating window button, and whether it is on.
+  property bool floatable: false
+  property bool floating: false
 
   signal toggled()
   signal moved(int steps)
   signal removed()
+  signal floatingToggled()
   signal editRequested(string field)
   signal committed(string field, string text)
   signal cancelled()
@@ -155,6 +163,15 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
     spacing: 6
 
+    // Whether the web app opens in a floating window.
+    SmallButton {
+      visible: root.floatable
+      text: "󰖲"
+      checked: root.floating
+      focused: root.selected && root.focusIndex === 3
+      onClicked: root.floatingToggled()
+    }
+
     SmallButton {
       text: "‹"
       enabled: root.canMoveBack
@@ -172,7 +189,7 @@ Item {
     SmallButton {
       visible: !root.browser
       text: "󰆴"
-      focused: root.selected && root.focusIndex === 3
+      focused: root.selected && root.focusIndex === (root.floatable ? 4 : 3)
       onClicked: root.removed()
     }
   }
@@ -291,25 +308,28 @@ Item {
     }
   }
 
-  // An arrow or the remove button.
+  // An arrow or the remove button, or the floating window button
+  // (highlighted while `checked`).
   component SmallButton: Rectangle {
     id: button
 
     property string text: ""
     property bool focused: false
+    property bool checked: false
     signal clicked()
 
     width: 26
     height: 26
     radius: Theme.radiusFor(height)
-    color: buttonMouse.containsMouse && button.enabled ? Theme.borderColor : "transparent"
-    border.color: button.focused ? Theme.textColor : Theme.outlineColor
+    color: button.checked ? Theme.accentColor : buttonMouse.containsMouse && button.enabled ? Theme.borderColor : "transparent"
+    border.color: button.focused ? Theme.textColor : button.checked ? Theme.accentColor : Theme.outlineColor
     border.width: button.focused ? 2 : 1
     opacity: button.enabled ? 1 : 0.35
 
     ThemedText {
       anchors.centerIn: parent
       text: button.text
+      color: button.checked ? Theme.backgroundColor : Theme.textColor
       sizeScale: 0.9
     }
 

@@ -290,6 +290,11 @@ Scope {
       Settings.setWebApp(index, { on: on !== 0 })
     }
 
+    // Opens a web app in a floating window (1) or a tiled one (0).
+    function webAppFloating(index: int, floating: int): void {
+      Settings.setWebApp(index, { floating: floating !== 0 })
+    }
+
     // The apps with an opacity of their own as JSON: [{ "class", "active",
     // "inactive" }] (Hyprland's window class, the opacities from 0.1 to 1).
     function appOpacities(): string {

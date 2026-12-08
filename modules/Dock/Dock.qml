@@ -141,15 +141,25 @@ PanelWindow {
   // The applications on the dock: the pinned ones (Settings.dockPinned)
   // first, in their order, whether open or not, then the other open ones, in
   // the order their first window opened. Each is { key, appId, entry,
-  // windows }: its desktop entry's id (else its app id) gathering its
+  // windows, webApp }: its desktop entry's id (else its app id) gathering its
   // windows, the app id to find its icon by, its desktop entry (null for
   // none) and its windows, Hyprland's toplevels (none for a pinned one not
-  // open).
+  // open). A web app's window (see WebApps.appOf) is one of its own, apart
+  // from its browser's, with `webApp` its web app (its favicon as icon) and
+  // no entry (so it can't be pinned).
   readonly property var apps: {
     const apps = Settings.dockPinned.map(id => ({ key: id, appId: id, entry: DesktopEntries.byId(id), windows: [] }))
     for (const toplevel of Hyprland.toplevels.values) {
       const appId = root.appIdOf(toplevel)
       if (appId === "") continue
+      const webApp = WebApps.appOf(toplevel)
+      if (webApp) {
+        const key = "webapp:" + webApp.url
+        const app = apps.find(other => other.key === key)
+        if (app) app.windows.push(toplevel)
+        else apps.push({ key: key, appId: appId, entry: null, windows: [toplevel], webApp: webApp })
+        continue
+      }
       const entry = DesktopEntries.heuristicLookup(appId)
       const key = entry?.id ?? appId
       const app = apps.find(other => other.key === key)
@@ -507,7 +517,9 @@ PanelWindow {
             id: cell
             required property var modelData
             required property int index
-            readonly property string iconSource: root.iconOf(cell.modelData.appId, cell.modelData.entry)
+            // A web app's favicon, else (or while it has none) its
+            // application's icon.
+            readonly property string iconSource: (cell.modelData.webApp ? WebApps.iconOf(cell.modelData.webApp) : "") || root.iconOf(cell.modelData.appId, cell.modelData.entry)
             readonly property bool focused: cell.modelData.windows.some(window => window.activated)
             // Where its icon sits: leaving room for its window dots, or
             // centered without any.
