@@ -148,10 +148,10 @@ The settings, with their range:
 | OSD (Caps Lock / Num Lock tab) | Distance from the edge, its own | 0 – 400 px | 60 px |
 | Lock screen | Lock after (minutes without keyboard or mouse input) | never, 1 – 60 min | 8 min |
 | Lock screen | Stay awake in fullscreen (while the focused window is fullscreen, a game or a film, the screen neither locks nor blanks by itself) | check box | on |
-| Launcher | Default tab (the one the launcher opens on) | All / Applications / Games / Files / Web / Web apps | All |
+| Launcher | Default tab (the one the launcher opens on, as a list; the application grid always opens on the applications) | All / Applications / Games / Files / Web / Web apps | All |
 | Launcher | Results shown (the most the list shows at once, the launcher shrinking to fewer; more scroll) | 3 – 20 | 10 |
 | Launcher | History length (the applications and games last opened from the launcher, listed first with an empty search; 0: none) | 0 – 10 | 3 |
-| Launcher | Application grid (the all, applications, games and web apps tabs show icons in a grid, their names underneath, rather than a list, searching or not: the all tab's files and web results get their glyph, without section headings; the files and web tabs stay lists; Left / Right move along a row) | on / off | off |
+| Launcher | Application grid (the launcher opens on the applications, without its tabs, and shows them as icons in a grid, their names underneath, rather than a list, searching or not; Tab and Alt+1…6 don't switch tabs; the web apps widget still opens it on the web apps; Left / Right move along a row) | on / off | off |
 | Launcher | Grid icon size (the icons of the application grid; the launcher widens or narrows to fit them. It also applies when the grid is opened with launcher toggleGrid, so it can be set while the grid is off) | 24 – 128 px | 48 px |
 | Launcher | Grid columns (how many icons the application grid shows across; the launcher widens or narrows to fit them, at least 400 px wide and at most as wide as the screen allows. It also applies when the grid is opened with launcher toggleGrid, so it can be set while the grid is off) | 3 – 10 | 6 |
 | Launcher | Grid rows (how many rows of the application grid show at once, the rest scrolling; the launcher grows or shrinks to fit them, up to what the screen allows. It also applies when the grid is opened with launcher toggleGrid, so it can be set while the grid is off) | 1 – 10 | 4 |

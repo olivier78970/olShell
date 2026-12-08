@@ -19,7 +19,7 @@ Scrolling over the volume widget adjusts the volume.
 The apps icon in the middle of the bar, or `quickshell -p . ipc call launcher toggle` (bind it to a key), opens a search box over the installed applications (their `.desktop` entries;
 one that runs in a terminal, such as yazi or htop, opens in the **Terminal** of the settings' **Default apps** (see [Default apps](#default-apps)), alacritty by default, in a floating window centered on the focused monitor, sized by `appTerminalWidth` and `appTerminalHeight` in [config/Apps.qml](../config/Apps.qml)).
 Type to filter: matches names first (exact, prefix, word prefix, anywhere), then generic name, keywords, category and description, and finally letters in order (`ffx` finds Firefox).
-The tabs show their icon only, their name in a tooltip on hover.
+The tabs show their icon only, their name in a tooltip on hover. As an application grid (the **Application grid** setting, `launcher toggleGrid` or the dock's grid button), the launcher opens on the applications and hides the tabs.
 **Tab / Shift+Tab** switch tabs (keeping what you typed; so do **Alt+1…6** and a click); **↑/↓**, **Ctrl+N / Ctrl+P** (or **Ctrl+J / Ctrl+K**) and **Page Up / Down** move the selection, **Enter** launches it, **Escape** or a click outside closes.
 Hovering moves the selection too and a click launches; resting the pointer on an entry for half a second shows a tooltip with the real process name (e.g.
 "Fichiers" → `nautilus`), its full command and its desktop-entry id.
