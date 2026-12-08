@@ -428,12 +428,14 @@ ModalPanel {
 
   // What the keys do on an engine row, on what they are on (see
   // SearchEngineRow's focusIndex): switch it on or off, type in its name or
-  // address, or remove it. The same on a web app's row.
+  // address, or remove it. The same on a web app's row, which also has a
+  // button switching whether it opens in a floating window.
   function pressEngine(row, index) {
     if (index === 0) root.setEngine(row, { on: !row.engine.on })
     else if (index === 1) root.editKey = row.key + ":name"
     else if (index === 2) root.editKey = row.key + ":url"
-    else if (index === 3) root.removeEngine(row)
+    else if (index === 3 && row.webApp) Settings.setWebApp(row.engineIndex, { floating: !row.engine.floating })
+    else if (index === (row.webApp ? 4 : 3)) root.removeEngine(row)
   }
 
   // Moves the engine or web app of `row` `steps` places, the selection going
@@ -1121,7 +1123,7 @@ ModalPanel {
   // buttons, check boxes and fields, or the row as a whole for 1.
   function stopsOf(row) {
     if (row.kind === "toggles") return row.toggles.length
-    if (row.kind === "engine") return row.engine.browser ? 1 : 4
+    if (row.kind === "engine") return row.engine.browser ? 1 : row.webApp ? 5 : 4
     if (row.kind === "matugenApp") return 6
     if (row.kind === "chatAiProvider") return root.askingOf(row) !== "" ? 2 : row.provider.builtin ? 1 : 4
     if (row.kind === "appOpacity") return row.general ? 4 : 5
@@ -1257,12 +1259,13 @@ ModalPanel {
       if (root.rowEnabled(root.rows[root.selected])) root.editKey = root.rows[root.selected].key
       event.accepted = true
     } else if (kind === "engine" && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-      // Left / Right: what the keys are on (check box, name, address,
-      // remove); with Shift: the engine earlier / later in the list.
+      // Left / Right: what the keys are on (check box, name, address, a web
+      // app's floating window button, remove); with Shift: the engine earlier / later
+      // in the list.
       const row = root.rows[root.selected]
       const direction = event.key === Qt.Key_Left ? -1 : 1
       if (big) root.moveEngine(row, direction)
-      else root.toggleFocus = Math.max(0, Math.min(row.engine.browser ? 0 : 3, root.toggleFocus + direction))
+      else root.toggleFocus = Math.max(0, Math.min(row.engine.browser ? 0 : root.stopsOf(row) - 1, root.toggleFocus + direction))
       event.accepted = true
     } else if (kind === "chatAiProvider" && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
       // Left / Right: what the keys are on (the fields, remove).
@@ -1852,6 +1855,9 @@ ModalPanel {
                 url: row.modelData.engine?.url ?? ""
                 iconSource: row.modelData.webApp ? WebApps.iconOf(row.modelData.engine) : ""
                 fallbackIcon: row.modelData.webApp ? "󰖟" : ""
+                floatable: row.modelData.webApp ?? false
+                floating: row.modelData.engine?.floating ?? false
+                onFloatingToggled: Settings.setWebApp(row.modelData.engineIndex, { floating: !row.modelData.engine.floating })
                 on: row.modelData.engine?.on ?? false
                 canMoveBack: row.modelData.canMoveBack ?? false
                 canMoveForward: row.modelData.canMoveForward ?? false
