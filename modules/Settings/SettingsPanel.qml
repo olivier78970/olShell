@@ -794,7 +794,7 @@ ModalPanel {
   }
 
   // The rows of Hyprland's blur options (see rowEnabled()).
-  readonly property var blurRows: ["blurSize", "blurPasses", "blurVibrancy", "blurContrast", "blurBrightness", "blurNoise", "blurXrayRow"]
+  readonly property var blurRows: ["blurSize", "blurPasses", "blurVibrancy", "blurContrast", "blurBrightness", "blurNoise", "blurXrayRow", "blurVariant", "blurAcrylicAberration", "blurAcrylicBulb", "blurAcrylicClarity", "blurAcrylicRefraction", "blurAcrylicTint", "blurAcrylicTintAlpha", "blurAuroraColor1", "blurAuroraColor1Alpha", "blurAuroraColor2", "blurAuroraColor2Alpha", "blurAuroraIntensity", "blurAuroraSpeed", "blurDropsSpeed", "blurFluidColor", "blurFluidColorAlpha", "blurFluidDistortion", "blurFluidFill", "blurFluidMass", "blurFluidPrecision", "blurFluidSpeed", "blurFluidTurbulence", "blurHazeIntensity", "blurHazeIridescence", "blurShimmerSpeed", "blurRippleDuration", "blurRippleRadius", "blurRippleStrength", "blurRippleWidth", "blurWaterDamping", "blurWaterDuration", "blurWaterRadius", "blurWaterSpeed", "blurWaterStrength", "blurGlassRefraction", "blurGlassRoughness", "blurGlassSize"]
 
   // Why `row` is disabled right now, for its tooltip; "" when it isn't.
   function disabledReasonOf(row) {
@@ -876,6 +876,7 @@ ModalPanel {
     if (row.key === "switcherOrientation") return root.switcherOrientationOptions
     if (row.key === "switcherScope") return root.switcherScopeOptions
     if (row.key === "weatherUnit") return root.weatherUnitOptions
+    if (row.key === "blurVariant") return root.blurVariantOptions
     if (row.key === "agentDefault") return root.agentDefaultOptions
     if (row.key === "agentClick" || row.key === "agentMiddleClick") return root.agentClickOptions
     if (Settings.choices[row.key] === Settings.panelPlacements) return root.placementOptions
@@ -931,6 +932,8 @@ ModalPanel {
   // The weather's temperature units, named in the current language.
   readonly property var weatherUnitOptions: Settings.choices.weatherUnit
     .map(name => ({ value: name, text: I18n.tr("settings.weatherUnit." + name) }))
+  readonly property var blurVariantOptions: Settings.choices.blurVariant
+    .map(name => ({ value: name, text: I18n.tr("settings.blurVariant." + name) }))
   // The agents, each marked "(not installed)" when its command line isn't
   // there (it can't be picked then; see setValue()).
   // What a click on the agent widget does (the action and the alternative

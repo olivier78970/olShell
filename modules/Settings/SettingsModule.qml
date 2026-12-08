@@ -105,6 +105,13 @@ Scope {
     // matugenContrast,
     // matugenLightness, zoomMax, zoomStep, curvedJoinsRadius, blurSize,
     // blurPasses, blurVibrancy, blurContrast, blurBrightness, blurNoise,
+    // blurAcrylicAberration, blurAcrylicBulb, blurAcrylicClarity, blurAcrylicRefraction, blurAcrylicTintAlpha,
+    // blurAuroraColor1Alpha, blurAuroraColor2Alpha, blurAuroraIntensity, blurAuroraSpeed, blurDropsSpeed,
+    // blurFluidColorAlpha, blurFluidDistortion, blurFluidFill, blurFluidMass, blurFluidPrecision,
+    // blurFluidSpeed, blurFluidTurbulence, blurHazeIntensity, blurHazeIridescence, blurShimmerSpeed,
+    // blurRippleDuration, blurRippleRadius, blurRippleStrength, blurRippleWidth, blurWaterDamping,
+    // blurWaterDuration, blurWaterRadius, blurWaterSpeed, blurWaterStrength, blurGlassRefraction,
+    // blurGlassRoughness, blurGlassSize,
     // windowBorderWidth, windowRounding, windowGapsIn, windowGapsOut, windowTitleTabHeight,
     // windowActiveOpacity, windowInactiveOpacity, osdMargin, volumeOsdMargin,
     // lockKeysOsdMargin); out-of-range values are
@@ -353,7 +360,7 @@ Scope {
     // matugenAccent, fontCaps, barStyle, barPosition, dockPosition, hyprlandWindowStyle,
     // hyprlandWorkspaceStyle, windowTitleTabPosition, launcherTab, clockDate, cpuLayout, ramLayout, diskLayout,
     // volumeLayout, networkLayout, activeWindowLayout (auto, vertical or horizontal),
-    // switcherOrientation, switcherScope, weatherUnit, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),
+    // switcherOrientation, switcherScope, weatherUnit, blurVariant, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),
     // agentClick and agentMiddleClick (cli, desktop or none),
     // notificationPosition, osdPosition, volumeOsdPosition, lockKeysOsdPosition, and the
     // panels' panelPlacement (every one at once), launcherPlacement, settingsPlacement, shortcutsPlacement,
@@ -362,7 +369,8 @@ Scope {
     // notificationCenterPlacement, chatAiPlacement and emojiPlacement; a value
     // not in the list is ignored), for the font family (any installed family,
     // e.g. "DejaVu Sans Mono") and for the custom theme's colors
-    // (customBackground, customPill, customBorder, customText, customAccent:
+    // (customBackground, customPill, customBorder, customText, customAccent,
+    // and the blur variants' colors blurAcrylicTint, blurAuroraColor1, blurAuroraColor2, blurFluidColor:
     // a "#rrggbb" color), for the chat AI's default provider
     // (chatAiDefaultProvider: a provider's id, e.g. "anthropic", or "" for the
     // first one that can be asked), for the weather's place (weatherLocation: a

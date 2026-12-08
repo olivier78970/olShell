@@ -13,6 +13,12 @@ import Quickshell
 Singleton {
   id: root
 
+  // How many color pickers (components/ColorPicker.qml) are open. Each is a
+  // popup taking the keyboard with a grab of its own, which would end the
+  // bar's focus grab and close the panel attached to it (and the picker
+  // with it), so the bar pauses its grab meanwhile (see modules/Bar/Bar.qml).
+  property int pickersOpen: 0
+
   // Every panel's State, each with a `visible` property (the power
   // confirmation dialog's included).
   readonly property var all: [
