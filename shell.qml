@@ -86,9 +86,10 @@ ShellRoot {
   readonly property var notificationRules: NotificationActions.rules
 
   Bar {}
-  // The dock, only built while it is on.
-  LazyLoader {
-    active: Settings.dock
+  // The dock, only built while it is on: one per monitor, or a single one
+  // on the main or the focused monitor (Settings.dockMonitors).
+  Variants {
+    model: Quickshell.screens.filter(screen => Settings.dockScreenNames.includes(screen.name))
 
     Dock {}
   }

@@ -206,6 +206,8 @@ Singleton {
     { key: "dockHoverHighlightRow", category: "dock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.dockHoverHighlight"), toggles: [
       { key: "dockHoverHighlight", text: "" }
     ] },
+    { key: "dockMonitors", category: "dock", kind: "buttons", label: I18n.tr("settings.dockMonitors") },
+    { key: "dockApps", category: "dock", kind: "buttons", label: I18n.tr("settings.dockApps") },
     { key: "dockPosition", category: "dock", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.dockPosition") },
     { key: "dockAutoHideDelay", category: "dock", kind: "slider", label: I18n.tr("settings.barAutoHideDelay"), step: 50, format: v => v + " ms" },
     { key: "dockIconSize", category: "dock", kind: "slider", label: I18n.tr("settings.dockIconSize"), step: 4, format: v => v + " px" },

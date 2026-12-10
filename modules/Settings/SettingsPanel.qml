@@ -878,6 +878,8 @@ ModalPanel {
     if (row.key === "switcherOrientation") return root.switcherOrientationOptions
     if (row.key === "switcherScope") return root.switcherScopeOptions
     if (row.key === "weatherUnit") return root.weatherUnitOptions
+    if (row.key === "dockMonitors") return root.dockMonitorsOptions
+    if (row.key === "dockApps") return root.dockAppsOptions
     if (row.key === "blurVariant") return root.blurVariantOptions
     if (row.key === "agentDefault") return root.agentDefaultOptions
     if (row.key === "agentClick" || row.key === "agentMiddleClick") return root.agentClickOptions
@@ -934,6 +936,12 @@ ModalPanel {
   // The weather's temperature units, named in the current language.
   readonly property var weatherUnitOptions: Settings.choices.weatherUnit
     .map(name => ({ value: name, text: I18n.tr("settings.weatherUnit." + name) }))
+  // The monitors with a dock.
+  readonly property var dockMonitorsOptions: Settings.choices.dockMonitors
+    .map(name => ({ value: name, text: I18n.tr("settings.dockMonitors." + name) }))
+  // The open applications a dock shows.
+  readonly property var dockAppsOptions: Settings.choices.dockApps
+    .map(name => ({ value: name, text: I18n.tr("settings.dockApps." + name) }))
   readonly property var blurVariantOptions: Settings.choices.blurVariant
     .map(name => ({ value: name, text: I18n.tr("settings.blurVariant." + name) }))
   // The agents, each marked "(not installed)" when its command line isn't
