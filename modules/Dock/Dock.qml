@@ -551,8 +551,11 @@ PanelWindow {
           NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic }
         }
       }
-      width: row.implicitWidth + (root.vertical ? root.padding : root.endPadding) * 2
-      height: row.implicitHeight + (root.vertical ? root.endPadding : root.padding) * 2
+      // As long as its icons, or with Settings.dockSize "full", as the
+      // whole edge between the margins (see zone).
+      readonly property bool full: Settings.dockSize === "full"
+      width: !root.vertical && pill.full ? zone.spanWidth : row.implicitWidth + (root.vertical ? root.padding : root.endPadding) * 2
+      height: root.vertical && pill.full ? zone.spanHeight : row.implicitHeight + (root.vertical ? root.endPadding : root.padding) * 2
       radius: Theme.radiusFor(Math.min(width, height))
       // Its corner on the menu's side, at an end the menu (or its curved
       // join) reaches into, is squared off so the menu flows out of a
@@ -569,8 +572,11 @@ PanelWindow {
       // apart (the cells' own padding is part of it).
       Grid {
         id: row
-        x: root.vertical ? root.padding : root.endPadding
-        y: root.vertical ? root.endPadding : root.padding
+        // Its icons along a full dock: centered, or at a corner's end.
+        readonly property real slack: root.vertical ? pill.height - row.implicitHeight - 2 * root.endPadding : pill.width - row.implicitWidth - 2 * root.endPadding
+        readonly property real lead: root.endPadding + (root.along === "center" ? row.slack / 2 : root.along === "right" || root.along === "bottom" ? row.slack : 0)
+        x: root.vertical ? root.padding : row.lead
+        y: root.vertical ? row.lead : root.padding
         rows: root.vertical ? -1 : 1
         columns: root.vertical ? 1 : -1
         spacing: root.spacing - 2 * root.cellPad

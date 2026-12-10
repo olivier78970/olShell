@@ -215,6 +215,7 @@ Singleton {
     dockPosition: "bottom",
     dockMonitors: "main",
     dockApps: "all",
+    dockSize: "compact",
     dockAutoHide: false,
     dockOverWindows: false,
     dockPinned: [],
