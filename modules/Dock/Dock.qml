@@ -54,6 +54,14 @@ PanelWindow {
   // zone, the mask) nor keeps the windows away (exclusiveZone).
   readonly property real zoom: Settings.dockHoverZoom / 100
   readonly property real zoomRoom: Math.ceil(root.iconSize * (root.zoom - 1))
+  // The room past the pill, away from the screen edge: the zoom's, and
+  // enough for the largest icon menu opened so far (it is drawn in this
+  // window, see menu). Kept once taken: the window shrinking back as the
+  // menu closed made the dock flicker, drawn at its new place a frame
+  // before the compositor resized the window. It is transparent and takes
+  // no pointer.
+  property real menuRoom: 0
+  readonly property real outerRoom: Math.max(root.zoomRoom, root.menuRoom)
   // The app grid button's glyph next to the applications' icons: its
   // outline this much of an icon.
   readonly property real glyphScale: 0.7
@@ -96,12 +104,13 @@ PanelWindow {
   readonly property real insetRight: root.autoHide && root.edge !== "left" ? Settings.dockMarginRight : 0
   readonly property real insetTop: root.autoHide && root.edge !== "bottom" ? Settings.dockMarginTop : 0
   readonly property real insetBottom: root.autoHide && root.edge !== "top" ? Settings.dockMarginBottom : 0
-  // Whether the pointer is on the dock or at its edge, which keeps it shown.
+  // Whether the pointer is on the dock, at its edge or on an icon's menu,
+  // which keeps it shown.
   // A function rather than a bound property: the hover handlers call it as
   // their own state changes, before such a binding would have caught up
   // (it read the old value, and the dock never hid).
   function hovered() {
-    return stayHover.hovered || stripHover.hovered
+    return stayHover.hovered || stripHover.hovered || menuHover.hovered
   }
   // Whether its room is kept free from the windows: from the instant it is
   // revealed, until its hide animation has finished (as the bar's).
@@ -113,6 +122,8 @@ PanelWindow {
   readonly property real hyprGapsOut: HyprlandWindows.gapsOut[["top", "right", "bottom", "left"].indexOf(root.edge)]
 
   onRevealedChanged: {
+    // An icon's menu goes away with the dock.
+    if (!root.revealed && menu.armed) root.closeMenu()
     if (root.revealed) {
       unreserveTimer.stop()
       root.spaceReserved = true
@@ -120,17 +131,20 @@ PanelWindow {
       unreserveTimer.restart()
     }
   }
-  // Whether a full-screen panel is open: its backdrop, over the whole
-  // screen, takes the pointer from the dock, whose hover handlers then say it
-  // left. While auto-hiding, the dock slides away as the panel opens and
-  // stays hidden until it has closed (it then comes back as usual, the
-  // pointer at its edge); it neither watches the edge nor heeds hovering
-  // meanwhile.
-  readonly property bool panelOpen: Panels.all.some(panel => panel.visible)
+  // Whether a full-screen panel or a bar menu is open: the panel's
+  // backdrop, or the bar's click catcher, over the whole screen, takes the
+  // pointer from the dock, whose hover handlers then say it left (with a
+  // bar menu, the dock kept showing and hiding). While auto-hiding, the dock
+  // slides away as one opens and stays hidden until it has closed (it then
+  // comes back as usual, the pointer at its edge); it neither watches the
+  // edge nor heeds hovering meanwhile.
+  readonly property bool panelOpen: Panels.all.some(panel => panel.visible) || BarSlots.menuOpen
 
   onPanelOpenChanged: {
     if (!root.panelOpen) return
     hideTimer.stop()
+    // An icon's menu closes as a panel opens, the dock hiding or not.
+    if (menu.armed) root.closeMenu()
     if (root.autoHide) root.revealed = false
   }
   onAutoHideChanged: {
@@ -210,8 +224,8 @@ PanelWindow {
   margins.bottom: root.settled && !root.autoHide && root.edge !== "top" ? Settings.dockMarginBottom : 0
   margins.left: root.settled && !root.autoHide && root.edge !== "right" ? Settings.dockMarginLeft : 0
   margins.right: root.settled && !root.autoHide && root.edge !== "left" ? Settings.dockMarginRight : 0
-  implicitWidth: root.vertical ? root.block + root.zoomRoom : pill.width
-  implicitHeight: root.vertical ? pill.height : root.block + root.zoomRoom
+  implicitWidth: root.vertical ? root.block + root.outerRoom : pill.width
+  implicitHeight: root.vertical ? pill.height : root.block + root.outerRoom
   // The room kept free from the windows: the pill and the far margin, plus
   // Hyprland's gap while auto-hiding, and only while its space is reserved;
   // none with Settings.dockOverWindows, the dock then floating over them.
@@ -232,6 +246,10 @@ PanelWindow {
 
     Region {
       item: root.autoHide ? hoverStrip : nothing
+    }
+
+    Region {
+      item: menu.visible ? menu : nothing
     }
   }
 
@@ -258,8 +276,12 @@ PanelWindow {
   // The pointer left the dock and its edge: hides after the delay.
   function hoverChanged() {
     // (Not while an icon is dragged: it holds the pointer; nor while an
-    // icon's menu is open, which keeps the dock shown.)
-    if (root.panelOpen || root.dragIndex >= 0 || menu.visible) return
+    // icon's menu opens or just closed: the window growing for it, or the
+    // catcher going away, makes the hover handlers say the pointer left
+    // (see closeMenu).
+    // Once it's open, the pointer leaving the dock and the menu starts the
+    // timer, which closes the menu too.)
+    if (root.panelOpen || root.dragIndex >= 0 || root.menuOpening || menuSettle.running) return
     if (root.hovered()) hideTimer.stop()
     else if (root.autoHide) hideTimer.restart()
   }
@@ -326,7 +348,11 @@ PanelWindow {
   Timer {
     id: hideTimer
     interval: Settings.dockAutoHideDelay
-    onTriggered: root.revealed = false
+    onTriggered: {
+      if (root.menuOpening) return
+      root.revealed = false
+      if (menu.armed) root.closeMenu()
+    }
   }
 
   // A window's application id: its Wayland app id, or else its Hyprland
@@ -409,7 +435,7 @@ PanelWindow {
   // A click on an application: focuses its window (see focusApp), or starts
   // it when none is open (a pinned one; a web app through WebApps.launch).
   function activate(app) {
-    menu.visible = false
+    if (menu.armed) root.closeMenu()
     if (app.windows.length > 0) root.focusApp(app)
     else if (app.webApp) WebApps.launch(app.webApp)
     else app.entry?.execute()
@@ -442,17 +468,17 @@ PanelWindow {
   }
 
   // The dock's strip: across the window but for the zoom's room
-  // (zoomRoom), as long as the pill. Centered between the side insets, or at
+  // and the menu's room (outerRoom), as long as the pill. Centered between the side insets, or at
   // their end for a corner (placed, not anchored: anchors turned on and off
   // as the edge changes leave stale sizes).
   Item {
     id: zone
     readonly property real spanWidth: parent.width - root.insetLeft - root.insetRight
     readonly property real spanHeight: parent.height - root.insetTop - root.insetBottom
-    x: root.vertical ? (root.edge === "right" ? root.zoomRoom : 0) : root.insetLeft + (root.along === "left" ? 0 : root.along === "right" ? zone.spanWidth - width : (zone.spanWidth - width) / 2)
-    y: !root.vertical ? (root.edge === "bottom" ? root.zoomRoom : 0) : root.insetTop + (root.along === "top" ? 0 : root.along === "bottom" ? zone.spanHeight - height : (zone.spanHeight - height) / 2)
-    width: root.vertical ? parent.width - root.zoomRoom : pill.width
-    height: root.vertical ? pill.height : parent.height - root.zoomRoom
+    x: root.vertical ? (root.edge === "right" ? root.outerRoom : 0) : root.insetLeft + (root.along === "left" ? 0 : root.along === "right" ? zone.spanWidth - width : (zone.spanWidth - width) / 2)
+    y: !root.vertical ? (root.edge === "bottom" ? root.outerRoom : 0) : root.insetTop + (root.along === "top" ? 0 : root.along === "bottom" ? zone.spanHeight - height : (zone.spanHeight - height) / 2)
+    width: root.vertical ? parent.width - root.outerRoom : pill.width
+    height: root.vertical ? pill.height : parent.height - root.outerRoom
 
     // Once shown, the pointer anywhere in the strip keeps it shown.
     HoverHandler {
@@ -488,6 +514,13 @@ PanelWindow {
       width: row.implicitWidth + (root.vertical ? root.padding : root.endPadding) * 2
       height: row.implicitHeight + (root.vertical ? root.endPadding : root.padding) * 2
       radius: Theme.radiusFor(Math.min(width, height))
+      // Its corner on the menu's side, at an end the menu (or its curved
+      // join) reaches into, is squared off so the menu flows out of a
+      // straight side (see the menu's joins).
+      topLeftRadius: menu.dockCornerSquared("topLeft") ? 0 : radius
+      topRightRadius: menu.dockCornerSquared("topRight") ? 0 : radius
+      bottomLeftRadius: menu.dockCornerSquared("bottomLeft") ? 0 : radius
+      bottomRightRadius: menu.dockCornerSquared("bottomRight") ? 0 : radius
       color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
       border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
       border.width: Theme.borderWidth
@@ -568,10 +601,12 @@ PanelWindow {
             readonly property string iconSource: (cell.modelData.webApp ? WebApps.iconOf(cell.modelData.webApp) : "") || root.iconOf(cell.modelData.appId, cell.modelData.entry)
             readonly property bool focused: cell.modelData.windows.some(window => window.activated)
             // Its icon's scale: Settings.dockHoverZoom while hovered (not
-            // while an icon is dragged), growing away from the edge. The cell
-            // grows along the dock with it (`grown`), so the icons keep
-            // their spacing and the dock lengthens.
-            property real iconScale: cell.hovered && root.dragIndex < 0 ? root.zoom : 1
+            // while an icon is dragged, nor while a menu opens or is open,
+            // so the menu joins the dock at its resting size), growing away
+            // from the edge. The cell grows along the dock with it
+            // (`grown`), so the icons keep their spacing and the dock
+            // lengthens.
+            property real iconScale: cell.hovered && root.dragIndex < 0 && !root.menuOpening && !menu.visible ? root.zoom : 1
             readonly property int iconOrigin: ({ top: Item.Top, bottom: Item.Bottom, left: Item.Left, right: Item.Right })[root.edge]
             readonly property real grown: root.iconSize * (cell.iconScale - 1)
             // The first application after the app grid button, and the
@@ -720,62 +755,206 @@ PanelWindow {
 
   // Opens application `app`'s menu by its icon `cell`: pinning it to the
   // dock, or taking it off (none for one that can't be pinned, with nothing
-  // to start it by: see pinIdOf).
+  // to start it by: see pinIdOf). The window first makes room for it and
+  // the icons shrink back from their zoom (see iconScale), then the menu
+  // opens by the icon at its resting place (showMenu).
   function openMenu(app, cell) {
+    // A right click on the icon whose menu is open (or opening) closes it.
+    if (menu.armed && menu.cell === cell) {
+      root.closeMenu()
+      return
+    }
     const pinned = Settings.dockPinned.includes(app.key)
     if (!pinned && root.pinIdOf(app) === "") return
+    // (Another icon's menu, open, closes first.)
+    menu.visible = false
     menu.app = app
     menu.pinned = pinned
-    // Anchored on the icon, centered on it, and pushed out to
-    // the dock's outer side, as far from it as the bar's menus are from the
-    // bar (Theme.panelOffset: the panel gap, or with none, flush over the
-    // border).
+    menu.cell = cell
+    menu.armed = true
+    root.menuRoom = Math.max(root.menuRoom, Math.ceil(menu.need))
+    hideTimer.stop()
+    root.menuOpening = true
+    menuDelay.interval = cell.iconScale > 1 ? Theme.animationDuration : 50
+    menuDelay.restart()
+  }
+
+  // Whether a menu waits for the icons to shrink back before it opens.
+  property bool menuOpening: false
+
+  // The wait before the menu opens: the zoom's animation, if the icon is
+  // zoomed, or a moment for the window to take the menu's room.
+  Timer {
+    id: menuDelay
+    onTriggered: root.showMenu(menu.cell)
+  }
+
+  // Opens the menu, set up by openMenu, by its icon `cell`.
+  function showMenu(cell) {
+    root.menuOpening = false
+    if (!cell) {
+      root.closeMenu()
+      return
+    }
+    // Where the icon's middle is along the dock, and the dock's length,
+    // thickness and corner radius, for the menu to join it (see the menu's
+    // joins).
     const at = cell.mapToItem(pill, 0, 0)
-    const gap = Theme.panelOffset()
-    menu.push = ({
-      top: pill.height - at.y - cell.height,
-      bottom: at.y,
-      left: pill.width - at.x - cell.width,
-      right: at.x
-    })[root.edge] + gap
-    menu.anchor.item = cell
+    menu.center = root.vertical ? at.y + cell.height / 2 : at.x + cell.width / 2
+    menu.dockLength = root.vertical ? pill.height : pill.width
+    menu.dockThickness = root.vertical ? pill.width : pill.height
+    menu.dockRadius = pill.radius
     menu.visible = true
   }
 
-  // An application's menu, a popup by its icon on the side away from the
-  // screen edge (see openMenu). A click on an entry, or anywhere else, closes it.
-  PopupWindow {
+  // Closes the menu. The window changing under the pointer (the catcher
+  // going away) can make the hover handlers say the pointer left, so they aren't heeded for a moment
+  // (menuSettle): the caller says instead whether the pointer is away from
+  // the dock (`pointerAway`: a click outside, or on an entry of the menu
+  // going away), which hides it after the delay while auto-hiding, or on it
+  // (a click on an icon), which keeps it shown.
+  function closeMenu(pointerAway) {
+    menuDelay.stop()
+    root.menuOpening = false
+    menu.visible = false
+    menu.armed = false
+    menuSettle.restart()
+    if (pointerAway && root.autoHide && !root.panelOpen) hideTimer.restart()
+    else hideTimer.stop()
+  }
+
+  // The moment after the menu closes when the hover handlers aren't heeded
+  // (see closeMenu).
+  Timer {
+    id: menuSettle
+    interval: 300
+  }
+
+  // An application's menu, by its icon on the dock's side away from the
+  // screen edge (see openMenu), as far from the dock as the bar's menus
+  // are from the bar (Theme.panelOffset: the panel gap, or with none, flush
+  // over the border). Drawn in the dock's own window rather than as a popup
+  // of it, so the compositor blurs dock and menu together, once, as the
+  // bar does its menus: a popup was blurred on its own, and its fill didn't
+  // look like the dock's. A click on an entry, or anywhere else, closes it.
+  Item {
     id: menu
 
-    // The application it's for, and whether it is pinned.
+    // The application it's for, its icon, and whether it is pinned.
     property var app: null
+    property Item cell: null
     property bool pinned: false
+    // Whether a menu is opening or open, from the right click until it
+    // closes.
+    property bool armed: false
 
     visible: false
-    color: "transparent"
-    // How far past the icon's outer side it opens (see openMenu).
-    property real push: 0
+    // Whole pixels, as its place (see bodyStart): at a fraction of a pixel,
+    // its side and the curve against it each half covered the same pixel
+    // column, which showed as a thin gap between them.
+    width: Math.ceil(entries.implicitWidth + 12)
+    height: Math.ceil(entries.implicitHeight + 12)
 
-    anchor.edges: ({ top: Edges.Bottom, bottom: Edges.Top, left: Edges.Right, right: Edges.Left })[root.edge]
-    anchor.gravity: ({ top: Edges.Bottom, bottom: Edges.Top, left: Edges.Right, right: Edges.Left })[root.edge]
-    anchor.margins.top: root.edge === "bottom" ? -menu.push : 0
-    anchor.margins.bottom: root.edge === "top" ? -menu.push : 0
-    anchor.margins.left: root.edge === "right" ? -menu.push : 0
-    anchor.margins.right: root.edge === "left" ? -menu.push : 0
-    implicitWidth: entries.implicitWidth + 12
-    implicitHeight: entries.implicitHeight + 12
+    // The pointer on the menu keeps the dock shown (see hovered).
+    HoverHandler {
+      id: menuHover
+      onHoveredChanged: root.hoverChanged()
+    }
 
-    onVisibleChanged: if (!menu.visible) root.hoverChanged()
+    // How far it stands from the dock, and the room it takes past the
+    // pill across the dock (outerRoom).
+    readonly property real offset: Theme.panelOffset()
+    readonly property real need: (root.vertical ? menu.width : menu.height) + Math.max(menu.offset, 0)
+    // The pill's place in the window.
+    readonly property real pillX: zone.x + pill.x
+    readonly property real pillY: zone.y + pill.y
+    // The window's length along the dock, and where the pill starts on it.
+    readonly property real span: root.vertical ? root.height : root.width
+    readonly property real pillAlong: root.vertical ? menu.pillY : menu.pillX
+    readonly property real length: root.vertical ? menu.height : menu.width
 
-    // While it's open, an invisible surface over the whole screen takes any
-    // click outside it (on the dock too), closes it and swallows the click,
-    // as the bar's click catcher does. Not a HyprlandFocusGrab: one counted
-    // clicks on the menu itself as outside it, so its entries never got
-    // them (and with the menu alone in it, it never took at all). The menu,
-    // a popup of the dock's layer surface, still gets the pointer over it.
-    // Its own namespace keeps it out of the blur rule (see services/Blur.qml).
+    x: root.vertical
+      ? (root.edge === "left" ? menu.pillX + pill.width + menu.offset : menu.pillX - menu.offset - menu.width)
+      : menu.pillAlong + menu.bodyStart
+    y: !root.vertical
+      ? (root.edge === "top" ? menu.pillY + pill.height + menu.offset : menu.pillY - menu.offset - menu.height)
+      : menu.pillAlong + menu.bodyStart
+
+    // The icon's middle along the dock, in the dock's coordinates, and the
+    // dock's length, thickness and corner radius (see showMenu).
+    property real center: 0
+    property real dockLength: 0
+    property real dockThickness: 0
+    property real dockRadius: 0
+    // Where the menu starts and ends along the dock, in the same
+    // coordinates: centered on the icon, kept inside the window, on a whole
+    // pixel of the window.
+    readonly property real bodyStart: Math.round(menu.pillAlong + Math.max(-menu.pillAlong, Math.min(menu.center - menu.length / 2, menu.span - menu.pillAlong - menu.length))) - menu.pillAlong
+    readonly property real bodyEnd: menu.bodyStart + menu.length
+    // Room on either side of the menu, along the dock, for its curved joins
+    // (none without them).
+    readonly property real room: joins.active ? joins.size : 0
+    // Flush with the dock (no gap set), it flows out of the dock as the
+    // bar's menus do out of the bar. Where it (or its curve beside it)
+    // reaches into one of the dock's rounded ends, the dock squares that
+    // corner off (dockCornerSquared), so its side is straight all along.
+    readonly property bool flush: Theme.panelGap <= 0
+    readonly property bool overStart: menu.visible && menu.flush && menu.bodyStart - menu.room < menu.dockRadius - 0.5
+    readonly property bool overEnd: menu.visible && menu.flush && menu.bodyEnd + menu.room > menu.dockLength - menu.dockRadius + 0.5
+    // Where the dock's straight side then starts and ends.
+    readonly property real straightStart: menu.overStart ? 0 : menu.dockRadius
+    readonly property real straightEnd: menu.overEnd ? menu.dockLength : menu.dockLength - menu.dockRadius
+    // Its corners against the dock are squared off on each side that stands
+    // on the dock (not past its ends).
+    readonly property bool startOnDock: menu.flush && menu.bodyStart >= menu.straightStart - 0.5
+    readonly property bool endOnDock: menu.flush && menu.bodyEnd <= menu.straightEnd + 0.5
+    // Past one of the dock's ends, a curve instead runs from the menu's
+    // side facing the dock into the dock's end (Theme.curvedJoins): as
+    // large as the curve radius, but kept off the dock's far corner and off
+    // the menu's own rounded corner past the end (0 or less: none).
+    function endJoinSize(overhang) {
+      if (!Theme.curvedJoins || !menu.flush || overhang <= 0.5) return 0
+      return Math.min(Theme.joinRadius, menu.dockThickness - menu.dockRadius, overhang - menuBackground.radius)
+    }
+    readonly property real startEndJoin: menu.endJoinSize(-menu.bodyStart)
+    readonly property real endEndJoin: menu.endJoinSize(menu.bodyEnd - menu.dockLength)
+    // The dock's corners on the menu's side, at its start and its end.
+    readonly property string dockStartCorner: root.vertical ? "top" + (root.edge === "left" ? "Right" : "Left") : (root.edge === "bottom" ? "top" : "bottom") + "Left"
+    readonly property string dockEndCorner: root.vertical ? "bottom" + (root.edge === "left" ? "Right" : "Left") : (root.edge === "bottom" ? "top" : "bottom") + "Right"
+
+    // Whether the dock's `corner` ("topLeft"...) is squared off (see flush).
+    function dockCornerSquared(corner) {
+      return (corner === menu.dockStartCorner && menu.overStart) || (corner === menu.dockEndCorner && menu.overEnd)
+    }
+    // The corners against the dock, at its start (left, or top on a side
+    // edge) and at its end.
+    readonly property string startCorner: root.vertical ? "top" + (root.edge === "left" ? "Left" : "Right") : root.edge + "Left"
+    readonly property string endCorner: root.vertical ? "bottom" + (root.edge === "left" ? "Left" : "Right") : root.edge + "Right"
+
+    // Whether the menu's `corner` ("topLeft"...) is squared off (see flush).
+    function cornerSquared(corner) {
+      return (corner === menu.startCorner && menu.startOnDock) || (corner === menu.endCorner && menu.endOnDock)
+    }
+
+    // While it's open, an invisible surface over the whole screen but the
+    // menu and the dock takes any click outside them, closes the menu and
+    // swallows the click (a click on the dock does what it always does, the
+    // menu closing as an application is activated or another menu opens), as the bar's click catcher does. Not a
+    // HyprlandFocusGrab: one counted clicks on the menu itself as outside
+    // it. Its own namespace keeps it out of the blur rule (see
+    // services/Blur.qml).
     PanelWindow {
-      visible: menu.visible
+      id: menuCatcher
+
+      // The dock window's own on-screen origin (see its anchors and
+      // margins), to place the menu's hole.
+      readonly property real originX: root.edge === "right" ? root.screen.width - root.margins.right - root.width : root.margins.left
+      readonly property real originY: root.edge === "bottom" ? root.screen.height - root.margins.bottom - root.height : root.margins.top
+
+      // Hidden for a moment as its hole changes (see remap).
+      property bool remapping: false
+
+      visible: menu.visible && !menuCatcher.remapping
       screen: root.screen
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.namespace: "quickshell:backdrop"
@@ -789,19 +968,124 @@ PanelWindow {
       focusable: false
       exclusionMode: ExclusionMode.Ignore
 
+      // Hyprland applies this surface's input region only as it's shown
+      // (see Bar.qml's clickCatcher): hiding and showing it again as the
+      // hole moves or changes size makes the new one count.
+      function remap() {
+        if (!menu.visible || menuCatcher.remapping) return
+        menuCatcher.remapping = true
+        catcherRemap.restart()
+      }
+
+      Timer {
+        id: catcherRemap
+        interval: 1
+        onTriggered: menuCatcher.remapping = false
+      }
+
+      mask: Region {
+        item: catcherArea
+
+        Region {
+          intersection: Intersection.Subtract
+          item: menuHole
+        }
+
+        Region {
+          intersection: Intersection.Subtract
+          item: dockHole
+        }
+      }
+
+      // Where the dock's strip is on the screen, so the pointer on it still
+      // reaches the dock (its hover keeps the dock shown, see hoverChanged).
+      Item {
+        id: dockHole
+        x: menuCatcher.originX + zone.x
+        y: menuCatcher.originY + zone.y
+        width: zone.width
+        height: zone.height
+
+        onXChanged: menuCatcher.remap()
+        onYChanged: menuCatcher.remap()
+        onWidthChanged: menuCatcher.remap()
+        onHeightChanged: menuCatcher.remap()
+      }
+
+      // Where the menu is on the screen, a hole in the mask above.
+      Item {
+        id: menuHole
+        x: menuCatcher.originX + menu.x
+        y: menuCatcher.originY + menu.y
+        width: menu.width
+        height: menu.height
+
+        onXChanged: menuCatcher.remap()
+        onYChanged: menuCatcher.remap()
+        onWidthChanged: menuCatcher.remap()
+        onHeightChanged: menuCatcher.remap()
+      }
+
       MouseArea {
+        id: catcherArea
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
-        onPressed: menu.visible = false
+        onPressed: root.closeMenu(true)
       }
     }
 
     Rectangle {
+      id: menuBackground
       anchors.fill: parent
       radius: Theme.radiusFor(Math.min(width, height))
+      topLeftRadius: menu.cornerSquared("topLeft") ? 0 : radius
+      topRightRadius: menu.cornerSquared("topRight") ? 0 : radius
+      bottomLeftRadius: menu.cornerSquared("bottomLeft") ? 0 : radius
+      bottomRightRadius: menu.cornerSquared("bottomRight") ? 0 : radius
       color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
       border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
       border.width: Theme.borderWidth
+    }
+
+    // Curves it out of the dock (Theme.curvedJoins, flush with it), as
+    // the bar's menus curve out of the bar: on either side of it, along
+    // the dock's outer side, each only where there is straight dock side
+    // under it.
+    BarFillets {
+      id: joins
+      color: menuBackground.color
+      borderColor: menuBackground.border.color
+      vertical: root.vertical
+      barAtTop: root.edge === "top"
+      barAtLeft: root.edge === "left"
+      active: Theme.curvedJoins && menu.flush && size > 0
+      showStart: menu.startOnDock && menu.bodyStart - size >= menu.straightStart - 0.5
+      showEnd: menu.endOnDock && menu.bodyEnd + size <= menu.straightEnd + 0.5
+    }
+
+    // Past the dock's start or end: from the menu's side facing the dock
+    // into the dock's end, under (or beside) the menu, just past the dock
+    // (see endJoinSize).
+    Fillet {
+      size: menu.startEndJoin
+      visible: size >= 1
+      x: root.vertical ? (root.edge === "left" ? -size : menu.width) : -menu.bodyStart - size
+      y: root.vertical ? -menu.bodyStart - size : (root.edge === "bottom" ? menu.height : -size)
+      color: menuBackground.color
+      borderColor: menuBackground.border.color
+      mirrorX: root.vertical && root.edge === "right"
+      mirrorY: root.vertical || root.edge === "top"
+    }
+
+    Fillet {
+      size: menu.endEndJoin
+      visible: size >= 1
+      x: root.vertical ? (root.edge === "left" ? -size : menu.width) : menu.dockLength - menu.bodyStart
+      y: root.vertical ? menu.dockLength - menu.bodyStart : (root.edge === "bottom" ? menu.height : -size)
+      color: menuBackground.color
+      borderColor: menuBackground.border.color
+      mirrorX: root.vertical ? root.edge === "right" : true
+      mirrorY: !root.vertical && root.edge === "top"
     }
 
     Column {
@@ -809,12 +1093,19 @@ PanelWindow {
       x: 6
       y: 6
 
+      // The application's name (its web app's, its desktop entry's, or else
+      // its app id), as the bar's menus are titled.
+      PopupTitle {
+        inMenu: true
+        text: menu.app ? (menu.app.webApp?.name || menu.app.entry?.name || menu.app.appId) : ""
+      }
+
       PowerMenuOption {
         visible: !menu.pinned
         icon: "󰐃"
         label: I18n.tr("dock.pin")
         onClicked: {
-          menu.visible = false
+          root.closeMenu(true)
           Settings.pinDockApp(root.pinIdOf(menu.app))
         }
       }
@@ -824,7 +1115,7 @@ PanelWindow {
         icon: "󰐄"
         label: I18n.tr("dock.unpin")
         onClicked: {
-          menu.visible = false
+          root.closeMenu(true)
           Settings.unpinDockApp(menu.app.key)
         }
       }
