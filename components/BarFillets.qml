@@ -22,16 +22,23 @@ Item {
   property color borderColor
   // How far each fillet reaches along the bar and down the surface's side
   // (across its top or bottom, beside a side bar).
-  property real size: Theme.joinRadiusFor(Theme.barVertical ? root.width : root.height)
+  property real size: Theme.joinRadiusFor(root.vertical ? root.width : root.height)
   // Either side can be left out (e.g. one flush with an end of the bar): the
   // one toward the bar's start (its left end, or its top one on a side bar),
   // or toward its end.
   property bool showStart: true
   property bool showEnd: true
 
-  readonly property bool barAtTop: Theme.barPosition !== "bottom"
-  readonly property bool barAtLeft: Theme.barPosition === "left"
-  readonly property bool active: Theme.curvedJoins && Theme.panelGap <= 0 && Theme.barStyle === "full" && root.size > 0
+  // The edge the surface grows from: the bar's by default, set otherwise
+  // for a surface flush against something else along a screen edge (the
+  // dock's menu): whether that runs down a side of the screen, and whether
+  // it is on the top or the left side.
+  property bool vertical: Theme.barVertical
+  property bool barAtTop: Theme.barPosition !== "bottom"
+  property bool barAtLeft: Theme.barPosition === "left"
+  // Whether the fillets are drawn (see above; the bar's style only matters
+  // for a surface on the bar).
+  property bool active: Theme.curvedJoins && Theme.panelGap <= 0 && Theme.barStyle === "full" && root.size > 0
 
   anchors.fill: parent
 
@@ -44,24 +51,24 @@ Item {
   // Left of the surface (above it, beside a side bar).
   Fillet {
     visible: root.active && root.showStart
-    x: Theme.barVertical ? root.filletX : -root.size
-    y: Theme.barVertical ? -root.size : root.filletY
+    x: root.vertical ? root.filletX : -root.size
+    y: root.vertical ? -root.size : root.filletY
     size: root.size
     color: root.color
     borderColor: root.borderColor
-    mirrorX: Theme.barVertical && root.barAtLeft
-    mirrorY: Theme.barVertical || !root.barAtTop
+    mirrorX: root.vertical && root.barAtLeft
+    mirrorY: root.vertical || !root.barAtTop
   }
 
   // Right of the surface (below it, beside a side bar).
   Fillet {
     visible: root.active && root.showEnd
-    x: Theme.barVertical ? root.filletX : root.width
-    y: Theme.barVertical ? root.height : root.filletY
+    x: root.vertical ? root.filletX : root.width
+    y: root.vertical ? root.height : root.filletY
     size: root.size
     color: root.color
     borderColor: root.borderColor
-    mirrorX: Theme.barVertical ? root.barAtLeft : true
-    mirrorY: !Theme.barVertical && !root.barAtTop
+    mirrorX: root.vertical ? root.barAtLeft : true
+    mirrorY: !root.vertical && !root.barAtTop
   }
 }

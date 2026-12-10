@@ -42,6 +42,10 @@ Singleton {
     root.popupLayers = root.popupLayers.filter(l => l !== layer)
   }
 
+  // Whether a menu is open on one of the bars (one closing on a click
+  // outside, not a tooltip): the auto-hiding dock stays hidden meanwhile.
+  readonly property bool menuOpen: root.popupLayers.some(layer => layer.grabbing)
+
   // The popup layer of `screen`'s bar, or null.
   function popupLayerFor(screen) {
     if (!screen) return null
