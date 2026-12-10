@@ -357,7 +357,7 @@ Scope {
     // The same for a setting with a fixed list of choices (wallpaperTransition,
     // wallpaperCarousel, themeCarousel,
     // themeMode, themePill, themeAccent, matugenScheme, matugenSource,
-    // matugenAccent, fontCaps, barStyle, barPosition, dockPosition, dockMonitors (all, main or focused), dockApps (all or monitor), hyprlandWindowStyle,
+    // matugenAccent, fontCaps, barStyle, barPosition, dockPosition, dockMonitors (all, main or focused), dockApps (all or monitor), dockSize (compact or full), hyprlandWindowStyle,
     // hyprlandWorkspaceStyle, windowTitleTabPosition, launcherTab, clockDate, cpuLayout, ramLayout, diskLayout,
     // volumeLayout, networkLayout, activeWindowLayout (auto, vertical or horizontal),
     // switcherOrientation, switcherScope, weatherUnit, blurVariant, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),

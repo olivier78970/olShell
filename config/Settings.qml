@@ -144,6 +144,7 @@ Singleton {
     barPosition: ["top", "bottom", "left", "right"],
     dockMonitors: ["all", "main", "focused"],
     dockApps: ["all", "monitor"],
+    dockSize: ["compact", "full"],
     dockPosition: ["top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "left-top", "right-top", "left-bottom", "right-bottom"],
     barStyle: ["widgets", "full"],
     cpuLayout: ["auto", "vertical", "horizontal"],
@@ -670,6 +671,10 @@ Singleton {
   // its window dots and clicks then counting only those windows. Pinned
   // applications are always there.
   readonly property string dockApps: root.valid("dockApps", file.adapter.dockApps)
+  // The dock's length: as long as its icons ("compact"), or the whole
+  // length of its edge but for its margins ("full"), its icons then where
+  // dockPosition puts them along it (centered, or at a corner's end).
+  readonly property string dockSize: root.valid("dockSize", file.adapter.dockSize)
   // The names of the monitors with a dock (none while it is off): the
   // focused one falls back on the main one while Hyprland names none.
   readonly property var dockScreenNames: {
@@ -1750,6 +1755,7 @@ Singleton {
       property string dockPosition: Defaults.values.dockPosition
       property string dockMonitors: Defaults.values.dockMonitors
       property string dockApps: Defaults.values.dockApps
+      property string dockSize: Defaults.values.dockSize
       property bool dockAutoHide: Defaults.values.dockAutoHide
       property bool dockOverWindows: Defaults.values.dockOverWindows
       property var dockPinned: Defaults.values.dockPinned
