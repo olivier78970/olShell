@@ -213,6 +213,8 @@ Singleton {
     launcherHistory: 3,
     dock: true,
     dockPosition: "bottom",
+    dockMonitors: "main",
+    dockApps: "all",
     dockAutoHide: false,
     dockOverWindows: false,
     dockPinned: [],

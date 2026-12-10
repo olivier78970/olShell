@@ -142,6 +142,8 @@ Singleton {
   // surface_container_* ones ("normal" is surface_container).
   readonly property var choices: ({
     barPosition: ["top", "bottom", "left", "right"],
+    dockMonitors: ["all", "main", "focused"],
+    dockApps: ["all", "monitor"],
     dockPosition: ["top", "bottom", "left", "right", "top-left", "top-right", "bottom-left", "bottom-right", "left-top", "right-top", "left-bottom", "right-bottom"],
     barStyle: ["widgets", "full"],
     cpuLayout: ["auto", "vertical", "horizontal"],
@@ -659,22 +661,42 @@ Singleton {
   // corner: at that end of the top or bottom edge ("top-left"...), or of
   // the left or right edge, the dock in a column ("left-top"...).
   readonly property string dockPosition: root.valid("dockPosition", file.adapter.dockPosition)
-  // Whether the dock position `position` is on the edge the bar takes on the
-  // dock's monitor (the main one): the dock can't share it, though a
-  // vertical corner ("left-top"...) touching the bar's edge runs the other
-  // way and can.
-  function dockOnBarEdge(position) {
-    return root.barShownOn(root.activeMainMonitor) && position.split("-")[0] === root.barPosition
+  // The monitors with a dock: "all" of them, only the "main" one
+  // (activeMainMonitor), or only the "focused" one, the dock following the
+  // focus from monitor to monitor.
+  readonly property string dockMonitors: root.valid("dockMonitors", file.adapter.dockMonitors)
+  // The open applications a dock shows: those with a window anywhere
+  // ("all"), or only those with a window on its own monitor ("monitor"),
+  // its window dots and clicks then counting only those windows. Pinned
+  // applications are always there.
+  readonly property string dockApps: root.valid("dockApps", file.adapter.dockApps)
+  // The names of the monitors with a dock (none while it is off): the
+  // focused one falls back on the main one while Hyprland names none.
+  readonly property var dockScreenNames: {
+    if (!root.dock) return []
+    if (root.dockMonitors === "all") return Hyprland.monitors.values.map(monitor => monitor.name)
+    if (root.dockMonitors === "focused" && Hyprland.focusedMonitor) return [Hyprland.focusedMonitor.name]
+    return [root.activeMainMonitor]
   }
-  // The dock position in effect: dockPosition, or the same place on the
-  // opposite edge while that is the bar's (the saved one is kept for when
-  // the bar moves).
-  readonly property string activeDockPosition: {
-    if (!root.dockOnBarEdge(root.dockPosition)) return root.dockPosition
+  // Whether the dock position `position` is on the edge the bar takes on
+  // monitor `name` (the main one when not given): the dock can't share it,
+  // though a vertical corner ("left-top"...) touching the bar's edge runs
+  // the other way and can.
+  function dockOnBarEdge(position, name) {
+    return root.barShownOn(name ?? root.activeMainMonitor) && position.split("-")[0] === root.barPosition
+  }
+  // The dock position in effect on monitor `name`: dockPosition, or the
+  // same place on the opposite edge while that is the bar's there (the
+  // saved one is kept for when the bar moves).
+  function dockPositionOn(name) {
+    if (!root.dockOnBarEdge(root.dockPosition, name)) return root.dockPosition
     const parts = root.dockPosition.split("-")
     parts[0] = ({ top: "bottom", bottom: "top", left: "right", right: "left" })[parts[0]]
     return parts.join("-")
   }
+  // The dock position in effect on the main monitor (what the settings
+  // show).
+  readonly property string activeDockPosition: root.dockPositionOn(root.activeMainMonitor)
   // Whether the dock slides away until the pointer reaches its edge, and
   // how long the pointer has to be away from it before it does, in ms.
   readonly property bool dockAutoHide: root.valid("dockAutoHide", file.adapter.dockAutoHide)
@@ -1726,6 +1748,8 @@ Singleton {
       property int launcherHistory: Defaults.values.launcherHistory
       property bool dock: Defaults.values.dock
       property string dockPosition: Defaults.values.dockPosition
+      property string dockMonitors: Defaults.values.dockMonitors
+      property string dockApps: Defaults.values.dockApps
       property bool dockAutoHide: Defaults.values.dockAutoHide
       property bool dockOverWindows: Defaults.values.dockOverWindows
       property var dockPinned: Defaults.values.dockPinned

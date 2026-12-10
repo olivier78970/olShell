@@ -182,7 +182,7 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 
 ### modules/Dock/
 
-- [`Dock.qml`](../modules/Dock/Dock.qml): The dock: a pill centered along an edge of the main monitor (Settings.activeMainMonitor; the bottom, or the edge of…
+- [`Dock.qml`](../modules/Dock/Dock.qml): The dock: a pill centered along an edge of a monitor (every one, the main one or the focused one, see Settings.dockMonitors and screen…
 - [`DockCell.qml`](../modules/Dock/DockCell.qml): A button of the dock, sized by the dock, holding its icon as children.
 
 ### modules/Emoji/

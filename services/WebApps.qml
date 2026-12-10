@@ -40,21 +40,24 @@ Singleton {
   // whether the window is made floating once it opens.
   property var waiting: []
 
-  // The open window of each web app, by address: Hyprland's window address
-  // (without "0x").
+  // The web apps' open windows: each one's web app address, by window
+  // address (Hyprland's, without "0x"), in the order they opened. A web app
+  // can have several (see launch's `newWindow`).
   property var windows: ({})
 
-  // The window of web app `app` if it is still open, else null.
+  // The newest window of web app `app` still open, else null.
   function windowOf(app) {
-    const address = root.windows[app.url]
-    if (!address) return null
-    return Hyprland.toplevels.values.find(toplevel => toplevel.address.replace(/^0x/, "") === address) ?? null
+    const addresses = Object.keys(root.windows).filter(address => root.windows[address] === app.url).reverse()
+    for (const address of addresses) {
+      const window = Hyprland.toplevels.values.find(toplevel => toplevel.address.replace(/^0x/, "") === address)
+      if (window) return window
+    }
+    return null
   }
 
   // The web app whose window Hyprland toplevel `toplevel` is, else null.
   function appOf(toplevel) {
-    const address = toplevel.address.replace(/^0x/, "")
-    const url = Object.keys(root.windows).find(url => root.windows[url] === address)
+    const url = root.windows[toplevel.address.replace(/^0x/, "")]
     return url === undefined ? null : Settings.webApps.find(app => app.url === url) ?? null
   }
 
@@ -69,12 +72,15 @@ Singleton {
   // shell. With an `address` (a page of the web app's site, as a mail of a
   // Gmail notification), a new window opens on it even if the web app's is
   // open (a browser window can't be sent to another page), and is the web
-  // app's window from then on. A web app set `floating` gets a floating
+  // app's newest window from then on. With `newWindow` (the dock, for a
+  // monitor without one of its windows, or a middle click), a new window
+  // opens even if one is open, another window of the web app. A web app
+  // set `floating` gets a floating
   // window, sized like a floating terminal application's and centered: the
   // browser may hand the address to a copy of it already running, so this
   // is done to the window once it shows rather than asked of the command.
-  function launch(app, address) {
-    const window = address ? null : root.windowOf(app)
+  function launch(app, address, newWindow) {
+    const window = address || newWindow ? null : root.windowOf(app)
     if (window) {
       Hyprland.dispatch("hl.dsp.focus({ window = " + JSON.stringify("address:0x" + window.address.replace(/^0x/, "")) + " })")
       return
@@ -182,13 +188,12 @@ Singleton {
         }
         root.waiting = waiting.slice(1)
         const address = event.data.split(",")[0]
-        root.windows = Object.assign({}, root.windows, { [waiting[0].url]: address })
+        root.windows = Object.assign({}, root.windows, { [address]: waiting[0].url })
         if (waiting[0].floating) root.float("address:0x" + address)
       } else if (event.name === "closewindow") {
-        const windows = {}
-        for (const url in root.windows) {
-          if (root.windows[url] !== event.data) windows[url] = root.windows[url]
-        }
+        if (!(event.data in root.windows)) return
+        const windows = Object.assign({}, root.windows)
+        delete windows[event.data]
         root.windows = windows
       }
     }

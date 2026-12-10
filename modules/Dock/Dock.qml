@@ -8,8 +8,9 @@ import qs.components
 import qs.config
 import qs.services
 
-// The dock: a pill centered along an edge of the main monitor
-// (Settings.activeMainMonitor; the bottom, or the edge of Settings.activeDockPosition,
+// The dock: a pill centered along an edge of a monitor (every one, the main
+// one or the focused one, see Settings.dockMonitors and screen below; the
+// bottom, or the edge of Settings.dockPositionOn() for that monitor,
 // its icons then in a column on the left or right edge, or a corner: at that
 // end of the top or bottom edge ("top-left"...), or of the left or right edge,
 // in a column ("left-top"...)), holding a button opening the launcher as an
@@ -34,8 +35,9 @@ PanelWindow {
   // The edge it stands against, where along it (the end of a corner: "left"
   // or "right" on the top or bottom edge, "top" or "bottom" on a side one;
   // else "center"), and whether its icons are in a column.
-  readonly property string edge: Settings.activeDockPosition.split("-")[0]
-  readonly property string along: Settings.activeDockPosition.split("-")[1] ?? "center"
+  readonly property string position: Settings.dockPositionOn(root.screen?.name ?? Settings.activeMainMonitor)
+  readonly property string edge: root.position.split("-")[0]
+  readonly property string along: root.position.split("-")[1] ?? "center"
   readonly property bool vertical: root.edge === "left" || root.edge === "right"
   // The margin on the near side (between the screen edge and the dock), and
   // on the far one (between the dock and the windows), as the bar's.
@@ -168,7 +170,8 @@ PanelWindow {
   // open). A web app's window (see WebApps.appOf) is one of its own, apart
   // from its browser's, with `webApp` its web app (its favicon as icon) and
   // no entry; pinned, its key ("webapp:" and its address) is kept in
-  // Settings.dockPinned like a desktop entry's id (see pinIdOf).
+  // Settings.dockPinned like a desktop entry's id (see pinIdOf). With
+  // Settings.dockApps "monitor", only the windows on its own monitor count.
   readonly property var apps: {
     const apps = Settings.dockPinned.map(id => id.startsWith("webapp:")
       ? { key: id, appId: id, entry: null, windows: [], webApp: Settings.webApps.find(app => "webapp:" + app.url === id) ?? null }
@@ -176,6 +179,7 @@ PanelWindow {
     for (const toplevel of Hyprland.toplevels.values) {
       const appId = root.appIdOf(toplevel)
       if (appId === "") continue
+      if (Settings.dockApps === "monitor" && root.monitorOf(toplevel) !== root.screen?.name) continue
       const webApp = WebApps.appOf(toplevel)
       if (webApp) {
         const key = "webapp:" + webApp.url
@@ -195,7 +199,12 @@ PanelWindow {
     return apps
   }
 
-  screen: Quickshell.screens.find(screen => screen.name === Settings.activeMainMonitor) ?? Quickshell.screens[0]
+  // Its screen, from shell.qml's Variants (see Settings.dockScreenNames).
+  // Never moved to another one: a dock following the focus is built anew on
+  // the newly focused monitor, as moving a window that is up crashed
+  // Quickshell (in QWindow::setScreen).
+  property var modelData
+  screen: root.modelData
 
   // Settings load a moment after this window's first frame, and a margin
   // the window gets while they are still arriving can be lost (as the bar
@@ -249,7 +258,7 @@ PanelWindow {
     }
 
     Region {
-      item: menu.visible ? menu : nothing
+      item: menu.shown ? menu : nothing
     }
   }
 
@@ -355,6 +364,30 @@ PanelWindow {
     }
   }
 
+  // Starts another copy of application `app`, a new window even while it
+  // has some: a web app's through WebApps.launch, else its desktop entry's
+  // (nothing for one without either).
+  function launchNew(app) {
+    if (app.webApp) WebApps.launch(app.webApp, "", true)
+    else app.entry?.execute()
+  }
+
+  // Whether application `app` can be started again (launchNew).
+  function canLaunch(app) {
+    return app.webApp != null || app.entry != null
+  }
+
+  // Asks each of `windows` (Hyprland's toplevels) to close, as the close
+  // shortcut does: an application may still ask first (unsaved work).
+  function closeWindows(windows) {
+    for (const window of windows) Hyprland.dispatch("hl.dsp.window.close({ window = " + JSON.stringify("address:0x" + window.address.replace(/^0x/, "")) + " })")
+  }
+
+  // The name of the monitor window `toplevel` is on ("" while unknown).
+  function monitorOf(toplevel) {
+    return toplevel.monitor?.name ?? toplevel.workspace?.monitor?.name ?? ""
+  }
+
   // A window's application id: its Wayland app id, or else its Hyprland
   // class ("" for a window not mapped yet).
   function appIdOf(toplevel) {
@@ -433,11 +466,13 @@ PanelWindow {
   }
 
   // A click on an application: focuses its window (see focusApp), or starts
-  // it when none is open (a pinned one; a web app through WebApps.launch).
+  // it when none is open (a pinned one; a web app through WebApps.launch, in
+  // a new window: with Settings.dockApps "monitor", one may be open on
+  // another monitor, and this monitor gets its own).
   function activate(app) {
     if (menu.armed) root.closeMenu()
     if (app.windows.length > 0) root.focusApp(app)
-    else if (app.webApp) WebApps.launch(app.webApp)
+    else if (app.webApp) WebApps.launch(app.webApp, "", true)
     else app.entry?.execute()
   }
 
@@ -448,7 +483,12 @@ PanelWindow {
   // `hyprctl eval` so nothing else runs in between.
   function focusApp(app) {
     const current = app.windows.findIndex(window => window.activated)
-    const window = app.windows[(current + 1) % app.windows.length]
+    root.focusWindow(app.windows[(current + 1) % app.windows.length])
+  }
+
+  // Focuses window `window` (a Hyprland toplevel), the pointer staying where
+  // it is (see focusApp).
+  function focusWindow(window) {
     const target = JSON.stringify("address:0x" + window.address.replace(/^0x/, ""))
     Quickshell.execDetached(["hyprctl", "eval",
       "local warps = hl.get_config(\"cursor.no_warps\"); "
@@ -606,7 +646,7 @@ PanelWindow {
             // from the edge. The cell grows along the dock with it
             // (`grown`), so the icons keep their spacing and the dock
             // lengthens.
-            property real iconScale: cell.hovered && root.dragIndex < 0 && !root.menuOpening && !menu.visible ? root.zoom : 1
+            property real iconScale: cell.hovered && root.dragIndex < 0 && !root.menuOpening && !menu.shown ? root.zoom : 1
             readonly property int iconOrigin: ({ top: Item.Top, bottom: Item.Bottom, left: Item.Left, right: Item.Right })[root.edge]
             readonly property real grown: root.iconSize * (cell.iconScale - 1)
             // The first application after the app grid button, and the
@@ -633,7 +673,7 @@ PanelWindow {
             z: cell.dragged || cell.iconScale > 1 ? 1 : 0
             draggable: true
             onClicked: root.activate(cell.modelData)
-            onMiddleClicked: cell.modelData.entry?.execute()
+            onMiddleClicked: root.launchNew(cell.modelData)
             onDragMoved: (dx, dy) => {
               root.dragIndex = cell.index
               root.dragOffset = root.vertical ? dy : dx
@@ -754,8 +794,8 @@ PanelWindow {
   }
 
   // Opens application `app`'s menu by its icon `cell`: pinning it to the
-  // dock, or taking it off (none for one that can't be pinned, with nothing
-  // to start it by: see pinIdOf). The window first makes room for it and
+  // dock, or taking it off, and closing its windows (none for one that can't
+  // be pinned, with nothing to start it by (see pinIdOf), and has no window). The window first makes room for it and
   // the icons shrink back from their zoom (see iconScale), then the menu
   // opens by the icon at its resting place (showMenu).
   function openMenu(app, cell) {
@@ -765,14 +805,13 @@ PanelWindow {
       return
     }
     const pinned = Settings.dockPinned.includes(app.key)
-    if (!pinned && root.pinIdOf(app) === "") return
+    if (!pinned && root.pinIdOf(app) === "" && app.windows.length === 0 && !root.canLaunch(app)) return
     // (Another icon's menu, open, closes first.)
-    menu.visible = false
+    menu.shown = false
     menu.app = app
     menu.pinned = pinned
     menu.cell = cell
     menu.armed = true
-    root.menuRoom = Math.max(root.menuRoom, Math.ceil(menu.need))
     hideTimer.stop()
     root.menuOpening = true
     menuDelay.interval = cell.iconScale > 1 ? Theme.animationDuration : 50
@@ -804,7 +843,7 @@ PanelWindow {
     menu.dockLength = root.vertical ? pill.height : pill.width
     menu.dockThickness = root.vertical ? pill.width : pill.height
     menu.dockRadius = pill.radius
-    menu.visible = true
+    menu.shown = true
   }
 
   // Closes the menu. The window changing under the pointer (the catcher
@@ -816,7 +855,7 @@ PanelWindow {
   function closeMenu(pointerAway) {
     menuDelay.stop()
     root.menuOpening = false
-    menu.visible = false
+    menu.shown = false
     menu.armed = false
     menuSettle.restart()
     if (pointerAway && root.autoHide && !root.panelOpen) hideTimer.restart()
@@ -848,7 +887,20 @@ PanelWindow {
     // closes.
     property bool armed: false
 
-    visible: false
+    // Whether it is open; it stays visible while it slides back in.
+    property bool shown: false
+    // How far out it is, from 0 (in) to 1 (all out), easing toward `shown`
+    // as the bar's menus do (Theme.animationDuration: snapping, with
+    // animations off): it slides out from under the dock and fades in, and
+    // back as it closes.
+    property real progress: menu.shown ? 1 : 0
+
+    Behavior on progress {
+      NumberAnimation { duration: Theme.animationDuration; easing.type: Easing.OutCubic }
+    }
+
+    visible: menu.shown || menu.progress > 0
+    opacity: menu.progress
     // Whole pixels, as its place (see bodyStart): at a fraction of a pixel,
     // its side and the curve against it each half covered the same pixel
     // column, which showed as a thin gap between them.
@@ -865,6 +917,16 @@ PanelWindow {
     // pill across the dock (outerRoom).
     readonly property real offset: Theme.panelOffset()
     readonly property real need: (root.vertical ? menu.width : menu.height) + Math.max(menu.offset, 0)
+    // The window grows to fit it as it opens, and as its size settles: its
+    // entries' column only gets its new height a moment after the menu's
+    // application changes, so taken at the right click, the room was the
+    // last menu's (or none, the first time), and a taller menu was cut off
+    // at the top, only its last entries showing.
+    onNeedChanged: menu.makeRoom()
+    onArmedChanged: menu.makeRoom()
+    function makeRoom() {
+      if (menu.armed) root.menuRoom = Math.max(root.menuRoom, Math.ceil(menu.need))
+    }
     // The pill's place in the window.
     readonly property real pillX: zone.x + pill.x
     readonly property real pillY: zone.y + pill.y
@@ -954,7 +1016,7 @@ PanelWindow {
       // Hidden for a moment as its hole changes (see remap).
       property bool remapping: false
 
-      visible: menu.visible && !menuCatcher.remapping
+      visible: menu.shown && !menuCatcher.remapping
       screen: root.screen
       WlrLayershell.layer: WlrLayer.Overlay
       WlrLayershell.namespace: "quickshell:backdrop"
@@ -972,7 +1034,7 @@ PanelWindow {
       // (see Bar.qml's clickCatcher): hiding and showing it again as the
       // hole moves or changes size makes the new one count.
       function remap() {
-        if (!menu.visible || menuCatcher.remapping) return
+        if (!menu.shown || menuCatcher.remapping) return
         menuCatcher.remapping = true
         catcherRemap.restart()
       }
@@ -1034,17 +1096,110 @@ PanelWindow {
       }
     }
 
-    Rectangle {
-      id: menuBackground
+    // Its fill and entries, clipped at its own edges while it slides out
+    // from under the dock or back (the curves beside it only fade).
+    Item {
       anchors.fill: parent
-      radius: Theme.radiusFor(Math.min(width, height))
-      topLeftRadius: menu.cornerSquared("topLeft") ? 0 : radius
-      topRightRadius: menu.cornerSquared("topRight") ? 0 : radius
-      bottomLeftRadius: menu.cornerSquared("bottomLeft") ? 0 : radius
-      bottomRightRadius: menu.cornerSquared("bottomRight") ? 0 : radius
-      color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
-      border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
-      border.width: Theme.borderWidth
+      clip: menu.progress < 1
+
+      Item {
+        anchors.fill: parent
+        transform: Translate {
+          readonly property real hidden: 1 - menu.progress
+          x: root.edge === "left" ? -hidden * menu.width : root.edge === "right" ? hidden * menu.width : 0
+          y: root.edge === "top" ? -hidden * menu.height : root.edge === "bottom" ? hidden * menu.height : 0
+        }
+
+        Rectangle {
+          id: menuBackground
+          anchors.fill: parent
+          radius: Theme.radiusFor(Math.min(width, height))
+          topLeftRadius: menu.cornerSquared("topLeft") ? 0 : radius
+          topRightRadius: menu.cornerSquared("topRight") ? 0 : radius
+          bottomLeftRadius: menu.cornerSquared("bottomLeft") ? 0 : radius
+          bottomRightRadius: menu.cornerSquared("bottomRight") ? 0 : radius
+          color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
+          border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
+          border.width: Theme.borderWidth
+        }
+
+        Column {
+          id: entries
+          x: 6
+          y: 6
+
+          // The application's name (its web app's, its desktop entry's, or else
+          // its app id), as the bar's menus are titled.
+          PopupTitle {
+            inMenu: true
+            text: menu.app ? (menu.app.webApp?.name || menu.app.entry?.name || menu.app.appId) : ""
+          }
+
+          // Its open windows (those the dock counts), by title, the focused
+          // one marked: a click switches to it. Only with two or more (a
+          // single one is what a click on the icon goes to).
+          Repeater {
+            model: (menu.app?.windows.length ?? 0) > 1 ? menu.app.windows : []
+
+            PowerMenuOption {
+              required property var modelData
+              readonly property string title: modelData.title || menu.app.appId
+              label: title.length > 48 ? title.slice(0, 47) + "…" : title
+              active: modelData.activated
+              onClicked: {
+                const window = modelData
+                root.closeMenu(true)
+                root.focusWindow(window)
+              }
+            }
+          }
+
+          MenuSeparator {
+            visible: (menu.app?.windows.length ?? 0) > 1
+          }
+
+          // Opens a new window of the application, as a middle click does.
+          PowerMenuOption {
+            visible: menu.app !== null && root.canLaunch(menu.app)
+            label: I18n.tr("dock.newWindow")
+            onClicked: {
+              const app = menu.app
+              root.closeMenu(true)
+              root.launchNew(app)
+            }
+          }
+
+          PowerMenuOption {
+            visible: !menu.pinned && menu.app !== null && root.pinIdOf(menu.app) !== ""
+            label: I18n.tr("dock.pin")
+            onClicked: {
+              root.closeMenu(true)
+              Settings.pinDockApp(root.pinIdOf(menu.app))
+            }
+          }
+
+          PowerMenuOption {
+            visible: menu.pinned
+            label: I18n.tr("dock.unpin")
+            onClicked: {
+              root.closeMenu(true)
+              Settings.unpinDockApp(menu.app.key)
+            }
+          }
+
+          // Closes the application's windows this dock counts (on its monitor
+          // only, with Settings.dockApps "monitor"), while it has any.
+          PowerMenuOption {
+            visible: menu.app !== null && menu.app.windows.length > 0
+            label: I18n.tr("dock.close")
+            onClicked: {
+              const windows = menu.app.windows
+              root.closeMenu(true)
+              root.closeWindows(windows)
+            }
+          }
+        }
+      }
     }
 
     // Curves it out of the dock (Theme.curvedJoins, flush with it), as
@@ -1086,39 +1241,6 @@ PanelWindow {
       borderColor: menuBackground.border.color
       mirrorX: root.vertical ? root.edge === "right" : true
       mirrorY: !root.vertical && root.edge === "top"
-    }
-
-    Column {
-      id: entries
-      x: 6
-      y: 6
-
-      // The application's name (its web app's, its desktop entry's, or else
-      // its app id), as the bar's menus are titled.
-      PopupTitle {
-        inMenu: true
-        text: menu.app ? (menu.app.webApp?.name || menu.app.entry?.name || menu.app.appId) : ""
-      }
-
-      PowerMenuOption {
-        visible: !menu.pinned
-        icon: "󰐃"
-        label: I18n.tr("dock.pin")
-        onClicked: {
-          root.closeMenu(true)
-          Settings.pinDockApp(root.pinIdOf(menu.app))
-        }
-      }
-
-      PowerMenuOption {
-        visible: menu.pinned
-        icon: "󰐄"
-        label: I18n.tr("dock.unpin")
-        onClicked: {
-          root.closeMenu(true)
-          Settings.unpinDockApp(menu.app.key)
-        }
-      }
     }
   }
 }
