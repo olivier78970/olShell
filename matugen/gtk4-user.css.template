@@ -1,0 +1,22 @@
+/* GTK4's user stylesheet (~/.config/gtk-4.0/gtk.css), read by every GTK4
+ * app, libadwaita or not: the shell's colors, and Hyprland's blur behind the
+ * windows.
+ *
+ * Written by matugen - do not edit: change matugen/gtk4-user.css.template in
+ * olShell instead.
+ */
+
+/* The named colors, written next to this file from
+ * matugen/gtk-theme.css.template. */
+@import url("colors.css");
+
+/* Since GTK 4.24, GTK tells the compositor which part of a window to blur
+ * (the ext-background-effect protocol), and with no backdrop-filter that is
+ * none of it: Hyprland then skips its blur on the whole window, even a
+ * translucent one. Asking for a blur behind every window gives it back
+ * (Hyprland draws its own, with the blur settings; the radius here only has
+ * to be above zero). GTK3 doesn't know the property, so it stays out of the
+ * colors file the GTK3 theme shares. */
+window {
+  backdrop-filter: blur(20px);
+}
