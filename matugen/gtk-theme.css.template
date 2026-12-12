@@ -3,7 +3,8 @@
  * Written by matugen from the current wallpaper - do not edit: change
  * matugen/gtk-theme.css.template in olShell instead.
  *
- * Used as ~/.config/gtk-4.0/gtk.css, and as the colors of the olShell GTK3
+ * Used as ~/.config/gtk-4.0/colors.css (which gtk4-user.css.template's
+ * gtk.css imports), and as the colors of the olShell GTK3
  * theme (see matugen/gtk3-theme-index.css.template). It only defines named
  * colors; the toolkit builds the widgets from them:
  *   - libadwaita apps (GTK4) read the first group, whatever GTK theme is set;

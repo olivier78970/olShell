@@ -65,13 +65,18 @@ post_hook = 'rm -f ~/.local/share/olShell/brave-theme/"Cached Theme.pak"'
 input_path = "alacritty-theme.toml.template"
 output_path = "~/.config/alacritty/theme.toml"
 
-# GTK4 (libadwaita) apps: their colors. The directory must not hold a symlink
-# to a GTK theme named gtk.css (or gtk-dark.css, which libadwaita prefers in
-# dark mode), which matugen would write through - nwg-look's "export GTK4
-# symlinks" option makes some.
+# GTK4 (libadwaita) apps: their colors, and every GTK4 app's blur, through
+# GTK4's user stylesheet, which imports the colors written next to it. The
+# directory must not hold a symlink to a GTK theme named gtk.css (or
+# gtk-dark.css, which libadwaita prefers in dark mode), which matugen would
+# write through - nwg-look's "export GTK4 symlinks" option makes some.
 [templates.gtk4]
-input_path = "gtk-theme.css.template"
+input_path = "gtk4-user.css.template"
 output_path = "~/.config/gtk-4.0/gtk.css"
+
+[templates.gtk4colors]
+input_path = "gtk-theme.css.template"
+output_path = "~/.config/gtk-4.0/colors.css"
 
 # The "olShell" GTK theme (set it as the GTK theme, and don't keep a
 # ~/.config/gtk-3.0/gtk.css): adw-gtk3-dark (or adw-gtk3) with these colors,

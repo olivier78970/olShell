@@ -37,6 +37,7 @@ FALLBACK = {
     "matugen/gtk-theme.css.template": "Template of the GTK named colors (libadwaita, and the olShell theme's).",
     "matugen/gtk3-theme-index.css.template": "The olShell GTK theme's GTK3 part (adw-gtk3-dark, or adw-gtk3 in light, plus the colors).",
     "matugen/gtk4-theme-index.css.template": "The olShell GTK theme's GTK4 part, for plain GTK4 apps.",
+    "matugen/gtk4-user.css.template": "GTK4's user stylesheet (~/.config/gtk-4.0/gtk.css): imports the colors and asks Hyprland to blur behind every GTK4 window.",
     "matugen/qt-colors.conf.template": "The olShell qt5ct / qt6ct color scheme, for Qt apps.",
     "matugen/starship-theme.toml.template": "Template of the starship prompt (~/.config/starship/starship.toml).",
 }
