@@ -45,8 +45,8 @@ It connects to Gmail over IMAP with an *app password* (Google account › Securi
 To set it up, open the settings' **Bar widgets** category, **Widgets** tab, **Gmail**: tick **Notify new emails**, type the **Gmail address**, then the **App password**, which goes to the keyring (with `secret-tool`, under `service=olshell-gmail`), never to the settings file (an empty field keeps the saved one; `gmail forgetPassword` takes it out).
 The Gmail widget (`GmailButton`, off by default: drag it into a lane in the Layout tab) shows an envelope with the number of unread conversations beside it (as Gmail counts them, a thread with several unread replies counting once), in the accent color while there are some, dimmed while the inbox isn't watched, with a warning while there's no password or Gmail refused it.
 Hovering it shows the address and the count or what's wrong; a click runs its [click action](panels-and-apps.md#widget-click-actions), a mail app or a web app of your choice, or with none set opens the inbox in the browser, a middle click checks it again now (after a refused password, say), and a right click opens a menu with a switch turning the watching on or off and **Check now**.
-Disabling the widget (the Layout tab's **Disabled** lane) also stops the watching and the `gmail` calls.
-[services/Gmail.qml](../services/Gmail.qml) runs [scripts/gmail.py](../scripts/gmail.py), which does the IMAP work, shows the notifications with `notify-send` and keeps the password.
+Disabling the widget (the Layout tab's **Disabled** lane), or turning the Gmail plugin off in the settings' **Plugins** category, also stops the watching and the `gmail` calls.
+Gmail is a plugin, [plugins/gmail](../plugins/gmail) (see [plugins.md](plugins.md)): its settings are keyed `gmail.enabled`, `gmail.address`, `gmail.action`… [Gmail.qml](../plugins/gmail/Gmail.qml) runs [gmail.py](../plugins/gmail/gmail.py), which does the IMAP work, shows the notifications with `notify-send` and keeps the password.
 
 ### Printer
 
@@ -56,7 +56,7 @@ A left click runs its click action, the printer settings (`system-config-printer
 Hovering it shows the printers, each ready, printing or stopped (with CUPS' reason), then the jobs with their size and status (and their printer, when there are several).
 A right click opens a menu with the same contents as the popup, and two buttons on each job: 󰏤 suspends it (CUPS holds it in the queue; not while it is printing) and 󰐊 lets it print again, and 󰅖 cancels it after a second click (the first asks *Cancel?* beside it, and the second must come within three seconds; CUPS lets you suspend or cancel only your own jobs). The 󰅖 button at the right of the *Print jobs* line, above the jobs' buttons (which stand in columns at the right of the menu), cancels every job: a first click asks *Cancel all jobs?* beside it, and a second click within three seconds confirms.
 Disabling the widget (the Layout tab's **Disabled** lane) also stops the watching and the `printers` calls.
-[services/Printers.qml](../services/Printers.qml) runs [scripts/printers-watch.py](../scripts/printers-watch.py), which asks CUPS for the queue every two seconds through `pycups` (the `python-pycups` package, which `system-config-printer` already needs), and cancels jobs with CUPS' `cancel` command.
+The printer widget is a plugin, [plugins/printer](../plugins/printer) (see [plugins.md](plugins.md)), turned off with everything it adds from the settings' **Plugins** category; its settings are keyed `printer.alwaysShown`, `printer.action`… [Printers.qml](../plugins/printer/Printers.qml) runs [printers-watch.py](../plugins/printer/printers-watch.py), which asks CUPS for the queue every two seconds through `pycups` (the `python-pycups` package, which `system-config-printer` already needs), and cancels jobs with CUPS' `cancel` command.
 
 ### Agent
 
@@ -74,7 +74,7 @@ Its microphone turns to the warning color with a record dot (󰑊) while it reco
 A left click starts a recording, or stops the one going on (hyprwhspr then transcribes it and types the text); while the service is stopped it enables and starts it, and while the model is unloaded it loads it back.
 A right click opens a menu whose title has a switch at its right end: off stops and disables the service, which frees the model and the GPU with it and keeps it off after a restart; on enables and starts it again (or reloads the model), so it also comes back with the next session. Below are the state, Start / Stop recording, Cancel recording while it records, and Restart the service (only while it runs or has failed: a stopped service is turned on with the switch, which also enables it).
 Disabling the widget (the Layout tab's **Disabled** lane) also stops the watching and the `hyprwhspr` calls.
-[services/Hyprwhspr.qml](../services/Hyprwhspr.qml) runs [scripts/hyprwhspr-watch.py](../scripts/hyprwhspr-watch.py), which asks systemd about the unit every second and reads the signal files hyprwhspr keeps in `$XDG_RUNTIME_DIR/hyprwhspr` (the ones its Waybar module reads) four times a second.
+The hyprwhspr widget is a plugin, [plugins/hyprwhspr](../plugins/hyprwhspr) (see [plugins.md](plugins.md)), turned off from the settings' **Plugins** category. [Hyprwhspr.qml](../plugins/hyprwhspr/Hyprwhspr.qml) runs [hyprwhspr-watch.py](../plugins/hyprwhspr/hyprwhspr-watch.py), which asks systemd about the unit every second and reads the signal files hyprwhspr keeps in `$XDG_RUNTIME_DIR/hyprwhspr` (the ones its Waybar module reads) four times a second.
 
 ## Screenshots
 
@@ -94,7 +94,7 @@ The picture is saved as `~/Pictures/Screenshots/screenshot-<date>_<time>.png` (t
 the settings panel's General category has a **Screenshot folder** field to change it: click it or press **Enter**, type, **Enter** again to save, **Escape** to cancel;
 `~` is your home folder, and anything that isn't an absolute path is refused and puts back the default), copied to the clipboard, and announced with a notification showing it.
 Escape while choosing an area cancels.
-[scripts/screenshot.py](../scripts/screenshot.py) does the work with `grim`, and [services/Screenshot.qml](../services/Screenshot.qml) keeps the mode (`screenshotMode` and `screenshotEdit` in `config/Settings.json`, not in the settings panel; the folder, `screenshotDir`, is) and answers the IPC calls:
+Screenshots are a plugin, [plugins/screenshot](../plugins/screenshot) (see [plugins.md](plugins.md)); turning it off in the settings' **Plugins** category also takes away the `screenshot` calls your keybindings use. [screenshot.py](../plugins/screenshot/screenshot.py) does the work with `grim`, and [Screenshot.qml](../plugins/screenshot/Screenshot.qml) keeps the mode (the settings `screenshot.mode` and `screenshot.edit`, not in the settings panel; the folder, `screenshot.dir`, is) and answers the IPC calls:
 
 ```sh
 quickshell -p . ipc call screenshot capture         # in the remembered mode (bind this to a key, e.g. Print)

@@ -1,0 +1,11 @@
+{
+  "id": "hyprwhspr",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "id": "hyprwhspr",
+      "icon": "󰍬"
+    }
+  ]
+}

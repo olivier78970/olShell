@@ -16,7 +16,6 @@ Singletons for state and configuration. `*.json` files here are runtime state, g
 - [`ChatAiState.qml`](../config/ChatAiState.qml): Shared visibility for the chat AI panel, so its IPC handler and the bar's button toggle the same panel instance.
 - [`ClockPanelState.qml`](../config/ClockPanelState.qml): Shared visibility for the clock panel, so the bar's clock widget (on whichever screen it's clicked from) and the panel itself - a single…
 - [`Defaults.qml`](../config/Defaults.qml): The built-in ("factory") value of every setting: what Settings.qml uses when nothing has been saved, and what the Factory profile (see…
-- [`EmojiPanelState.qml`](../config/EmojiPanelState.qml): Shared visibility for the emoji panel, so its IPC handler and the bar's button toggle the same panel instance, and what the panel keeps…
 - [`GeneratedColors.qml`](../config/GeneratedColors.qml): Provides the shell's palette: either the fixed colors of the theme chosen in the theme panel (see ThemeState), or, for "auto"…
 - [`I18n.qml`](../config/I18n.qml): Localization: which language the shell speaks, and how to look up and format texts in it (see Translations.qml for the texts).
 - [`LauncherState.qml`](../config/LauncherState.qml): Shared visibility for the application launcher, so both the bar's trigger widget and the IPC handler can toggle the same panel instance.
@@ -25,6 +24,7 @@ Singletons for state and configuration. `*.json` files here are runtime state, g
 - [`NotificationCenterState.qml`](../config/NotificationCenterState.qml): Shared visibility for the notification center, so the bar's bell and the IPC handler toggle the same panel instance.
 - [`Panels.qml`](../config/Panels.qml): Opens the full-screen panels one at a time.
 - [`Paths.qml`](../config/Paths.qml): Filesystem locations used by the shell, derived from the shell's own directory and the user's XDG config dir so nothing is tied to one…
+- [`Plugins.qml`](../config/Plugins.qml): The plugins: features kept in a folder of their own, bundled in plugins/ or linked into userPlugins/ from a repository of their own (see…
 - [`PowerMenuState.qml`](../config/PowerMenuState.qml): Shared state for the power confirmation dialog.
 - [`PowerPanelState.qml`](../config/PowerPanelState.qml): Shared visibility for the power panel, so the bar's power button and the IPC handler toggle the same panel instance.
 - [`Settings.qml`](../config/Settings.qml): The look-and-feel values the user can adjust from the settings panel, saved in Settings.json.
@@ -51,10 +51,8 @@ Singletons wrapping system state and processes; most also hold an IPC target.
 - [`ConfigPath.qml`](../services/ConfigPath.qml): Points Hyprland's QS_CONFIG_PATH at the folder this shell runs from, so the shortcuts' `qs ipc` calls reach the shell that is running (a…
 - [`DefaultApps.qml`](../services/DefaultApps.qml): Makes the settings' default applications (Settings.defaultBrowser, defaultMail...) the system's, through scripts/default-apps.py: the…
 - [`DesktopLocale.qml`](../services/DesktopLocale.qml): The names, descriptions and keywords of installed applications in the shell's current language (I18n.language).
-- [`Gmail.qml`](../services/Gmail.qml): Watches the Gmail inbox of Settings.gmailAddress (scripts/gmail.py, over IMAP IDLE with an app password kept in the keyring): each new mail…
 - [`HyprlandAnimations.qml`](../services/HyprlandAnimations.qml): Sets Hyprland's animations from the shell's settings, on top of the Hyprland config's own: whether they run at all, a multiplier on the…
 - [`HyprlandWindows.qml`](../services/HyprlandWindows.qml): Sets Hyprland's window look from the shell's settings: the windows' border width and corner radius (their own, or the shell's border width…
-- [`Hyprwhspr.qml`](../services/Hyprwhspr.qml): hyprwhspr, the speech-to-text daemon (its hyprwhspr.service user unit), for the hyprwhspr widget: whether it runs, records, transcribes or…
 - [`KeyringPrompt.qml`](../services/KeyringPrompt.qml): Makes way for GNOME Keyring's password prompt (gcr-prompter), which opens when a key is saved to or read from a locked keyring (the chat…
 - [`Lock.qml`](../services/Lock.qml): The screen lock: whether the session is locked, the password being typed and the PAM check of it.
 - [`LockKeys.qml`](../services/LockKeys.qml): Caps Lock and Num Lock state, shared by every consumer.
@@ -63,18 +61,13 @@ Singletons wrapping system state and processes; most also hold an IPC target.
 - [`NetworkManager.qml`](../services/NetworkManager.qml): What the connection widget (modules/Bar/Widgets/ConnectionButton.qml) needs from NetworkManager beyond Quickshell's Networking module…
 - [`Notifications.qml`](../services/Notifications.qml): The desktop notification server: it takes the place of mako, dunst or swaync (only one program can own the org.freedesktop.Notifications…
 - [`Polkit.qml`](../services/Polkit.qml): The shell as the session's polkit authentication agent: when an application asks for administrator rights (pkexec, a settings or package…
-- [`Printers.qml`](../services/Printers.qml): The CUPS printers and the print jobs waiting or printing, for the printer widget.
 - [`Profiles.qml`](../services/Profiles.qml): Saved configurations, kept in config/Profiles.json: a profile is a named snapshot of every setting, the language, the theme in use and the…
-- [`Screenshot.qml`](../services/Screenshot.qml): Takes screenshots with scripts/screenshot.py.
 - [`SystemStats.qml`](../services/SystemStats.qml): CPU, RAM, network and storage figures, polled once for the whole shell rather than once per bar instance (i.e. per screen).
 - [`TerminalApps.qml`](../services/TerminalApps.qml): Runs a terminal application (yazi, btop, gdu...) in the terminal (Apps.terminal, the settings' one), in a floating window centered on the…
-- [`Weather.qml`](../services/Weather.qml): The weather for the clock panel's weather tab, from Open-Meteo (free, no key needed): the conditions now, the next hours and the next days…
 - [`WebApps.qml`](../services/WebApps.qml): The web apps (Settings.webApps): sites opened with Settings.webAppCommand (by default in a window of Zen's "webapp" profile), from the…
 - [`WebSearch.qml`](../services/WebSearch.qml): The search engines the launcher's web search offers: those of Settings.launcherEngines that are on, in their order, with the default…
 - [`WidgetActions.qml`](../services/WidgetActions.qml): What a click on a configurable bar widget does.
 - [`WorkspaceRules.qml`](../services/WorkspaceRules.qml): The workspaces the Hyprland config has a rule for (so most likely keybinds too): the bar's workspaces widget flags the others, and the…
-- [`WorldClock.qml`](../services/WorldClock.qml): The places of the clock panel's clocks tab (Settings.worldClocks) and their time now.
-- [`Zoom.qml`](../services/Zoom.qml): Screen zoom, through Hyprland's own cursor:zoom_factor (the whole screen magnified around the pointer, by the compositor itself), up to…
 
 ### components/
 
@@ -103,6 +96,7 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`ModalPanel.qml`](../components/ModalPanel.qml): Screen-centered modal panel: a full-screen backdrop (dimmed, with `dimmed`) and a framed panel that takes exclusive keyboard focus.
 - [`PathRow.qml`](../components/PathRow.qml): A label with a text field on the right, for a value typed in (a folder, a color).
 - [`Pill.qml`](../components/Pill.qml): Rounded pill container that groups a bar section's widgets in a row (a column on a side bar).
+- [`PluginBase.qml`](../components/PluginBase.qml): What a plugin's Plugin.qml is made from (see docs/plugins.md): what the plugin gives the rest of the shell, while its own children…
 - [`PopupMenu.qml`](../components/PopupMenu.qml): Rounded popup panel anchored below a widget (above it on a bottom bar, and beside it, level with it, on a side bar), styled to match the…
 - [`PopupTitle.qml`](../components/PopupTitle.qml): The title at the top of a bar widget's popup or menu, naming the widget it comes from, in the accent color.
 - [`PositionIcon.qml`](../components/PositionIcon.qml): A small screen with a block where something is placed on it, for a position such as "top-right", "center-left" or "bottom-center" (the…
@@ -112,6 +106,7 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`SearchEngineRow.qml`](../components/SearchEngineRow.qml): A search engine's row in the settings: a check box for whether the launcher offers it (`on`; `toggled` on click), its name and address in…
 - [`Separator.qml`](../components/Separator.qml): Thin divider between widgets sharing a pill: upright, or lying across a side bar.
 - [`SettingSlider.qml`](../components/SettingSlider.qml): One adjustable number: its label on the left and the current value on the right, with a slider the whole width of the row below them.
+- [`SmallButton.qml`](../components/SmallButton.qml): A small square button holding a glyph, as in the settings' list rows: an arrow, a remove button, or a switch highlighted in the accent…
 - [`Sparkline.qml`](../components/Sparkline.qml): A small area chart of the most recent samples in `values` (oldest first), right-aligned so a filling history grows in from the right.
 - [`TabBar.qml`](../components/TabBar.qml): Row of tabs with a highlighted current one.
 - [`ThemeAppRow.qml`](../components/ThemeAppRow.qml): An app added to the themed apps in the settings, on two lines: a check box for whether matugen colors it (`on`; `toggled` on click), its…
@@ -141,18 +136,13 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`ConnectionButton.qml`](../modules/Bar/Widgets/ConnectionButton.qml): Network connection icon, doing what nm-applet's tray icon does: the wired plug or the Wi-Fi signal while connected (in the warning color…
 - [`CpuUsage.qml`](../modules/Bar/Widgets/CpuUsage.qml): Global CPU usage percentage and frequency (on a side bar, a ring filled to the usage around the icon, the figures moving to the popup)…
 - [`DiskUsage.qml`](../modules/Bar/Widgets/DiskUsage.qml): How full the main disk (the one mounted on "/") is, in percent (on a side bar, a ring filled to it around the icon), in the warning color…
-- [`EmojiTrigger.qml`](../modules/Bar/Widgets/EmojiTrigger.qml): Icon that opens or closes the emoji panel.
-- [`GmailButton.qml`](../modules/Bar/Widgets/GmailButton.qml): Envelope with the Gmail inbox's unread count to its right (under it on a side bar), accent-colored while there are unread mails and dimmed…
-- [`HyprwhsprButton.qml`](../modules/Bar/Widgets/HyprwhsprButton.qml): hyprwhspr's dictation: a microphone, in the warning color while it records, an hourglass while it transcribes, a sleeping sign while its…
 - [`LanguageTrigger.qml`](../modules/Bar/Widgets/LanguageTrigger.qml): Shows the language in use ("EN" / "FR" / "ES"); clicking it switches to the next one and remembers the choice.
 - [`LauncherTrigger.qml`](../modules/Bar/Widgets/LauncherTrigger.qml): Icon that opens the application launcher.
 - [`LockButton.qml`](../modules/Bar/Widgets/LockButton.qml): Icon that locks the screen.
 - [`NetworkSpeed.qml`](../modules/Bar/Widgets/NetworkSpeed.qml): Instant download and upload speed of the physical network interfaces.
 - [`NotificationBell.qml`](../modules/Bar/Widgets/NotificationBell.qml): Bell that opens the notification center.
 - [`PowerTrigger.qml`](../modules/Bar/Widgets/PowerTrigger.qml): Icon that opens the power panel.
-- [`PrinterButton.qml`](../modules/Bar/Widgets/PrinterButton.qml): Printer with the number of print jobs waiting or printing to its right (under it on a side bar), shown only while the queue isn't empty…
 - [`RamUsage.qml`](../modules/Bar/Widgets/RamUsage.qml): RAM usage percentage (on a side bar, a ring filled to it around the icon); hover to see used/total in a popup, click to run its action…
-- [`ScreenshotButton.qml`](../modules/Bar/Widgets/ScreenshotButton.qml): Camera icon: a left click takes a screenshot in the mode last chosen, a right click opens a menu to choose a mode (the whole screen, a…
 - [`SettingsTrigger.qml`](../modules/Bar/Widgets/SettingsTrigger.qml): Icon that opens the settings panel.
 - [`ShortcutsTrigger.qml`](../modules/Bar/Widgets/ShortcutsTrigger.qml): Keyboard icon that opens or closes the keyboard shortcuts panel.
 - [`ThemeTrigger.qml`](../modules/Bar/Widgets/ThemeTrigger.qml): Icon that opens the theme panel, attached below it on the bar.
@@ -164,7 +154,6 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`WallpaperTrigger.qml`](../modules/Bar/Widgets/WallpaperTrigger.qml): Icon that opens the wallpaper panel, attached below it on the bar.
 - [`WebAppsButton.qml`](../modules/Bar/Widgets/WebAppsButton.qml): Web icon opening the launcher on its web apps tab, and on a right click a menu of the web apps (see services/WebApps.qml), each with its…
 - [`Workspaces.qml`](../modules/Bar/Widgets/Workspaces.qml): Row of workspace indicators (a column on a side bar), 1 to WorkspaceRules.shownCount (the setting, or as many as the Hyprland config sets…
-- [`ZoomButton.qml`](../modules/Bar/Widgets/ZoomButton.qml): Magnifier icon for the screen zoom (services/Zoom.qml): the wheel over it zooms in and out, and a click zooms back out, as its tooltip says.
 
 ### modules/ChatAi/
 
@@ -174,22 +163,12 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 ### modules/Clock/
 
 - [`AgendaTab.qml`](../modules/Clock/AgendaTab.qml): The agenda page of the clock popup: a month calendar (weeks start on Monday, ISO week numbers) with the current day highlighted.
-- [`ClockPanel.qml`](../modules/Clock/ClockPanel.qml): The clock's popup: a tab bar over the page of the current tab (agenda, performance, media, weather, clocks), toggled from the clock widget…
-- [`MediaTab.qml`](../modules/Clock/MediaTab.qml): The media page of the clock popup: a card for each app speaking MPRIS (music players, browsers, video players...), one under another, in…
-- [`PerformanceTab.qml`](../modules/Clock/PerformanceTab.qml): The performance page of the clock popup: CPU and memory as gauges with their recent history, the network speed in both directions, and each…
-- [`WeatherTab.qml`](../modules/Clock/WeatherTab.qml): The weather page of the clock popup, from services/Weather.qml: the conditions now (with the place and when it was fetched), the next…
-- [`WorldClockTab.qml`](../modules/Clock/WorldClockTab.qml): The clocks page of the clock popup: the time here, large, by an analog clock and today's date, then a card for each place set in the…
+- [`ClockPanel.qml`](../modules/Clock/ClockPanel.qml): The clock's popup: a tab bar over the page of the current tab (agenda, and the plugins' tabs: performance, media, weather, clocks...)…
 
 ### modules/Dock/
 
 - [`Dock.qml`](../modules/Dock/Dock.qml): The dock: a pill centered along an edge of a monitor (every one, the main one or the focused one, see Settings.dockMonitors and screen…
 - [`DockCell.qml`](../modules/Dock/DockCell.qml): A button of the dock, sized by the dock, holding its icon as children.
-
-### modules/Emoji/
-
-- [`EmojiModule.qml`](../modules/Emoji/EmojiModule.qml): The emoji panel (EmojiPanel.qml), built only while it is open and freed once it closes, so a panel that isn't showing takes no memory.
-- [`EmojiPanel.qml`](../modules/Emoji/EmojiPanel.qml): Every emoji, by Unicode's groups, centered on the screen or against the bar (Settings.emojiPlacement), toggled from outside via: quickshell…
-- [`emoji.tsv`](../modules/Emoji/emoji.tsv): The emoji the emoji panel shows (EmojiPanel.qml), one per line as group, emoji and a name|keywords column per language, tab-separated; from…
 
 ### modules/Launcher/
 
@@ -213,8 +192,11 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`LockKeysOsd.qml`](../modules/Osd/LockKeysOsd.qml): Popup that briefly appears when Caps Lock or Num Lock is switched on or off, where its position setting puts it.
 - [`VolumeOsd.qml`](../modules/Osd/VolumeOsd.qml): Popup that briefly appears whenever the output volume or mute state changes (from the bar widget, media keys, pavucontrol...), where its…
 - [`VolumePill.qml`](../modules/Osd/VolumePill.qml): The output volume as a pill: the speaker icon, a bar and the percentage.
-- [`ZoomOsd.qml`](../modules/Osd/ZoomOsd.qml): Popup that briefly shows the zoom factor whenever it changes (see services/Zoom.qml), styled like VolumeOsd.
-- [`ZoomShield.qml`](../modules/Osd/ZoomShield.qml): Look-only zoom (Settings.zoomBlocksInput): while zoomed, an invisible surface over every screen takes the pointer, clicks, the wheel and…
+
+### modules/Plugins/
+
+- [`PluginHost.qml`](../modules/Plugins/PluginHost.qml): Loads the Plugin.qml of each plugin that is on (Plugins.loading), and hands it to Plugins, which passes on what it provides.
+- [`PluginImports.qml`](../modules/Plugins/PluginImports.qml): Never built: its imports are what matters.
 
 ### modules/Polkit/
 
@@ -253,6 +235,100 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 
 - [`WindowTitles.qml`](../modules/WindowTitles/WindowTitles.qml): The title tabs (Settings.windowTitleTabs): every window of a monitor's active workspace shows its title in a small tab against one of its…
 
+### plugins/
+
+The bundled plugins, one directory each (`import qs.plugins.<id>`); see [plugins.md](plugins.md). `index.json` and `Imports.qml` are generated by `scripts/plugins.py sync`.
+
+- [`Imports.qml`](../plugins/Imports.qml): Generated by scripts/plugins.py sync: imports each plugin of this folder, so that Quickshell registers its QML module (see…
+- [`index.json`](../plugins/index.json): The bundled plugins' ids, generated by `scripts/plugins.py sync`; read by config/Plugins.qml.
+
+### plugins/emoji/
+
+- [`EmojiButton.qml`](../plugins/emoji/EmojiButton.qml): Icon that opens or closes the emoji panel.
+- [`EmojiPanel.qml`](../plugins/emoji/EmojiPanel.qml): Every emoji, by Unicode's groups, centered on the screen or against the bar (the setting emoji.placement), toggled from outside via…
+- [`EmojiState.qml`](../plugins/emoji/EmojiState.qml): Shared visibility for the emoji panel, so its IPC handler and the bar's button toggle the same panel instance, and what the panel keeps…
+- [`Plugin.qml`](../plugins/emoji/Plugin.qml): The emoji plugin: a bar button opening a panel of every emoji, searchable in every language, copying the one picked.
+- [`emoji.tsv`](../plugins/emoji/emoji.tsv): The emoji the emoji panel shows (EmojiPanel.qml), one per line as group, emoji and a name|keywords column per language, tab-separated; from…
+- [`plugin.json`](../plugins/emoji/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`translations.json`](../plugins/emoji/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/gmail/
+
+- [`Gmail.qml`](../plugins/gmail/Gmail.qml): Watches the Gmail inbox of the setting gmail.address (gmail.py, over IMAP IDLE with an app password kept in the keyring): each new mail is…
+- [`GmailButton.qml`](../plugins/gmail/GmailButton.qml): Envelope with the Gmail inbox's unread count to its right (under it on a side bar), accent-colored while there are unread mails and dimmed…
+- [`Plugin.qml`](../plugins/gmail/Plugin.qml): The Gmail plugin: a bar widget with the unread count of a Gmail inbox, watched over IMAP (Gmail.qml, gmail.py), each new mail notified.
+- [`gmail.py`](../plugins/gmail/gmail.py): Watches a Gmail inbox over IMAP, and keeps its app password in the keyring.
+- [`plugin.json`](../plugins/gmail/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`translations.json`](../plugins/gmail/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/hyprwhspr/
+
+- [`Hyprwhspr.qml`](../plugins/hyprwhspr/Hyprwhspr.qml): hyprwhspr, the speech-to-text daemon (its hyprwhspr.service user unit), for the hyprwhspr widget: whether it runs, records, transcribes or…
+- [`HyprwhsprButton.qml`](../plugins/hyprwhspr/HyprwhsprButton.qml): hyprwhspr's dictation: a microphone, in the warning color while it records, an hourglass while it transcribes, a sleeping sign while its…
+- [`Plugin.qml`](../plugins/hyprwhspr/Plugin.qml): The hyprwhspr plugin: a microphone on the bar for hyprwhspr's dictation (Hyprwhspr.qml watches its daemon through hyprwhspr-watch.py).
+- [`hyprwhspr-watch.py`](../plugins/hyprwhspr/hyprwhspr-watch.py): Prints hyprwhspr's state whenever it changes.
+- [`plugin.json`](../plugins/hyprwhspr/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`translations.json`](../plugins/hyprwhspr/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/media/
+
+- [`MediaTab.qml`](../plugins/media/MediaTab.qml): The media page of the clock popup: a card for each app speaking MPRIS (music players, browsers, video players...), one under another, in…
+- [`Plugin.qml`](../plugins/media/Plugin.qml): The media plugin: the clock panel's Media tab (MediaTab.qml), a card per MPRIS player with its controls.
+- [`plugin.json`](../plugins/media/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`translations.json`](../plugins/media/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/performance/
+
+- [`PerformanceTab.qml`](../plugins/performance/PerformanceTab.qml): The performance page of the clock popup: CPU and memory as gauges with their recent history, the network speed in both directions, and each…
+- [`Plugin.qml`](../plugins/performance/Plugin.qml): The performance plugin: the clock panel's Performance tab (PerformanceTab.qml), the processor, memory, storage and network from the shell's…
+- [`plugin.json`](../plugins/performance/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`translations.json`](../plugins/performance/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/printer/
+
+- [`Plugin.qml`](../plugins/printer/Plugin.qml): The printer plugin: the print queue on the bar (Printers.qml watches CUPS through printers-watch.py), its jobs held, released or cancelled…
+- [`PrinterButton.qml`](../plugins/printer/PrinterButton.qml): Printer with the number of print jobs waiting or printing to its right (under it on a side bar), shown only while the queue isn't empty…
+- [`Printers.qml`](../plugins/printer/Printers.qml): The CUPS printers and the print jobs waiting or printing, for the printer widget.
+- [`plugin.json`](../plugins/printer/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`printers-watch.py`](../plugins/printer/printers-watch.py): Prints the CUPS print queue whenever it changes.
+- [`translations.json`](../plugins/printer/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/screenshot/
+
+- [`Plugin.qml`](../plugins/screenshot/Plugin.qml): The screenshot plugin: a bar button and the `screenshot` IPC calls taking screenshots (Screenshot.qml, screenshot.py).
+- [`Screenshot.qml`](../plugins/screenshot/Screenshot.qml): Takes screenshots with screenshot.py.
+- [`ScreenshotButton.qml`](../plugins/screenshot/ScreenshotButton.qml): Camera icon: a left click takes a screenshot in the mode last chosen, a right click opens a menu to choose a mode (the whole screen, a…
+- [`plugin.json`](../plugins/screenshot/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`screenshot.py`](../plugins/screenshot/screenshot.py): Takes a screenshot with grim, saves it, copies it to the clipboard and says so.
+- [`translations.json`](../plugins/screenshot/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/weather/
+
+- [`Plugin.qml`](../plugins/weather/Plugin.qml): The weather plugin: the clock panel's Weather tab (WeatherTab.qml), from Open-Meteo (Weather.qml, which also answers the `weather` IPC…
+- [`Weather.qml`](../plugins/weather/Weather.qml): The weather for the clock panel's weather tab, from Open-Meteo (free, no key needed): the conditions now, the next hours and the next days…
+- [`WeatherTab.qml`](../plugins/weather/WeatherTab.qml): The weather page of the clock popup, from Weather.qml: the conditions now (with the place and when it was fetched), the next hours, and the…
+- [`plugin.json`](../plugins/weather/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`translations.json`](../plugins/weather/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/worldClocks/
+
+- [`Plugin.qml`](../plugins/worldClocks/Plugin.qml): The world clocks plugin: the clock panel's Clocks tab (WorldClockTab.qml), the time in the places set in the settings (WorldClock.qml…
+- [`WorldClock.qml`](../plugins/worldClocks/WorldClock.qml): The places of the clock panel's clocks tab (the setting worldClocks.places) and their time now.
+- [`WorldClockTab.qml`](../plugins/worldClocks/WorldClockTab.qml): The clocks page of the clock popup: the time here, large, by an analog clock and today's date, then a card for each place set in the…
+- [`plugin.json`](../plugins/worldClocks/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`timezones.py`](../plugins/worldClocks/timezones.py): Prints the UTC offset each time zone given has right now, as JSON.
+- [`translations.json`](../plugins/worldClocks/translations.json): The plugin's texts in English, French and Spanish.
+
+### plugins/zoom/
+
+- [`Plugin.qml`](../plugins/zoom/Plugin.qml): The zoom plugin: the screen zoom (Zoom.qml), its bar button, the OSD showing the factor and the shield making it look-only.
+- [`Zoom.qml`](../plugins/zoom/Zoom.qml): Screen zoom, through Hyprland's own cursor:zoom_factor (the whole screen magnified around the pointer, by the compositor itself), up to the…
+- [`ZoomButton.qml`](../plugins/zoom/ZoomButton.qml): Magnifier icon for the screen zoom (Zoom.qml): the wheel over it zooms in and out, and a click zooms back out, as its tooltip says.
+- [`ZoomOsd.qml`](../plugins/zoom/ZoomOsd.qml): Popup that briefly shows the zoom factor whenever it changes (see Zoom.qml), styled like VolumeOsd.
+- [`ZoomShield.qml`](../plugins/zoom/ZoomShield.qml): Look-only zoom (the setting zoom.blocksInput): while zoomed, an invisible surface over every screen takes the pointer, clicks, the wheel…
+- [`plugin.json`](../plugins/zoom/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
+- [`translations.json`](../plugins/zoom/translations.json): The plugin's texts in English, French and Spanish.
+
 ### scripts/
 
 Python helpers the QML runs through `Process`.
@@ -268,9 +344,7 @@ Python helpers the QML runs through `Process`.
 - [`default-apps.py`](../scripts/default-apps.py): Lists and sets the default applications, by kind, for the settings' Default apps.
 - [`default-search-engine.py`](../scripts/default-search-engine.py): Prints the default browser's default search engine, as JSON.
 - [`favicon.py`](../scripts/favicon.py): Finds the icons of web sites and keeps them in a folder, for the web apps.
-- [`gmail.py`](../scripts/gmail.py): Watches a Gmail inbox over IMAP, and keeps its app password in the keyring.
 - [`grok-usage.py`](../scripts/grok-usage.py): Prints the Grok plan of the Grok Build login and its usage limit, for the agent bar widget.
-- [`hyprwhspr-watch.py`](../scripts/hyprwhspr-watch.py): Prints hyprwhspr's state whenever it changes.
 - [`kilo-connections.py`](../scripts/kilo-connections.py): Prints the services Kilo Code is connected to, for the agent bar widget.
 - [`list-shortcuts.py`](../scripts/list-shortcuts.py): Lists the Hyprland config's shortcuts with the Super key, as JSON.
 - [`lock-keys-watch.py`](../scripts/lock-keys-watch.py): Prints the Caps Lock / Num Lock state whenever it changes.
@@ -279,9 +353,7 @@ Python helpers the QML runs through `Process`.
 - [`monitor-caps.py`](../scripts/monitor-caps.py): Says what each connected monitor can do, read from its EDID.
 - [`opencode-connections.py`](../scripts/opencode-connections.py): Prints the services opencode is connected to, for the agent bar widget.
 - [`pi-connections.py`](../scripts/pi-connections.py): Prints the services pi is connected to, for the agent bar widget.
-- [`printers-watch.py`](../scripts/printers-watch.py): Prints the CUPS print queue whenever it changes.
-- [`screenshot.py`](../scripts/screenshot.py): Takes a screenshot with grim, saves it, copies it to the clipboard and says so.
-- [`timezones.py`](../scripts/timezones.py): Prints the UTC offset each time zone given has right now, as JSON.
+- [`plugins.py`](../scripts/plugins.py): Manages olShell's plugins (see docs/plugins.md).
 
 ### matugen/
 

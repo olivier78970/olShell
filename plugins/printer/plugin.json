@@ -1,0 +1,64 @@
+{
+  "id": "printer",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "id": "printer",
+      "icon": "󰐪",
+      "action": "action"
+    }
+  ],
+  "settings": {
+    "alwaysShown": {
+      "default": false,
+      "formerKey": "printerAlwaysShown"
+    },
+    "action": {
+      "default": "system-config-printer",
+      "formerKey": "printerAction"
+    },
+    "actionTerminal": {
+      "default": false,
+      "formerKey": "printerActionTerminal"
+    },
+    "actionFloating": {
+      "default": false,
+      "formerKey": "printerActionFloating"
+    }
+  },
+  "pages": [
+    {
+      "id": "printerWidget",
+      "kind": "widget",
+      "label": "settings.widget.printer"
+    }
+  ],
+  "rows": [
+    {
+      "key": "alwaysShown",
+      "page": "printerWidget",
+      "kind": "toggle",
+      "label": "settings.printerAlwaysShown"
+    },
+    {
+      "key": "action",
+      "page": "printerWidget",
+      "kind": "text",
+      "label": "settings.widgetAction",
+      "placeholder": "settings.widgetAction.none"
+    },
+    {
+      "key": "actionTerminal",
+      "page": "printerWidget",
+      "kind": "toggle",
+      "label": "settings.widgetActionTerminal"
+    },
+    {
+      "key": "actionFloating",
+      "page": "printerWidget",
+      "kind": "toggle",
+      "label": "settings.widgetActionFloating"
+    }
+  ]
+}

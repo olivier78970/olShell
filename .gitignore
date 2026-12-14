@@ -17,3 +17,6 @@ matugen/active.toml
 
 # Python bytecode from running the scripts.
 __pycache__/
+# Plugins linked from repositories of their own (scripts/plugins.py link),
+# and their generated index.
+userPlugins/

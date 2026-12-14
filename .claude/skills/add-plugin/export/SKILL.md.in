@@ -1,0 +1,66 @@
+---
+name: olshell-plugin
+description: Write or change this olShell plugin - its plugin.json, Plugin.qml and translations.json, its bar widgets, full-screen panels, clock panel tabs, settings and en/fr/es texts - then link, check and test it against an olShell checkout. Use it for any change to this repository, even if the user doesn't say "plugin".
+---
+
+# Developing an olShell plugin
+
+This repository is an olShell plugin: a folder the shell loads from its `userPlugins/`, giving it bar widgets, panels, settings and texts with no edit to the shell's own files. This skill was exported from olShell {{COMMIT}} on {{DATE}}, for plugin interface **{{API_VERSION}}**.
+
+## Before the first edit
+
+Each step ends on the check that says it is done.
+
+1. **Find the olShell checkout**, a git clone of olShell holding `scripts/plugins.py` and `.claude/`: `$OLSHELL` if it is set, else `{{CHECKOUT}}`, the checkout this skill was exported from. When neither holds one (the repository was cloned on another machine, or the checkout moved), ask the user where theirs is, or offer to clone {{REMOTE}}; then suggest setting `OLSHELL`, or exporting the skill again from that checkout. Below, `$OLSHELL` stands for it. Its check scripts run from inside it (`cd "$OLSHELL" && …`): they read the shell's files from the current folder. Done: `test -x "$OLSHELL/scripts/plugins.py"` succeeds.
+2. **Check the interface version**: `grep -n 'apiVersion' "$OLSHELL/config/Plugins.qml"` says {{API_VERSION}}. When it says another, this skill is out of date: export it again (see the last section) before going on.
+3. **Read the reference whole**: `$OLSHELL/docs/plugins.md`, the plugin interface as the checkout has it. [reference/plugins.md](reference/plugins.md) is the copy made at export, for when the checkout is older or missing. In both, paths are relative to `$OLSHELL`, except `examples/…`, which are in this skill's folder.
+4. **Lay out the folder**: this repository's root is the plugin folder. Its name is the plugin id in camelCase (`myPlugin`), and so is `plugin.json`'s `id`. A new plugin starts as a copy of [examples/emoji](examples/emoji), renamed; drop the `.txt` from each `.qml.txt` file copied. Done: `plugin.json`, `Plugin.qml` and `translations.json` sit at the root.
+5. **Link it into the shells**, once: `cd "$OLSHELL" && .claude/skills/test-deploy/scripts/shell.sh plugin link <this repository>`. That links it into `userPlugins/` of both the checkout and the deployed copy (`~/.config/olShell`). Then the shell needs a **restart**, not a live reload: Quickshell registers a new QML module only at start. Done: `cd "$OLSHELL" && scripts/plugins.py list` lists the plugin.
+
+## Examples
+
+Bundled plugins, copied at export into [examples/](examples). Their QML files end in `.qml.txt`, so that Quickshell and the checks skip them. `$OLSHELL/plugins/` holds the others, current.
+
+| Example | Shows |
+|---|---|
+| [emoji](examples/emoji) | A bar widget opening a full-screen panel, its State singleton, IPC calls, a placement setting (`emoji.tsv` is cut to its first lines here) |
+| [gmail](examples/gmail) | A service singleton started from Plugin.qml, a Python script run through `Process`, a password row (`settingsRows`) sent to the keyring |
+| [weather](examples/weather) | A clock panel tab with its service and its settings |
+| [worldClocks](examples/worldClocks) | A clock panel tab, and a list setting edited by rows of its own (an action button, a Remove button per entry) |
+
+## The shell's API
+
+The plugin imports the shell's modules: `qs.config` (Settings, Theme, I18n, Panels, Plugins), `qs.components` (PluginBase, ModalPanel, PopupMenu, HoverPopup, Linger…) and `qs.services`. Read them in `$OLSHELL`: `$OLSHELL/docs/structure.md` lists every file with what it is, and `$OLSHELL/CLAUDE.md` the shell's architecture.
+
+- **Widgets** follow the bar's click rules: left click the action, middle click an alternative action, right click a `PopupMenu`, hover a `HoverPopup`. The details and the handler's shape are under "Clicks and hover" in `$OLSHELL/.claude/skills/add-bar-widget/SKILL.md`.
+- **Panels** follow the shell's: `$OLSHELL/.claude/skills/add-panel/SKILL.md`, read for the panel itself (its State, `ModalPanel`, keyboard), with Plugin.qml doing what that skill's Module does.
+- **Texts**: every visible string goes through `I18n.tr("key", args...)`, with the key in `translations.json` in en, fr and es.
+- **Icons**: Nerd Font glyphs are private-use characters that can vanish when written through a heredoc; write them as escapes (`"\U000F018D"` in a Python edit), then check the line holds a glyph.
+- **Scripts**: user text goes to a script as an argument, never spliced into a shell string.
+- **Comments** explain what an item is for, in full sentences, above properties and functions, as in the examples.
+
+The plugin changes only its own repository. When it needs something the interface doesn't give, that is a change to olShell itself, made there for every plugin: stop and tell the user what is missing.
+
+{{SECTION:Rules the checks enforce}}
+
+{{SECTION:What the checks can't see}}
+
+## Checking
+
+```sh
+cd "$OLSHELL" && scripts/plugins.py check && .claude/scripts/check-translations.py && .claude/skills/add-bar-widget/scripts/check-clicks.py
+```
+
+Done: all three pass, and `plugins.py check` lists this plugin with no problem. `cd "$OLSHELL" && .claude/scripts/check-all.sh` runs them with the shell's other checks and its errors.
+
+{{SECTION:Testing}}
+
+Running the shell: only one shell runs at a time, and the deployed copy (`~/.config/olShell`) is the one the user runs day to day. Ask the user before stopping it, then run the checkout with `cd "$OLSHELL" && .claude/skills/test-deploy/scripts/shell.sh dev --stop-deployed`; `shell.sh deployed` brings their everyday shell back. `$OLSHELL/.claude/skills/test-deploy/SKILL.md` has the rest. Test through IPC and `shell.sh errors`, not screenshots: the user looks at the shell themselves.
+
+## Updating this skill
+
+The skill is generated from the olShell checkout. After the shell changes (a new `apiVersion`, new rules), export it again over this copy:
+
+```sh
+cd "$OLSHELL" && .claude/skills/add-plugin/scripts/export-skill.py <this repository>
+```

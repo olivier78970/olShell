@@ -5,6 +5,8 @@ description: Add a new widget to olShell's bar (a button, an indicator, a gauge,
 
 # Adding a bar widget to olShell
 
+A feature that can stand alone (its own widget, panel and settings, that the user may want off or developed apart) can be a plugin instead: see the `add-plugin` skill, which needs no edit to the files listed here.
+
 A widget is listed by id in several places that don't reference each other. One that's missing from `Settings.widgetIds` is silently dropped from the layout. One without a layout-editor icon shows blank in the **Layout** tab. Copy a widget of the same shape:
 
 - `ChatAiTrigger.qml`: an icon that opens a panel.

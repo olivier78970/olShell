@@ -35,7 +35,7 @@ $S backup                  # copy both shells' config/*.json to ~/.cache/olshell
 5. Don't take screenshots or send synthetic input. The user looks at the shell themselves, so tell them what to check and where.
 6. When done, and unless the user wants to keep testing, `$S deployed` gives them their everyday shell back.
 
-Take care of the runtime state while testing: `config/*.json` is the user's (a profile they saved lives in `Profiles.json`), so never `rm` or overwrite one to clean up after a test. Remove only what the test created, through the feature's own IPC calls (mind that removing the current profile applies Factory, which resets the settings), and run `$S backup` before anything bulk. Don't edit files while a `restart` is in progress (a reload in the middle of a restart crashed the shell once).
+Take care of the runtime state while testing: `config/*.json` is the user's (a profile they saved lives in `Profiles.json`), so never `rm` or overwrite one to clean up after a test. Remove only what the test created, through the feature's own IPC calls (mind that removing the current profile applies Factory, which resets the settings), and run `$S backup` before anything bulk. Don't edit files while a `restart` is in progress: a shell asked to quit while it reloads after a change (from about half a second to two seconds after it) often crashes, and Quickshell's crash handler starts it again beside the new one. `shell.sh` waits until the files have been quiet for 3 seconds before stopping a shell, so a restart right after an edit is safe through it.
 
 ## Deploying
 

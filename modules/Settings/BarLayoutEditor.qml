@@ -24,12 +24,13 @@ Item {
   readonly property var offWidgets: Settings.widgetIds.filter(id => Settings.zoneOf(id) === "off" && Settings.widgetEnabled(id))
   readonly property var disabledWidgets: Settings.widgetIds.filter(id => !Settings.widgetEnabled(id))
 
-  // The icon of each widget, as the bar draws it.
-  readonly property var icons: ({
+  // The icon of each widget, as the bar draws it (a plugin's from its manifest).
+  readonly property var icons: Object.assign({}, root.builtInIcons, Plugins.widgetIcons)
+  readonly property var builtInIcons: ({
     launcher: "", settings: "󰒓", workspaces: "󰕰", activeWindow: "󰖯", clock: "󰥔",
-    wallpaper: "󰋩", theme: "󰏘", screenshot: "󰄀", zoom: "󱡴", shortcuts: "󰌌",
-    tray: "󰀻", cpu: "󰻠", ram: "󰍛", disk: "󰋊", gmail: "󰇮", network: "󰛳", connection: "󰖩",
-    bluetooth: "󰂯", printer: "󰐪", volume: "󰕾", notifications: "󰂚", lock: "󰌾", power: "󰐥", chatAi: "󰭹", webApps: "󰖟", emoji: "󰞅", agent: "󰫢", hyprwhspr: "󰍬"
+    wallpaper: "󰋩", theme: "󰏘", shortcuts: "󰌌",
+    tray: "󰀻", cpu: "󰻠", ram: "󰍛", disk: "󰋊", network: "󰛳", connection: "󰖩",
+    bluetooth: "󰂯", volume: "󰕾", notifications: "󰂚", lock: "󰌾", power: "󰐥", chatAi: "󰭹", webApps: "󰖟", agent: "󰫢"
   })
   // The icon of each group mode, in the order the button goes through them.
   readonly property var modeIcons: ({ on: "󰈈", hover: "󰍽", off: "󰈉" })
@@ -158,7 +159,8 @@ Item {
       else zones[target.zone].splice(target.newGroup, 0, { ids: [id], mode: "on" })
     }
     const cleaned = root.cleaned(zones)
-    cleaned.disabled = Settings.disabledWidgets.filter(other => other !== id).concat(target.zone === "disabled" ? [id] : [])
+    // (The lane's list: the shell's widgets disabled, and those of the plugins off.)
+    cleaned.disabled = root.disabledWidgets.filter(other => other !== id).concat(target.zone === "disabled" ? [id] : [])
     Settings.arrange(cleaned)
   }
 
@@ -171,7 +173,7 @@ Item {
     zones[from][group] = null
     if (!root.away(target.zone)) zones[target.zone].splice(target.newGroup, 0, moved)
     const cleaned = root.cleaned(zones)
-    cleaned.disabled = Settings.disabledWidgets.filter(other => !moved.ids.includes(other)).concat(target.zone === "disabled" ? moved.ids : [])
+    cleaned.disabled = root.disabledWidgets.filter(other => !moved.ids.includes(other)).concat(target.zone === "disabled" ? moved.ids : [])
     Settings.arrange(cleaned)
   }
 

@@ -87,11 +87,23 @@ def check(path):
     return problems
 
 
+def widget_files():
+    """The bar widgets' files, by name: the shell's own, and the plugins'
+    (their files named *Button.qml or *Widget.qml, see docs/plugins.md)."""
+    found = {p.stem: p for p in WIDGETS.glob("*.qml") if p.stem not in SKIPPED}
+    for folder in ("plugins", "userPlugins"):
+        for pattern in ("*/*Button.qml", "*/*Widget.qml"):
+            for p in Path(folder).glob(pattern):
+                found[f"{p.parent.name}/{p.stem}"] = p
+    return found
+
+
 def main():
-    names = sys.argv[1:] or sorted(p.stem for p in WIDGETS.glob("*.qml") if p.stem not in SKIPPED)
+    files = widget_files()
+    names = sys.argv[1:] or sorted(files)
     failed = 0
     for name in names:
-        problems = check(WIDGETS / (name + ".qml"))
+        problems = check(files.get(name, WIDGETS / (name + ".qml")))
         for problem in problems:
             print(f"  BREAKS   {name}: {problem}")
         failed += bool(problems)

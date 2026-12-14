@@ -212,7 +212,7 @@ The settings, with their range:
 | Default apps | Archive manager (zip, tar, 7z, rar...) | dropdown of the installed applications of that kind | File Roller |
 | Default apps | Torrent client (magnet links, `.torrent` files) | dropdown of the installed applications of that kind | qBittorrent |
 | Panels (Placement tab) | All panels: puts every panel in the place picked, changing each of the rows below it (which can then be changed one by one again); shows that place while they all share it, and **Different places** otherwise | the choices below | — |
-| Panels (Placement tab) | Placement of each panel: launcher, settings, keyboard shortcuts, wallpapers, themes, power, notification actions, app switcher, clock, notification center, chat AI, emoji (a list of small screens with a block where the panel goes, and the name). Against the bar, the panel opens on the bar's screen (the one clicked, or the focused one when opened by a shortcut), flush with the bar, at that end of it or in its middle (on a left or right bar, "left" is its top end and "right" its bottom one, and the same along the opposite edge); halfway down the left or right edge, it sits as far from that edge as the bar is from it; against the opposite edge, it sits as far from that edge and from the sides as the bar is from its own (the bar's margins), mirroring it; centered, it opens over the screen | Center of the screen / Middle left / Middle right / Bar, on the left / Bar, in the middle / Bar, on the right / Opposite edge, on the left / in the middle / on the right | the bar's middle for the wallpapers, themes, power, clock, notification center, chat AI and emoji; the center of the screen for the others |
+| Panels (Placement tab) | Placement of each panel: launcher, settings, keyboard shortcuts, wallpapers, themes, power, notification actions, app switcher, clock, notification center, chat AI, and the plugins' panels, such as emoji (a list of small screens with a block where the panel goes, and the name). Against the bar, the panel opens on the bar's screen (the one clicked, or the focused one when opened by a shortcut), flush with the bar, at that end of it or in its middle (on a left or right bar, "left" is its top end and "right" its bottom one, and the same along the opposite edge); halfway down the left or right edge, it sits as far from that edge as the bar is from it; against the opposite edge, it sits as far from that edge and from the sides as the bar is from its own (the bar's margins), mirroring it; centered, it opens over the screen | Center of the screen / Middle left / Middle right / Bar, on the left / Bar, in the middle / Bar, on the right / Opposite edge, on the left / in the middle / on the right | the bar's middle for the wallpapers, themes, power, clock, notification center, chat AI and emoji; the center of the screen for the others |
 | Panels (Panels tab, Power) | Ask for confirmation before a power action: when on (the default; `powerConfirm`), logging out, restarting, restarting into the firmware setup and shutting down ask first; when off they run at once, from the power panel or by IPC. Locking and suspending never ask | check box | on |
 | Panels (Panels tab, App switcher) | direction (the windows in a column of rows, or side by side as cards) | Vertical / Horizontal | Vertical |
 | Panels (Panels tab, App switcher) | windows shown (every window, those of the focused workspace, or those of the focused screen) | All / This workspace / This screen | All |
@@ -236,8 +236,9 @@ The settings, with their range:
 | Chat AI | Exclusion: paths, file and folder names or wildcards it can't read, on top of the built-in secrets (comma-separated, e.g. `*.sqlite, ~/Private`) | any | none |
 | Chat AI | Default provider (asked when the panel opens, until another is picked there; its model is the one on its own row) | a provider | the first provider that can be asked |
 | Chat AI | Providers: Anthropic, OpenAI, xAI and Google (API key, model), and those added (name, address, API key, model; removable) | a model from the provider's own list | Anthropic, OpenAI, xAI and Google, no key |
+| Plugins | An **Install a plugin** field taking a git URL or a plugin's folder, confirmed with **Install**, which installs it in both shells, puts its widgets on the bar and restarts the shell (see [plugins.md](plugins.md)). Then each plugin found (see [plugins.md](plugins.md)), on or off, with what it adds under its name (bar widget, panel, clock tab, or service); the tooltip says what it does, or why it didn't load. Off, its widgets leave the bar but keep their place for when it is on again, and its IPC calls go. A user plugin has a trash icon beside its check box (or the Delete key), clicked twice to confirm, removing it from both shells and forgetting its settings; its own folder is kept | on / off | on |
 | General | Language | Automatic / English / Français / Español | Automatic |
-| General | Screenshot folder | an absolute path (`~` is your home folder), typed in | `~/Pictures/Screenshots` |
+| General | Screenshot folder (the screenshot plugin's `screenshot.dir`) | an absolute path (`~` is your home folder), typed in | `~/Pictures/Screenshots` |
 
 **The bar's layout.** The **Layout** tab of the **Bar widgets** category shows the bar as three lanes, **Left**, **Center** and **Right**, each holding its groups in bar order, and a lane of the widgets that are **Off** (launcher, settings button, workspaces, window title, clock, wallpaper, theme, screenshot, zoom and keyboard shortcuts buttons, tray, CPU, RAM, disk, Gmail, network, network connection, Bluetooth, printer, volume, notifications, lock, power, chat AI, web apps, emoji, agent, dictation).
 The widgets of a pill are split into **groups** by dividers: a group starts at the first widget of a pill and at each widget with a divider before it, and is drawn as one cell holding its widgets.
@@ -247,6 +248,7 @@ A line shows where the drop goes.
 
 **Disabled.** A widget dropped on the **Disabled (not loaded)** lane is off the bar like an **Off** one, and its whole feature is unloaded too: the widget, its panel or popup, its service, its OSD and its IPC calls, which no longer exist (`ipc show` doesn't list them).
 Drag it back into a lane, or run `settings widgetEnabled <widget> 1`, to load it again where it was.
+A plugin's widget has one switch, its plugin: dropping it on **Disabled** turns the plugin off (its check box in the **Plugins** category unticks, and its other widgets leave the bar too), and the widgets of a plugin turned off show in that lane. Dragging one out, or ticking the plugin again, turns it back on: the widget dragged goes where it is dropped, the others back where they were.
 The settings button can't be disabled.
 What each widget takes with it:
 
@@ -298,6 +300,7 @@ Every call is `quickshell -p . ipc call settings <command> …`.
 - `set <key> <value>`: a number setting (out-of-range values are clamped) or a yes/no one (1 or 0), see below.
 - `choose <key> <value>`: a setting with a list of choices (a value not in the list is ignored), a color or a text, see below.
 - `get <key>`, `getChoice <key>` (for the font family and capitalization too).
+- A plugin's settings are keyed `<plugin>.<name>`, e.g. `choose emoji.placement center`; `map` lists them with the others. Plugins are turned on and off with the `plugins` IPC calls (see [plugins.md](plugins.md)).
 - `open <page>`: open the settings panel on a page, named as for `resetPage` (their ids are in `map`), or on a category with tabs by its first tab's name.
 - `map`: the settings panel's map as JSON: its pages (id and name, as `Category > Tab`), each setting's page and name there, and each bar widget's name, in the current language.
 - `reset`: every category, the language and the theme, to the current profile.
@@ -306,7 +309,7 @@ Every call is `quickshell -p . ipc call settings <command> …`.
 - The bar's layout:
   - `place <widget> <zone> [position]`: zone `left`, `center`, `right` or `off`; position from 0, or -1 for the end.
   - `widgetShown <widget> <1|0>`: put a widget on the bar, back where it was, or take it off.
-  - `widgetEnabled <widget> <1|0>`: enable a widget (loaded again, back where it was) or disable it (off the bar, and its feature and IPC calls unloaded). `place` on a disabled widget enables it.
+  - `widgetEnabled <widget> <1|0>`: enable a widget (loaded again, back where it was) or disable it (off the bar, and its feature and IPC calls unloaded). `place` on a disabled widget enables it. A plugin's widget is enabled or disabled with its plugin.
   - `move <widget> <steps>`: negative for earlier.
   - `divider <widget> <1|0>`: the divider before a widget.
   - `group <widget> <on|hover|off>`: the mode of the group that widget is in.
@@ -331,10 +334,10 @@ Each setting has a `kind`:
 - `color` (`choose`): a `#rrggbb` color (`customBackground`, `customPill`, `customBorder`, `customText`, `customAccent`).
 - `list`: the bar's layout, the web apps and the other lists, which have calls of their own (above) or are edited in the panel, not set with `set` or `choose`.
 - `text` (`choose`):
-  - `weatherLocation`: a place's name (`""` for automatic).
-  - `gmailAddress`: the Gmail address watched (`""` for none); its app password is typed in the settings, not set here.
+  - `weather.location` (the weather plugin's): a place's name (`""` for automatic).
+  - `gmail.address` (the Gmail plugin's): the Gmail address watched (`""` for none); its app password is typed in the settings, not set here.
   - `webAppCommand`: the command opening a web app, `%s` for its address (`""` for the default).
-  - `cpuAction`, `ramAction`, `diskAction`, `gmailAction`, `networkAction`, `connectionAction`, `bluetoothAction`, `printerAction`, `volumeAction`, `activeWindowAction`: the command a click on the widget runs (`""` for nothing, or for `gmailAction` Gmail in the browser), or `webapp:<name>` to open a web app; `<widget>ActionTerminal` (yes/no) runs it in a terminal.
+  - `cpuAction`, `ramAction`, `diskAction`, `networkAction`, `connectionAction`, `bluetoothAction`, `volumeAction`, `activeWindowAction`: the command a click on the widget runs (`""` for nothing), or `webapp:<name>` to open a web app; `<widget>ActionTerminal` (yes/no) runs it in a terminal. A plugin widget's are its own settings, e.g. the Gmail plugin's `gmail.action` (`""` opens Gmail in the browser), `gmail.actionTerminal` and `gmail.actionFloating`, and the printer plugin's `printer.action`…
   - `chatAiDefaultProvider`: a chat AI provider's id (`anthropic`, `openai`, or an added one's), `""` for the first one that can be asked.
   - `fontFamily` and `monoFontFamily`: any installed font family, e.g. `settings choose fontFamily "DejaVu Sans Mono"`.
     The panel's list only has the Nerd Font families, since the icons are Nerd Font glyphs.

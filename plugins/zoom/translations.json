@@ -1,0 +1,41 @@
+{
+  "en": {
+    "zoom.plugin.name": "Zoom",
+    "zoom.plugin.description": "Screen zoom: a bar button and the `zoom` IPC calls magnify the screen around the pointer, with an OSD showing the factor",
+    "zoom.hint": "Scroll to zoom in or out, click to zoom back out",
+    "shortcuts.shell.zoom.zoomIn": "Zoom in",
+    "shortcuts.shell.zoom.zoomOut": "Zoom out",
+    "shortcuts.shell.zoom.reset": "Reset the zoom",
+    "settings.zoomBlocksInput": "Block apps while zoomed",
+    "settings.widget.zoom": "Zoom",
+    "settings.category.zoom": "Zoom",
+    "settings.zoomMax": "Maximum zoom",
+    "settings.zoomStep": "Zoom step"
+  },
+  "fr": {
+    "zoom.plugin.name": "Zoom",
+    "zoom.plugin.description": "Le zoom de l'écran : un bouton de barre et les appels IPC `zoom` grossissent l'écran autour du pointeur, avec un OSD montrant le facteur",
+    "zoom.hint": "Molette pour zoomer ou dézoomer, clic pour revenir",
+    "shortcuts.shell.zoom.zoomIn": "Zoomer",
+    "shortcuts.shell.zoom.zoomOut": "Dézoomer",
+    "shortcuts.shell.zoom.reset": "Annuler le zoom",
+    "settings.zoomBlocksInput": "Bloquer les applications pendant le zoom",
+    "settings.widget.zoom": "Zoom",
+    "settings.category.zoom": "Zoom",
+    "settings.zoomMax": "Zoom maximum",
+    "settings.zoomStep": "Pas du zoom"
+  },
+  "es": {
+    "zoom.plugin.name": "Zoom",
+    "zoom.plugin.description": "El zoom de la pantalla: un botón de la barra y las llamadas IPC `zoom` amplían la pantalla alrededor del puntero, con un OSD que muestra el factor",
+    "zoom.hint": "Rueda para acercar o alejar, clic para volver",
+    "shortcuts.shell.zoom.zoomIn": "Acercar",
+    "shortcuts.shell.zoom.zoomOut": "Alejar",
+    "shortcuts.shell.zoom.reset": "Restablecer el zoom",
+    "settings.zoomBlocksInput": "Bloquear las aplicaciones durante el zoom",
+    "settings.widget.zoom": "Zoom",
+    "settings.category.zoom": "Zoom",
+    "settings.zoomMax": "Zoom máximo",
+    "settings.zoomStep": "Paso del zoom"
+  }
+}

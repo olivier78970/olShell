@@ -79,6 +79,8 @@ Singleton {
       { id: "chatAiAccess", label: I18n.tr("settings.tab.chatAiAccess") },
       { id: "chatAiHistory", label: I18n.tr("settings.tab.chatAiHistory") }
     ] },
+    // Plugins: every plugin found, each with a check box turning it on.
+    { id: "plugins", icon: "󰐱", label: I18n.tr("settings.category.plugins") },
     // Profiles: the saved configurations (rows built in SettingsPanel.qml).
     { id: "profiles", icon: "󰆓", label: I18n.tr("settings.category.profiles") },
     { id: "general", icon: "󰒓", label: I18n.tr("settings.category.general") }
@@ -87,27 +89,26 @@ Singleton {
   // The widgets with settings of their own: a page of rows each, picked in the
   // Bar widgets category's Widgets tab (which is not a page of rows itself:
   // it shows the picked widget's).
-  readonly property var widgetPages: [
+  readonly property var widgetPages: root.ownWidgetPages.concat(Plugins.widgetPages)
+  readonly property var ownWidgetPages: [
     { id: "widgetWorkspaces", label: I18n.tr("settings.category.workspaces") },
     { id: "widgetActiveWindow", label: I18n.tr("settings.widget.activeWindow") },
     { id: "widgetClock", label: I18n.tr("settings.category.clock") },
     { id: "widgetCpu", label: I18n.tr("settings.widget.cpu") },
     { id: "widgetRam", label: I18n.tr("settings.widget.ram") },
     { id: "widgetDisk", label: I18n.tr("settings.widget.disk") },
-    { id: "widgetGmail", label: I18n.tr("settings.widget.gmail") },
     { id: "widgetNetwork", label: I18n.tr("settings.widget.network") },
     { id: "widgetConnection", label: I18n.tr("settings.widget.connection") },
     { id: "widgetBluetooth", label: I18n.tr("settings.widget.bluetooth") },
-    { id: "widgetPrinter", label: I18n.tr("settings.widget.printer") },
     { id: "widgetAgent", label: I18n.tr("settings.widget.agent") },
     { id: "widgetVolume", label: I18n.tr("settings.widget.volume") },
-    { id: "widgetZoom", label: I18n.tr("settings.category.zoom") }
   ]
 
   // The panels with settings of their own: a page of rows each, picked in the
   // Panels category's Panels tab (which is not a page of rows itself: it
   // shows the picked panel's).
-  readonly property var panelPages: [
+  readonly property var panelPages: root.ownPanelPages.concat(Plugins.panelPages)
+  readonly property var ownPanelPages: [
     { id: "panelPower", label: I18n.tr("settings.placement.power") },
     { id: "panelSwitcher", label: I18n.tr("settings.placement.switcher") },
     { id: "panelClock", label: I18n.tr("settings.category.clock") }
@@ -170,11 +171,85 @@ Singleton {
 
   // The rows of every category that hold a setting of their own, top to
   // bottom (the panel adds its engine, added-app and defaults rows). Sliders
-  // take their range from Settings.limits.
-  readonly property var rows: [
+  // take their range from Settings.limits. The plugins that are on add their
+  // own (Plugins.settingsRows), and the Plugins page has a row per plugin.
+  readonly property var rows: root.ownRows.concat(Plugins.settingsRows).concat(root.pluginRows)
+
+  // The Plugins page: a check box per plugin found, turning it on or off
+  // (the setting "plugin:<id>"), with what it adds under its name (bar
+  // widget, panel, clock tab), and its description and any problem in the
+  // tooltip. A user plugin (from userPlugins/) has a Remove icon beside its
+  // check box (also the Delete key), clicked twice: the first asks, and the
+  // subtitle says what the second does (Plugins.remove()).
+  readonly property var pluginRows: root.pluginInstallRows.concat(Plugins.found.length === 0
+    ? [{ key: "pluginsNone", category: "plugins", kind: "action", label: I18n.tr("settings.plugins.none") }]
+    : root.sortedPlugins.map(plugin => root.pluginRowOf(plugin)))
+
+  // The plugins in the order of what they add, by the first of their types
+  // (bar widgets, panels, clock tabs, then services, as Plugins.typesOf()
+  // lists them), and by name within a type.
+  readonly property var pluginTypeOrder: ["widget", "panel", "clockTab", "service"]
+  readonly property var sortedPlugins: Plugins.found.slice().sort((a, b) => {
+    const type = root.pluginTypeOrder.indexOf(Plugins.typesOf(a)[0]) - root.pluginTypeOrder.indexOf(Plugins.typesOf(b)[0])
+    return type !== 0 ? type : I18n.tr(a.id + ".plugin.name").localeCompare(I18n.tr(b.id + ".plugin.name"))
+  })
+
+  // Above the plugins: a field taking a git URL or a plugin's folder, then
+  // while one waits, a row asking to confirm (a plugin's code runs with the
+  // user's rights), and what went wrong with the last one (Plugins.install()).
+  readonly property var pluginInstallRows: [{
+    key: "pluginInstall",
+    category: "plugins",
+    kind: "path",
+    label: I18n.tr("settings.plugins.install"),
+    tooltip: I18n.tr("settings.plugins.install.tooltip"),
+    placeholder: Plugins.installing !== "" ? I18n.tr("settings.plugins.install.running", Plugins.installing) : I18n.tr("settings.plugins.install.placeholder"),
+    enabled: () => Plugins.installing === "",
+    submit: text => Plugins.askInstall(text)
+  }].concat(Plugins.installAsked !== "" ? [{
+    key: "pluginInstallConfirm",
+    category: "plugins",
+    kind: "action",
+    label: I18n.tr("settings.plugins.install.confirm", Plugins.installAsked),
+    buttonText: I18n.tr("settings.plugins.install.button"),
+    run: () => Plugins.install(Plugins.installAsked)
+  }] : []).concat(Plugins.installError !== "" ? [{
+    key: "pluginInstallError",
+    category: "plugins",
+    kind: "action",
+    label: I18n.tr("settings.plugins.install.error", Plugins.installError)
+  }] : [])
+
+  function pluginRowOf(plugin) {
+    const id = plugin.id
+    const error = Plugins.errorOf(id)
+    const types = Plugins.typesOf(plugin).map(type => I18n.tr("settings.plugins.type." + type)).join("  ·  ")
+    const row = {
+      key: "plugin:" + id + "Row",
+      category: "plugins",
+      kind: "toggles",
+      checkBoxes: true,
+      label: I18n.tr(id + ".plugin.name") + (plugin.folder === "userPlugins" ? "  " + I18n.tr("settings.plugins.linked") : ""),
+      tooltip: error !== "" ? I18n.tr("settings.plugins.error", error) : I18n.tr(id + ".plugin.description"),
+      subtitle: types,
+      toggles: [{ key: "plugin:" + id, text: "" }]
+    }
+    if (plugin.folder !== "userPlugins") return row
+    return Object.assign(row, {
+      subtitle: () => Plugins.removing === id ? I18n.tr("settings.plugins.remove.running")
+        : Plugins.removeAsked === id ? I18n.tr("settings.plugins.remove.confirm")
+        : Plugins.removeErrors[id] ? I18n.tr("settings.plugins.remove.error", Plugins.removeErrors[id]) : types,
+      // The web apps' remove glyph, highlighted while it waits for the confirmation.
+      actionIcon: "󰆴",
+      actionHighlight: () => Plugins.removeAsked === id,
+      actionEnabled: () => Plugins.removing === "",
+      action: () => Plugins.removeAsked === id ? Plugins.remove(id) : Plugins.askRemove(id)
+    })
+  }
+
+  readonly property var ownRows: [
     { key: "radius", category: "appearance", kind: "slider", label: I18n.tr("settings.radius"), step: 1, format: v => v + " px" },
     { key: "language", category: "general", kind: "choice", label: I18n.tr("settings.language") },
-    { key: "screenshotDir", category: "general", kind: "path", label: I18n.tr("settings.screenshotDir") },
     { key: "opacity", category: "appearance", kind: "slider", label: I18n.tr("settings.opacity"), step: 0.05, format: v => Math.round(v * 100) + " %" },
     { key: "spacing", category: "appearance", kind: "slider", label: I18n.tr("settings.spacing"), step: 1, format: v => v + " px" },
     { key: "barAllMonitorsRow", category: "bar", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.barAllMonitors"), toggles: [
@@ -429,7 +504,6 @@ Singleton {
     { key: "clockPlacement", category: "panels", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.category.clock") },
     { key: "notificationCenterPlacement", category: "panels", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.placement.notificationCenter") },
     { key: "chatAiPlacement", category: "panels", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.placement.chatAi") },
-    { key: "emojiPlacement", category: "panels", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.placement.emoji") },
     // The tools the AI may use, on or off.
     { key: "chatAiFileTools", category: "chatAiAccess", kind: "toggles", label: I18n.tr("settings.chatAiFileTools"), toggles: [
       { key: "chatAiListDir", text: I18n.tr("settings.chatAiTool.listDir") },
@@ -473,13 +547,9 @@ Singleton {
       { key: "switcherReleaseSwitch", text: "" }
     ] },
     { key: "clockTabsRow", category: "panelClock", kind: "toggles", label: I18n.tr("settings.clockTabs"), toggles: [
-      { key: "clockShowAgenda", text: I18n.tr("clock.tab.agenda") },
-      { key: "clockShowPerformance", text: I18n.tr("clock.tab.performance") },
-      { key: "clockShowMedia", text: I18n.tr("clock.tab.media") },
-      { key: "clockShowWeather", text: I18n.tr("clock.tab.weather") },
-      { key: "clockShowWorld", text: I18n.tr("clock.tab.world") }
-    ] },
-    { key: "weatherUnit", category: "panelClock", kind: "buttons", title: I18n.tr("clock.tab.weather"), label: I18n.tr("settings.weatherUnit") },
+      { key: "clockShowAgenda", text: I18n.tr("clock.tab.agenda") }
+    // The plugins' tabs that can be hidden (Plugins.clockTabToggles).
+    ].concat(Plugins.clockTabToggles) },
     { key: "webAppCommand", category: "webApps", kind: "path", label: I18n.tr("settings.webAppCommand") },
     // The default applications, each a dropdown of the applications of its
     // kind (see services/DefaultApps.qml).
@@ -494,7 +564,6 @@ Singleton {
     { key: "defaultPdfViewer", category: "defaultApps", kind: "dropdown", defaultApp: "pdfViewer", label: I18n.tr("settings.defaultApps.pdfViewer") },
     { key: "defaultArchiveManager", category: "defaultApps", kind: "dropdown", defaultApp: "archiveManager", label: I18n.tr("settings.defaultApps.archiveManager") },
     { key: "defaultTorrentClient", category: "defaultApps", kind: "dropdown", defaultApp: "torrentClient", label: I18n.tr("settings.defaultApps.torrentClient") },
-    { key: "weatherLocation", category: "panelClock", kind: "path", label: I18n.tr("settings.weatherLocation"), placeholder: I18n.tr("settings.weatherLocation.auto") },
     { key: "switcherPreviewsRow", category: "panelSwitcher", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.switcherPreviews"), toggles: [
       { key: "switcherPreviews", text: "" }
     ] },
@@ -529,17 +598,6 @@ Singleton {
     { key: "diskActionFloatingRow", category: "widgetDisk", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionFloating"), toggles: [
       { key: "diskActionFloating", text: "" }
     ] },
-    { key: "gmailEnabledRow", category: "widgetGmail", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.gmailEnabled"), toggles: [
-      { key: "gmailEnabled", text: "" }
-    ] },
-    { key: "gmailAddress", category: "widgetGmail", kind: "path", label: I18n.tr("settings.gmailAddress"), placeholder: I18n.tr("settings.gmailAddress.hint") },
-    { key: "gmailAction", category: "widgetGmail", kind: "path", label: I18n.tr("settings.widgetAction"), placeholder: I18n.tr("settings.gmailAction.browser") },
-    { key: "gmailActionTerminalRow", category: "widgetGmail", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionTerminal"), toggles: [
-      { key: "gmailActionTerminal", text: "" }
-    ] },
-    { key: "gmailActionFloatingRow", category: "widgetGmail", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionFloating"), toggles: [
-      { key: "gmailActionFloating", text: "" }
-    ] },
     { key: "networkAction", category: "widgetNetwork", kind: "path", label: I18n.tr("settings.widgetAction"), placeholder: I18n.tr("settings.widgetAction.none") },
     { key: "networkActionTerminalRow", category: "widgetNetwork", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionTerminal"), toggles: [
       { key: "networkActionTerminal", text: "" }
@@ -561,16 +619,6 @@ Singleton {
     { key: "bluetoothActionFloatingRow", category: "widgetBluetooth", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionFloating"), toggles: [
       { key: "bluetoothActionFloating", text: "" }
     ] },
-    { key: "printerAlwaysShownRow", category: "widgetPrinter", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.printerAlwaysShown"), toggles: [
-      { key: "printerAlwaysShown", text: "" }
-    ] },
-    { key: "printerAction", category: "widgetPrinter", kind: "path", label: I18n.tr("settings.widgetAction"), placeholder: I18n.tr("settings.widgetAction.none") },
-    { key: "printerActionTerminalRow", category: "widgetPrinter", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionTerminal"), toggles: [
-      { key: "printerActionTerminal", text: "" }
-    ] },
-    { key: "printerActionFloatingRow", category: "widgetPrinter", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionFloating"), toggles: [
-      { key: "printerActionFloating", text: "" }
-    ] },
     { key: "agentDefault", category: "widgetAgent", kind: "dropdown", label: I18n.tr("settings.agentDefault") },
     { key: "agentClick", category: "widgetAgent", kind: "dropdown", label: I18n.tr("settings.agentClick") },
     { key: "agentMiddleClick", category: "widgetAgent", kind: "dropdown", label: I18n.tr("settings.agentMiddleClick") },
@@ -591,11 +639,6 @@ Singleton {
     ] },
     { key: "activeWindowActionFloatingRow", category: "widgetActiveWindow", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionFloating"), toggles: [
       { key: "activeWindowActionFloating", text: "" }
-    ] },
-    { key: "zoomMax", category: "widgetZoom", kind: "slider", label: I18n.tr("settings.zoomMax"), step: 1, format: v => "×" + v },
-    { key: "zoomStep", category: "widgetZoom", kind: "slider", label: I18n.tr("settings.zoomStep"), step: 0.1, format: v => v.toFixed(1) },
-    { key: "zoomBlocksInputRow", category: "widgetZoom", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.zoomBlocksInput"), toggles: [
-      { key: "zoomBlocksInput", text: "" }
     ] }
   ]
 
@@ -603,6 +646,7 @@ Singleton {
   // widgets category has the bar's layout lists). The language, which the
   // general category also holds, is not a setting: see the functions below.
   function keysOf(categoryId) {
+    if (categoryId === "plugins") return ["disabledPlugins"]
     if (categoryId === "layout") return ["barLeft", "barCenter", "barRight", "barDividers", "barCollapsed", "barGroupsOff", "barDisabled"]
     const keys = []
     for (const row of root.rows) {
@@ -621,8 +665,6 @@ Singleton {
     if (categoryId === "webApps") keys.push("webApps")
     // Nor do the chat AI's providers.
     if (categoryId === "chatAi") keys.push("chatAiProviders", "chatAiDefaultProvider")
-    // Nor do the clocks tab's places.
-    if (categoryId === "panelClock") keys.push("worldClocks")
     // Nor do the Other apps tab's added apps.
     if (categoryId === "themeApps") keys.push("matugenApps")
     // Nor do the dock's pinned applications.

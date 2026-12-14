@@ -1,0 +1,32 @@
+{
+  "en": {
+    "performance.plugin.name": "Performance",
+    "performance.plugin.description": "The clock panel's Performance tab: the processor, memory, storage and network",
+    "clock.tab.performance": "Performance",
+    "perf.cpu": "Processor",
+    "perf.memory": "Memory",
+    "perf.network": "Network",
+    "perf.download": "Download",
+    "perf.upload": "Upload"
+  },
+  "fr": {
+    "performance.plugin.name": "Performances",
+    "performance.plugin.description": "L'onglet Performances du panneau de l'horloge : le processeur, la mémoire, le stockage et le réseau",
+    "clock.tab.performance": "Performances",
+    "perf.cpu": "Processeur",
+    "perf.memory": "Mémoire",
+    "perf.network": "Réseau",
+    "perf.download": "Réception",
+    "perf.upload": "Émission"
+  },
+  "es": {
+    "performance.plugin.name": "Rendimiento",
+    "performance.plugin.description": "La pestaña Rendimiento del panel del reloj: el procesador, la memoria, el almacenamiento y la red",
+    "clock.tab.performance": "Rendimiento",
+    "perf.cpu": "Procesador",
+    "perf.memory": "Memoria",
+    "perf.network": "Red",
+    "perf.download": "Descarga",
+    "perf.upload": "Subida"
+  }
+}

@@ -8,11 +8,14 @@ import qs.config
 // style the button's own text, as a preview; a check box without text is just
 // the box); `checked` maps each key to whether it is on; `toggled` fires with
 // the key of the one clicked. When the row is selected, `focusIndex` marks the
-// one the keyboard is on.
+// one the keyboard is on. A small button can come before them (`actionIcon`).
 Item {
   id: root
 
   property string label: ""
+  // A line under the label, smaller and dimmer ("" for none): what the
+  // setting is about, e.g. what a plugin adds.
+  property string subtitle: ""
   property var options: []
   property var checked: ({})
   property bool selected: false
@@ -23,8 +26,16 @@ Item {
   // `disabledReason`, if set, explains why in a tooltip on hover.
   property bool interactive: true
   property string disabledReason: ""
+  // A small button before the options, holding this glyph ("" for none),
+  // such as a plugin's Remove, filled with the accent color while
+  // `actionHighlight` (waiting for a confirmation); `actionClicked` fires
+  // when it is clicked.
+  property string actionIcon: ""
+  property bool actionHighlight: false
+  property bool actionEnabled: true
 
   signal toggled(string key)
+  signal actionClicked()
   signal activated()
 
   // Where the settings panel's column of controls starts (-1: none). The
@@ -34,7 +45,7 @@ Item {
   property real controlX: -1
 
   // The least it needs: the name and the options.
-  implicitWidth: Math.max(12 + nameText.implicitWidth + 16, root.controlX) + optionRow.implicitWidth + 12
+  implicitWidth: Math.max(12 + Math.max(nameText.implicitWidth, subtitleText.implicitWidth) + 16, root.controlX) + optionRow.implicitWidth + 12
   implicitHeight: 54
 
   // The row's own look, dimmed while disabled; kept out of the tooltip
@@ -52,12 +63,26 @@ Item {
       border.width: 1
     }
 
-    ThemedText {
-      id: nameText
+    // The label, with the subtitle under it when there is one, the two
+    // centered in the row together.
+    Column {
       anchors.left: parent.left
       anchors.leftMargin: 12
       anchors.verticalCenter: parent.verticalCenter
-      text: root.label
+      spacing: 1
+
+      ThemedText {
+        id: nameText
+        text: root.label
+      }
+
+      ThemedText {
+        id: subtitleText
+        visible: root.subtitle !== ""
+        text: root.subtitle
+        sizeScale: 0.85
+        opacity: 0.6
+      }
     }
 
     Row {
@@ -66,6 +91,20 @@ Item {
       anchors.rightMargin: 12
       anchors.verticalCenter: parent.verticalCenter
       spacing: 6
+
+      // Before the options, so that the check boxes of the rows with one
+      // and without line up.
+      SmallButton {
+        visible: root.actionIcon !== ""
+        anchors.verticalCenter: parent.verticalCenter
+        enabled: root.actionEnabled
+        text: root.actionIcon
+        checked: root.actionHighlight
+        onClicked: {
+          root.activated()
+          root.actionClicked()
+        }
+      }
 
       Repeater {
         model: root.options
@@ -142,6 +181,7 @@ Item {
           }
         }
       }
+
     }
   }
 

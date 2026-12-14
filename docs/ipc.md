@@ -11,17 +11,19 @@ quickshell -p . ipc call launcher toggle               # open/close the applicat
 quickshell -p . ipc call launcher toggleGrid           # open/close it as an icon grid, whatever the setting says
 quickshell -p . ipc call shortcuts toggle              # open/close the keyboard shortcuts panel
 quickshell -p . ipc call chatai toggle                 # open/close the chat AI panel
-quickshell -p . ipc call emoji toggle                  # open/close the emoji panel
+quickshell -p . ipc call emoji toggle                  # open/close the emoji panel (the emoji plugin)
 quickshell -p . ipc call emoji copy "🎉"               # copy an emoji to the clipboard as the panel does (also: recent, the copied ones as JSON)
 quickshell -p . ipc call chatai ask "<question>"       # open it and ask (also: cancel, clear, answer, providers, select <id>, selectModel <id> <model>, selectDefault)
 quickshell -p . ipc call switcher toggle               # open the app switcher, or move on while open (also: next, prev, confirm, close)
 quickshell -p . ipc call settings toggle               # open/close the settings panel
+quickshell -p . ipc call plugins list                  # the plugins found, as JSON: what each adds, on or off, loaded, and any problem (also: enable <id>, disable <id>, errors, install <git URL or folder>, which installs a plugin and restarts the shell, and remove <id>, which removes a user plugin for good, see plugins.md)
 quickshell -p . ipc call profiles apply "<name>"       # switch to a saved configuration (also: list, save "<name>", remove "<name>")
 quickshell -p . ipc call webApps open "<name>"         # open a web app (also: list)
 quickshell -p . ipc call defaultApps openMail "<web app>" "<mailto: link>"  # open a mailto: link in a web app (what the mail client entry calls)
 quickshell -p . ipc call notifications toggle          # open/close the notification center
 quickshell -p . ipc call clock toggle                  # open/close the clock panel (on the focused screen)
-quickshell -p . ipc call weather now                   # the clock panel's weather as JSON (also: refresh)
+quickshell -p . ipc call weather now                   # the clock panel's weather as JSON (also: refresh; the weather plugin)
+quickshell -p . ipc call worldClocks list              # the clocks tab's places as JSON (also: add <name>, remove <index>, move <index> <steps>; the world clocks plugin)
 quickshell -p . ipc call notifications dnd 1           # do not disturb on (0: off); also toggleDnd, clear, count
 quickshell -p . ipc call themes themesToggle       # open/close the theme panel
 quickshell -p . ipc call lock lock                # lock the screen (`lock status` prints 1 while locked)

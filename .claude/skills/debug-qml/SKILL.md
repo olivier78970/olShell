@@ -25,6 +25,7 @@ QML checks very little when a file loads: a wrong name, a missing import or a ba
 - **A setting that doesn't save, doesn't reset or isn't in a profile**: its key is missing from the JsonAdapter in `Settings.qml`, or it has no row (`add-setting` skill, `check-setting.sh <key>`).
 - **A panel that opens in the wrong place or on the wrong monitor**: `multi-monitor` skill.
 - **IPC call "target not found"**: the service or module that owns the target isn't instantiated yet (a closed panel's calls must not need the panel; a service with a target needs its startup reference in `shell.qml`).
+- **"Quickshell has crashed" in the log, at a restart** (a stack with `QQuickRepeater::clear`, a window made or text set during `qdeclarativeelement_destructor`): the shell was asked to quit while it reloaded after a file change (from about half a second to two seconds after it). `shell.sh` waits for the files to settle before stopping a shell; anything else stopping it should too. The crash handler then starts the old shell again: check `quickshell list --all` shows one instance.
 - **The change isn't in the running shell**: the deployed copy runs, not the checkout (`shell.sh status`).
 
 ## Before saying it works

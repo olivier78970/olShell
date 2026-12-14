@@ -53,5 +53,6 @@ quickshell -c <name>
 - [Chat AI](docs/chat-ai.md): the question-and-answer panel, its providers and what the AI may read or run.
 - [Theming](docs/theming.md): the themes, matugen, and Zen, Brave, alacritty, GTK and Qt colored from them.
 - [Panels and apps](docs/panels-and-apps.md): the launcher, dock, app switcher, shortcuts, emoji, clock popup, wallpapers, web apps, zoom, the widgets' click actions and the audio mixer.
+- [Plugins](docs/plugins.md): features kept in a folder of their own, bundled or from a repository of their own, and how to write one.
 - [System](docs/system.md): performance figures, network, Bluetooth, the printer, the AI agents, screenshots, notifications, power, the lock screen, polkit and the lock keys OSD.
 - [Structure](docs/structure.md): every file and what it is for (generated from the files' own comments).

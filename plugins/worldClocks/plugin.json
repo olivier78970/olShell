@@ -1,0 +1,24 @@
+{
+  "id": "worldClocks",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "clockTabs": [
+    {
+      "id": "worldClocks",
+      "label": "clock.tab.world",
+      "icon": "󰥔",
+      "shown": "showTab",
+      "after": "weather"
+    }
+  ],
+  "settings": {
+    "showTab": {
+      "default": true,
+      "formerKey": "clockShowWorld"
+    },
+    "places": {
+      "default": [],
+      "formerKey": "worldClocks"
+    }
+  }
+}

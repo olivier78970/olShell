@@ -1,31 +1,44 @@
 import QtQuick
-import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.components
 import qs.config
 
 // The clock's popup: a tab bar over the page of the current tab (agenda,
-// performance, media, weather, clocks), toggled from the clock widget on
+// and the plugins' tabs: performance, media, weather, clocks...),
+// toggled from the clock widget on
 // whichever screen it's clicked from (ClockPanelState.anchorItem) - a
 // single panel shared by every screen's bar, rather than one popup per bar.
 // Placed like the other panels (Settings.clockPlacement, see ModalPanel's
 // `placement`): against the bar by default, on the screen of the clock
 // clicked. Tab / Shift+Tab switch tabs, Escape or a click outside closes.
 //
-// To add a feature, append an entry to `tabs` and a matching page inside
-// the StackLayout below (same order).
+// A feature can add a tab as a plugin (see docs/plugins.md, `clockTabs`);
+// a built-in one is an entry in `builtInTabs` and its page below `pages`.
 ModalPanel {
   id: root
 
-  // Every tab, in the order of the pages below, with the setting showing it.
-  readonly property var tabs: [
-    { label: I18n.tr("clock.tab.agenda"), icon: "󰃭", shown: Settings.clockShowAgenda },
-    { label: I18n.tr("clock.tab.performance"), icon: "󰓅", shown: Settings.clockShowPerformance },
-    { label: I18n.tr("clock.tab.media"), icon: "󰝚", shown: Settings.clockShowMedia },
-    { label: I18n.tr("clock.tab.weather"), icon: "󰖕", shown: Settings.clockShowWeather },
-    { label: I18n.tr("clock.tab.world"), icon: "󰥔", shown: Settings.clockShowWorld }
+  // The built-in tabs, by id, with the setting showing each.
+  readonly property var builtInTabs: [
+    { id: "agenda", label: I18n.tr("clock.tab.agenda"), icon: "󰃭", shown: Settings.clockShowAgenda }
   ]
+  // Every tab, in order: the agenda, then the plugins' (that are on and give
+  // their page), in the order Plugins.clockTabs puts them in (each after the
+  // tab its `after` names).
+  readonly property var tabs: root.builtInTabs.concat(Plugins.clockTabs
+    .filter(tab => root.pluginPages.some(page => page.id === tab.id))
+    .map(tab => ({
+      id: tab.id,
+      label: I18n.tr(tab.label),
+      icon: tab.icon,
+      shown: tab.shownKey === "" || Settings.pluginValue(tab.shownKey) === true
+    })))
+  // The plugins' pages: { id, component }, made only when a plugin is
+  // turned on or off (not when a tab is shown or hidden), so a page isn't
+  // built again for nothing.
+  readonly property var pluginPages: Plugins.clockTabs
+    .map(tab => ({ id: tab.id, component: Plugins.live[tab.plugin]?.clockTabs?.[tab.id] ?? null }))
+    .filter(page => page.component !== null)
   // The tabs shown (the settings' Panels > Clock tab); the agenda with none,
   // so the clock always opens something.
   readonly property var shownTabs: {
@@ -34,8 +47,14 @@ ModalPanel {
   }
   // Back to the first tab when the one picked was turned off.
   onShownTabsChanged: if (tabBar.currentIndex >= root.shownTabs.length) tabBar.currentIndex = 0
-  // The page of the tab picked, among all of them.
-  readonly property int page: root.tabs.indexOf(root.shownTabs[Math.min(tabBar.currentIndex, root.shownTabs.length - 1)])
+  // The id of the tab picked.
+  readonly property string page: root.shownTabs[Math.min(tabBar.currentIndex, root.shownTabs.length - 1)]?.id ?? ""
+  // Its page.
+  readonly property Item pageItem: {
+    if (root.page === "agenda") return agendaPage
+    const index = root.pluginPages.findIndex(page => page.id === root.page)
+    return index >= 0 ? pluginRepeater.itemAt(index) : null
+  }
 
   // The room around the tab bar and the pages.
   readonly property real inset: 8
@@ -86,7 +105,8 @@ ModalPanel {
     model: root.shownTabs
   }
 
-  StackLayout {
+  // Every page, only the picked tab's shown, each as wide as the popup.
+  Item {
     id: pages
     anchors.left: parent.left
     anchors.right: parent.right
@@ -94,19 +114,31 @@ ModalPanel {
     anchors.leftMargin: root.inset
     anchors.rightMargin: root.inset
     anchors.topMargin: tabBar.visible ? 12 : root.inset
-    currentIndex: root.page
     // As tall as the page being shown, not as the tallest one, so the
     // popup adapts to the tab's content.
-    height: children[currentIndex] ? children[currentIndex].implicitHeight : 0
+    height: root.pageItem ? root.pageItem.implicitHeight : 0
 
-    AgendaTab {}
+    AgendaTab {
+      id: agendaPage
+      width: pages.width
+      height: implicitHeight
+      visible: root.page === "agenda"
+    }
 
-    PerformanceTab {}
+    // The plugins' pages.
+    Repeater {
+      id: pluginRepeater
+      model: root.pluginPages
 
-    MediaTab {}
-
-    WeatherTab {}
-
-    WorldClockTab {}
+      Loader {
+        required property var modelData
+        width: pages.width
+        height: item ? item.implicitHeight : 0
+        visible: root.page === modelData.id
+        sourceComponent: modelData.component
+        // A page fills the popup's width (and says its height).
+        onLoaded: item.width = Qt.binding(() => pages.width)
+      }
+    }
   }
 }

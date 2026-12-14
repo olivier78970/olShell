@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs, checks and deploys olShell: the checkout (this repo) for testing, the
 # deployed copy (~/.config/olShell) for everyday use. Never both at once.
-# Usage (from the repo root):
+# Usage (from anywhere: the checkout is the repository holding this script):
 #   shell.sh status                 which shell is running
 #   shell.sh backup                 copy both shells' settings files aside
 #   shell.sh dev [--stop-deployed]  back up, then run the checkout (stopping
@@ -14,9 +14,12 @@
 #   shell.sh deployed               stop the checkout, run the deployed copy
 #   shell.sh ipc <target> <fn> [args]   an IPC call to the shell that is running
 #                                   (the checkout's, else the deployed one's)
+#   shell.sh plugin link <dir>      link an external plugin into both shells
+#   shell.sh plugin unlink <id>     remove a linked plugin from both shells
+#   shell.sh plugin list            the checkout's plugins and their problems
 set -u
 
-repo=$(git rev-parse --show-toplevel)
+repo=$(git -C "$(dirname "$(readlink -f "$0")")" rev-parse --show-toplevel)
 deployed="$HOME/.config/olShell"
 backups="${XDG_CACHE_HOME:-$HOME/.cache}/olshell-backups"
 # The shell exports QS_CONFIG_PATH (services/ConfigPath.qml), which clashes
@@ -36,11 +39,28 @@ status() {
   running "$repo" && echo "checkout shell: running ($repo)" || echo "checkout shell: not running"
 }
 
+# Waits until no file of the shell of folder $1 has changed for 3 seconds
+# (the shell's own config/*.json state and .git aside), at most 30 seconds.
+# A change makes Quickshell reload, and a shell asked to quit while it is
+# reloading (from about half a second to two seconds after the change) often
+# crashes; Quickshell's crash handler then starts it again, next to the new
+# one.
+settle() {
+  for _ in $(seq 60); do
+    changed=$(find "$1" -path "$1/.git" -prune -o -path "$1/config/*.json" -prune \
+      -o -type f -newermt "@$(( $(date +%s) - 3 ))" -print -quit 2>/dev/null)
+    [ -z "$changed" ] && return 0
+    sleep 0.5
+  done
+}
+
 # Stops the shell of folder $1 (an absolute path: `quickshell kill -p .` does
 # nothing) and waits until it is gone, so it has released its D-Bus names
-# (notifications, polkit) before another shell starts and wants them.
+# (notifications, polkit) before another shell starts and wants them. It
+# lets a reload under way finish first (see settle()).
 stop() {
   running "$1" || return 0
+  settle "$1"
   qs kill -p "$1" >/dev/null 2>&1
   for _ in 1 2 3 4 5 6 7 8 9 10; do running "$1" || return 0; sleep 0.5; done
   # Still there (not in `qs list` to be killed that way): end its process.
@@ -136,5 +156,17 @@ case ${1:-status} in
     sleep 1
     running "$repo" && { echo "the checkout shell is still running: stopping it"; stop "$repo" || exit 1; }
     ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  plugin)
+    # A plugin from a repository of its own is linked into userPlugins/ of
+    # both shells (git-ignored, so a deploy leaves it alone). Quickshell only
+    # registers a new QML module when the shell starts: restart it after.
+    case ${2:-} in
+      link) "$repo/scripts/plugins.py" link "${3:?plugin dir}" "$repo" "$deployed" ;;
+      unlink) "$repo/scripts/plugins.py" unlink "${3:?plugin id}" "$repo" "$deployed" ;;
+      list) "$repo/scripts/plugins.py" list "$repo" ;;
+      *) echo "usage: shell.sh plugin link <dir> | unlink <id> | list"; exit 1 ;;
+    esac
+    [ "${2:-}" = list ] || echo "restart the running shell to load the change (shell.sh restart, or the deployed one)"
+    ;;
+  *) sed -n '2,19p' "$0"; exit 1 ;;
 esac

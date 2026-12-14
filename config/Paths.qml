@@ -36,8 +36,6 @@ Singleton {
   // The chosen language, remembered across restarts (git-ignored).
   readonly property string localeState: Quickshell.shellPath("config/LocaleState.json")
 
-  // The script that takes screenshots (the folder they go to is a setting).
-  readonly property string screenshotScript: Quickshell.shellPath("scripts/screenshot.py")
 
   // Reads and sets the monitors' brightness (DDC/CI, or a laptop's backlight).
   readonly property string monitorBrightnessScript: Quickshell.shellPath("scripts/monitor-brightness.py")
@@ -50,15 +48,8 @@ Singleton {
 
   // Lists the Hyprland config's shortcuts, for the shortcuts panel.
   readonly property string listShortcutsScript: Quickshell.shellPath("scripts/list-shortcuts.py")
-  // The emoji the emoji panel shows, with their names and keywords in each
-  // language (written by .claude/scripts/emoji-data.py).
-  readonly property string emojiData: Quickshell.shellPath("modules/Emoji/emoji.tsv")
-  // Gives time zones' UTC offsets now, for the clock panel's clocks tab.
-  readonly property string timezonesScript: Quickshell.shellPath("scripts/timezones.py")
-  // Watches the CUPS print queue, for the printer widget.
-  readonly property string printersWatchScript: Quickshell.shellPath("scripts/printers-watch.py")
-  // Watches hyprwhspr's service and recording, for the hyprwhspr widget.
-  readonly property string hyprwhsprWatchScript: Quickshell.shellPath("scripts/hyprwhspr-watch.py")
+  // Lists, links and removes the plugins (see config/Plugins.qml).
+  readonly property string pluginsScript: Quickshell.shellPath("scripts/plugins.py")
 
   // Finds the web apps' icons (their sites' favicons), and the folder it
   // keeps them in.
@@ -80,9 +71,6 @@ Singleton {
   readonly property string aiAskScript: Quickshell.shellPath("scripts/ai-ask.py")
   readonly property string aiKeyScript: Quickshell.shellPath("scripts/ai-key.py")
 
-  // Watches the Gmail inbox, shows its mails' notifications and keeps its app
-  // password in the keyring.
-  readonly property string gmailScript: Quickshell.shellPath("scripts/gmail.py")
 
   // Read the Claude, Codex, Grok and Antigravity plans and their usage limits, and the
   // services opencode, Kilo Code and pi are connected to, for the agent widget.

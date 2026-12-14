@@ -6,8 +6,8 @@ import Quickshell.Hyprland
 import qs.config
 
 // What a click on a configurable bar widget does. Each of the CPU, RAM,
-// storage, Gmail, network speed, network, Bluetooth, printer, volume and active window
-// widgets has a command in the
+// storage, network speed, network, Bluetooth, volume and active window
+// widgets (and plugins' widgets, such as Gmail and the printer) has a command in the
 // settings (`<id>Action`, empty to do nothing), whether it runs in a terminal
 // (`<id>ActionTerminal`) and whether its window opens floating in the middle
 // of the screen (`<id>ActionFloating`). If the application it started is still
@@ -23,8 +23,16 @@ import qs.config
 Singleton {
   id: root
 
-  // The widgets with such an action, by id.
-  readonly property var ids: ["cpu", "ram", "disk", "gmail", "network", "connection", "bluetooth", "printer", "volume", "activeWindow"]
+  // The widgets with such an action, by id: the shell's, and the plugins'
+  // with an `action` in their manifest (Plugins.widgetActions).
+  readonly property var ids: ["cpu", "ram", "disk", "network", "connection", "bluetooth", "volume", "activeWindow"].concat(Object.keys(Plugins.widgetActions))
+
+  // The key of the setting holding widget `id`'s command: `<id>Action`, or
+  // for a plugin's widget the one its manifest names ("<plugin>.<name>");
+  // the terminal and floating settings are that key + "Terminal" / "Floating".
+  function keyOf(id) {
+    return Plugins.widgetActions[id] ?? id + "Action"
+  }
 
   // The action being run: { words, terminal, floating, windowClass }, once the open
   // windows are known.
@@ -44,7 +52,7 @@ Singleton {
   // do then). A web app opens on `address` when given (a Gmail
   // notification's mail), else as it is.
   function run(id, address) {
-    const command = Settings.get(id + "Action")
+    const command = Settings.get(root.keyOf(id))
     const webApp = root.webAppOf(command)
     if (webApp) {
       if (webApp.app) WebApps.launch(webApp.app, address ?? "")
@@ -52,11 +60,11 @@ Singleton {
     }
     const words = WebApps.split(command)
     if (words.length === 0) return false
-    const terminal = Settings.get(id + "ActionTerminal")
+    const terminal = Settings.get(root.keyOf(id) + "Terminal")
     root.pending = {
       words: words,
       terminal: terminal,
-      floating: Settings.get(id + "ActionFloating"),
+      floating: Settings.get(root.keyOf(id) + "Floating"),
       windowClass: terminal ? "quickshell-" + id : words[0].split("/").pop()
     }
     probe.running = true

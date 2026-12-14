@@ -21,20 +21,22 @@ Singleton {
 
   // Every panel's State, each with a `visible` property (the power
   // confirmation dialog's included).
-  readonly property var all: [
+  readonly property var all: root.builtIn.concat(Plugins.panels)
+  readonly property var builtIn: [
     WallpaperPanelState, ThemePanelState, LauncherState, SettingsPanelState,
     NotificationCenterState, PowerPanelState, ClockPanelState, ShortcutsPanelState,
-    AppSwitcherState, NotificationActionsState, ChatAiState, EmojiPanelState,
+    AppSwitcherState, NotificationActionsState, ChatAiState,
     PowerMenuState
   ]
 
   // The panels a bar widget opens, by the widget's id: while the widget is
   // disabled (Settings.widgetEnabled) its panel can't be opened, and one open
-  // when it is disabled closes.
-  readonly property var widgetPanels: ({
+  // when it is disabled closes. The plugins' widgets add theirs.
+  readonly property var widgetPanels: Object.assign({}, root.builtInWidgetPanels, Plugins.widgetPanels)
+  readonly property var builtInWidgetPanels: ({
     wallpaper: WallpaperPanelState, theme: ThemePanelState, launcher: LauncherState,
     notifications: NotificationCenterState, power: PowerPanelState, clock: ClockPanelState,
-    shortcuts: ShortcutsPanelState, chatAi: ChatAiState, emoji: EmojiPanelState
+    shortcuts: ShortcutsPanelState, chatAi: ChatAiState
   })
 
   // Whether `panel` belongs to a widget that is disabled.

@@ -49,11 +49,16 @@ Singleton {
   }
 
   // The raw entry for `key` in the current language, else in the fallback
-  // language, else undefined.
+  // language, else undefined. The plugins' texts (Plugins.translations) come
+  // after the shell's own.
   function value(key) {
     const own = Translations[root.language]
     if (own && own[key] !== undefined) return own[key]
-    return Translations[root.fallback][key]
+    const fallback = Translations[root.fallback][key]
+    if (fallback !== undefined) return fallback
+    const plugin = Plugins.translations[root.language]
+    if (plugin && plugin[key] !== undefined) return plugin[key]
+    return Plugins.translations[root.fallback]?.[key]
   }
 
   // The text for `key`, with "{0}", "{1}"... replaced by the arguments. If the

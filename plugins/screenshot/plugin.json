@@ -1,0 +1,39 @@
+{
+  "id": "screenshot",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "id": "screenshot",
+      "icon": "󰄀"
+    }
+  ],
+  "settings": {
+    "mode": {
+      "default": "region",
+      "choices": [
+        "screen",
+        "region",
+        "window"
+      ],
+      "formerKey": "screenshotMode"
+    },
+    "edit": {
+      "default": false,
+      "formerKey": "screenshotEdit"
+    },
+    "dir": {
+      "default": "~/Pictures/Screenshots",
+      "path": true,
+      "formerKey": "screenshotDir"
+    }
+  },
+  "rows": [
+    {
+      "key": "dir",
+      "page": "general",
+      "kind": "text",
+      "label": "settings.screenshotDir"
+    }
+  ]
+}
