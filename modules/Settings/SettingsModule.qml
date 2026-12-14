@@ -103,7 +103,7 @@ Scope {
     // fontSize, appFontSize, alacrittyFontSize, fontWeight,
     // fontLetterSpacing, wallpaperDuration, wallpaperSideCount, themeSideCount,
     // matugenContrast,
-    // matugenLightness, zoomMax, zoomStep, curvedJoinsRadius, blurSize,
+    // matugenLightness, curvedJoinsRadius, blurSize,
     // blurPasses, blurVibrancy, blurContrast, blurBrightness, blurNoise,
     // blurAcrylicAberration, blurAcrylicBulb, blurAcrylicClarity, blurAcrylicRefraction, blurAcrylicTintAlpha,
     // blurAuroraColor1Alpha, blurAuroraColor2Alpha, blurAuroraIntensity, blurAuroraSpeed, blurDropsSpeed,
@@ -120,32 +120,32 @@ Scope {
     // hyprlandAnimationSame,
     // borderOpaque,
     // workspaceCountFromHyprland, workspacesPerMonitor (with it on, workspaceCount sets the focused monitor's count), clockSeconds, cpuActionTerminal,
-    // ramActionTerminal, diskActionTerminal, gmailActionTerminal, networkActionTerminal,
+    // ramActionTerminal, diskActionTerminal, networkActionTerminal,
     // connectionActionTerminal, bluetoothActionTerminal, cpuActionFloating,
-    // ramActionFloating, diskActionFloating, gmailActionFloating, networkActionFloating,
-    // connectionActionFloating, bluetoothActionFloating, printerActionTerminal,
-    // printerActionFloating, printerAlwaysShown, agentFloating, volumeActionTerminal,
+    // ramActionFloating, diskActionFloating, networkActionFloating,
+    // connectionActionFloating, bluetoothActionFloating,
+    // agentFloating, volumeActionTerminal,
     // activeWindowActionTerminal, volumeActionFloating,
     // activeWindowActionFloating, blur, blurXray,
     // windowBorderSame, windowBorderColors, windowTitleTabs, windowRoundingSame, windowGapsInSame, windowActiveOpacitySame,
     // windowInactiveOpacitySame, volumeOsdSame, lockKeysOsdSame,
     // curvedJoins,
-    // curvedJoinsRadiusSame, zoomBlocksInput, fontItalic, fontUnderline,
+    // curvedJoinsRadiusSame, fontItalic, fontUnderline,
     // fontOutline, matugenHyprland, matugenZen, matugenBrave, matugenAlacritty, matugenGtk,
     // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, launcherAppGrid, dock, dockAutoHide, dockOverWindows, dockSpacingSame, dockLauncher, dockHoverHighlight, powerConfirm, bingWallpapers,
     // chatAiListDir, chatAiFindFiles, chatAiSearchText, chatAiReadFile,
     // chatAiWebSearch, chatAiWebFetch, chatAiShellDocs, chatAiShellIpc,
-    // chatAiShowUsage, chatAiShowHint, chatAiShowAccess, gmailEnabled) take
-    // 1 or 0.
+    // chatAiShowUsage, chatAiShowHint, chatAiShowAccess, and the plugins' yes/no and
+    // number settings, such as gmail.enabled, printer.alwaysShown, zoom.max and zoom.step) take 1 or 0.
     function set(key: string, value: real): void {
       Settings.set(key, value)
     }
 
     // Puts a bar widget in a zone ("left", "center", "right", or "off" to hide
     // it; the widget ids are launcher, settings, workspaces, activeWindow,
-    // clock, wallpaper, theme, screenshot, zoom, shortcuts, tray, cpu, ram,
-    // disk, gmail, network, connection, bluetooth, printer, volume, notifications, lock, power, chatAi,
-    // webApps, emoji, agent, hyprwhspr),
+    // clock, wallpaper, theme, shortcuts, tray, cpu, ram,
+    // disk, network, connection, bluetooth, printer, volume, notifications, lock, power, chatAi,
+    // webApps, agent, hyprwhspr, and the plugins' widgets, such as emoji, gmail, printer, screenshot, zoom and hyprwhspr),
     // at the end of it, or `position` places from its start when not negative.
     function place(widget: string, zone: string, position: int): void {
       Settings.place(widget, zone, position < 0 ? undefined : position)
@@ -153,8 +153,9 @@ Scope {
 
     // Enables a bar widget (1: it is loaded again, back where it was on the bar)
     // or disables it (0: off the bar, and its feature, with its panel, service,
-    // OSD and IPC calls, unloaded, so those calls no longer exist). The settings
-    // button can't be disabled; placing a disabled widget enables it.
+    // OSD and IPC calls, unloaded, so those calls no longer exist). A plugin's
+    // widget is enabled or disabled with its plugin. The settings button can't
+    // be disabled; placing a disabled widget enables it.
     function widgetEnabled(widget: string, on: int): void {
       Settings.setWidgetEnabled(widget, on !== 0)
     }
@@ -193,9 +194,9 @@ Scope {
     // [ids], "dividers": [the ids with a divider before them], "collapsed":
     // [the widgets starting a group shown only on hover], "off": [the widgets
     // starting a group that is off], "disabled": [the widgets that are
-    // disabled] }.
+    // disabled, a plugin's when its plugin is off] }.
     function layout(): string {
-      return JSON.stringify(Object.assign({}, Settings.layout, { dividers: Settings.dividers, collapsed: Settings.collapsed, off: Settings.hiddenGroups, disabled: Settings.disabledWidgets }))
+      return JSON.stringify(Object.assign({}, Settings.layout, { dividers: Settings.dividers, collapsed: Settings.collapsed, off: Settings.hiddenGroups, disabled: Settings.widgetIds.filter(id => !Settings.widgetEnabled(id)) }))
     }
 
     function get(key: string): real {
@@ -228,26 +229,6 @@ Scope {
 
     function moveDockPinned(index: int, steps: int): void {
       Settings.moveDockPinned(index, steps)
-    }
-
-    // The clock panel's clocks tab's places, as JSON: [{ name, zone }].
-    function worldClocks(): string {
-      return JSON.stringify(Settings.worldClocks)
-    }
-
-    // Looks a place up by name and adds it, with its time zone.
-    function addWorldClock(name: string): void {
-      WorldClock.add(name)
-    }
-
-    // Takes place `index` (from 0) out of the list, or moves it `steps`
-    // places later (negative: earlier).
-    function removeWorldClock(index: int): void {
-      Settings.removeWorldClock(index)
-    }
-
-    function moveWorldClock(index: int, steps: int): void {
-      Settings.moveWorldClock(index, steps)
     }
 
     // Adds an engine at the end (the address with %s where the search goes);
@@ -360,31 +341,30 @@ Scope {
     // matugenAccent, fontCaps, barStyle, barPosition, dockPosition, dockMonitors (all, main or focused), dockApps (all or monitor), dockSize (compact or full), hyprlandWindowStyle,
     // hyprlandWorkspaceStyle, windowTitleTabPosition, launcherTab, clockDate, cpuLayout, ramLayout, diskLayout,
     // volumeLayout, networkLayout, activeWindowLayout (auto, vertical or horizontal),
-    // switcherOrientation, switcherScope, weatherUnit, blurVariant, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),
+    // switcherOrientation, switcherScope, blurVariant, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),
     // agentClick and agentMiddleClick (cli, desktop or none),
     // notificationPosition, osdPosition, volumeOsdPosition, lockKeysOsdPosition, and the
     // panels' panelPlacement (every one at once), launcherPlacement, settingsPlacement, shortcutsPlacement,
     // wallpaperPlacement, themePlacement, powerPlacement,
     // notificationActionsPlacement, switcherPlacement, clockPlacement,
-    // notificationCenterPlacement, chatAiPlacement and emojiPlacement; a value
+    // notificationCenterPlacement and chatAiPlacement, and the plugins' own choices, like emoji.placement; a value
     // not in the list is ignored), for the font family (any installed family,
     // e.g. "DejaVu Sans Mono") and for the custom theme's colors
     // (customBackground, customPill, customBorder, customText, customAccent,
     // and the blur variants' colors blurAcrylicTint, blurAuroraColor1, blurAuroraColor2, blurFluidColor:
     // a "#rrggbb" color), for the chat AI's default provider
     // (chatAiDefaultProvider: a provider's id, e.g. "anthropic", or "" for the
-    // first one that can be asked), for the weather's place (weatherLocation: a
-    // place's name, or "" to find it from the internet address), for the Gmail
-    // account watched (gmailAddress: an email address), for the main
+    // first one that can be asked), for the main
     // monitor (mainMonitor: a monitor's name, or "" for the first one), for the
     // monitor keeping the bar without barAllMonitors (barMonitor: a monitor's
     // name, or "" for the main monitor), and for the
     // command opening a web app (webAppCommand: a program and its arguments,
     // %s for the address; "" for the default), and for the command a click on
-    // a bar widget runs (cpuAction, ramAction, diskAction, gmailAction, networkAction,
-    // connectionAction, bluetoothAction, printerAction, volumeAction, activeWindowAction: a
+    // a bar widget runs (cpuAction, ramAction, diskAction, networkAction,
+    // connectionAction, bluetoothAction, volumeAction, activeWindowAction: a
     // program and its arguments; "" for
-    // nothing, or for gmailAction Gmail in the browser), and for the wallpaper folders (wallpaperFolders: paths separated
+    // nothing; a plugin widget's, such as gmail.action, and a plugin's other text
+    // settings, such as weather.location, are plugin text settings), and for the wallpaper folders (wallpaperFolders: paths separated
     // by commas, ~ for the home folder; bingWallpaperFolder: one path), for
     // the folder the agent widget starts its agent in (agentFolder: one
     // path, ~ for the home folder), and
@@ -395,7 +375,9 @@ Scope {
     // entry id, e.g. "mpv.desktop"; for defaultMail also "webapp:<name>").
     function choose(key: string, value: string): void {
       const allowed = key === "fontFamily" || key === "monoFontFamily" ? Qt.fontFamilies().includes(value)
-        : key === "weatherLocation" || key === "gmailAddress" || key === "mainMonitor" || key === "barMonitor" || key === "webAppCommand" || key === "wallpaperFolders" || key === "bingWallpaperFolder" || key === "agentFolder" || WidgetActions.ids.some(id => key === id + "Action") || DefaultApps.kinds.some(kind => kind.key === key) ? true
+        : key === "mainMonitor" || key === "barMonitor" || key === "webAppCommand" || key === "wallpaperFolders" || key === "bingWallpaperFolder" || key === "agentFolder" || WidgetActions.ids.some(id => key === WidgetActions.keyOf(id)) || DefaultApps.kinds.some(kind => kind.key === key) ? true
+        // A plugin's text setting without choices takes any text.
+        : Settings.isPluginKey(key) && typeof Settings.defaults[key] === "string" && Settings.choices[key] === undefined ? true
         : key === "chatAiDefaultProvider" ? (value === "" || ChatAi.known.some(provider => provider.id === value))
         : key === "agentDefault" ? Settings.choices.agentDefault.includes(value) && Agents.isInstalled(value)
         : (Settings.colorKeys.includes(key) ? Settings.validColor(value) : Settings.choices[key]?.includes(value))
@@ -420,11 +402,11 @@ Scope {
 
     // Puts a page (appearance, blur, windows, text, bar, layout,
     // widgetWorkspaces, widgetActiveWindow, widgetClock, widgetCpu,
-    // widgetRam, widgetDisk, widgetGmail, widgetNetwork, widgetConnection,
-    // widgetBluetooth, widgetPrinter, widgetAgent, widgetVolume, widgetZoom,
+    // widgetRam, widgetDisk, widgetNetwork, widgetConnection,
+    // widgetBluetooth, widgetAgent, widgetVolume,
     // wallpaper, theme, notifications, osd, volumeOsd,
     // lockKeysOsd, lock, launcher, defaultApps,
-    // panels, panelPower, panelSwitcher, panelClock or general) back to the settings of the
+    // panels, panelPower, panelSwitcher, panelClock, general, or a plugin's page such as gmailWidget, printerWidget or zoomWidget) back to the settings of the
     // current profile.
     function resetPage(category: string): void {
       if (SettingsPages.pages.includes(category)) SettingsPages.resetPage(category)

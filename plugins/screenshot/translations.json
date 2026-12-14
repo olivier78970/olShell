@@ -1,0 +1,38 @@
+{
+  "en": {
+    "screenshot.plugin.name": "Screenshot",
+    "screenshot.plugin.description": "Screenshots of the screen, a region or a window, from a bar button or the `screenshot` IPC calls, saved, copied and optionally annotated",
+    "screenshot.screen": "Screen",
+    "screenshot.region": "Rectangle",
+    "screenshot.window": "Window",
+    "screenshot.saved": "Screenshot saved",
+    "screenshot.edit": "Annotate with Satty",
+    "shortcuts.shell.screenshot.capture": "Take a screenshot",
+    "settings.screenshotDir": "Screenshot folder",
+    "settings.widget.screenshot": "Screenshot"
+  },
+  "fr": {
+    "screenshot.plugin.name": "Capture d'écran",
+    "screenshot.plugin.description": "Des captures de l'écran, d'une zone ou d'une fenêtre, depuis un bouton de barre ou les appels IPC `screenshot`, enregistrées, copiées et éventuellement annotées",
+    "screenshot.screen": "Écran",
+    "screenshot.region": "Rectangle",
+    "screenshot.window": "Fenêtre",
+    "screenshot.saved": "Capture enregistrée",
+    "screenshot.edit": "Annoter avec Satty",
+    "shortcuts.shell.screenshot.capture": "Faire une capture d'écran",
+    "settings.screenshotDir": "Dossier des captures",
+    "settings.widget.screenshot": "Capture d'écran"
+  },
+  "es": {
+    "screenshot.plugin.name": "Captura de pantalla",
+    "screenshot.plugin.description": "Capturas de la pantalla, de una zona o de una ventana, desde un botón de la barra o las llamadas IPC `screenshot`, guardadas, copiadas y opcionalmente anotadas",
+    "screenshot.screen": "Pantalla",
+    "screenshot.region": "Rectángulo",
+    "screenshot.window": "Ventana",
+    "screenshot.saved": "Captura guardada",
+    "screenshot.edit": "Anotar con Satty",
+    "shortcuts.shell.screenshot.capture": "Hacer una captura de pantalla",
+    "settings.screenshotDir": "Carpeta de capturas",
+    "settings.widget.screenshot": "Captura de pantalla"
+  }
+}

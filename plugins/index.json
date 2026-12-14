@@ -1,0 +1,14 @@
+{
+  "plugins": [
+    "emoji",
+    "gmail",
+    "hyprwhspr",
+    "media",
+    "performance",
+    "printer",
+    "screenshot",
+    "weather",
+    "worldClocks",
+    "zoom"
+  ]
+}

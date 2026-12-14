@@ -65,7 +65,7 @@ Singleton {
     for (const setting of Object.keys(Settings.defaults)) {
       const value = Settings.get(setting)
       if (value === undefined) continue
-      const saved = profile.values[setting]
+      const saved = root.valueIn(profile, setting)
       // A setting a saved profile lacks (added since) is not a change.
       if (saved === undefined && root.current !== root.factory) continue
       if (root.canonical(value) !== root.canonical(saved !== undefined ? saved : Settings.defaults[setting])) return true
@@ -82,6 +82,15 @@ Singleton {
     return root.profiles[name]
   }
 
+  // The value of setting `setting` in `profile`, undefined if it has none: a
+  // profile saved before the setting moved into a plugin has it under its
+  // former key.
+  function valueIn(profile, setting) {
+    const value = profile.values[setting]
+    const former = Settings.formerKeyOf(setting)
+    return value !== undefined || former === "" ? value : profile.values[former]
+  }
+
   // The language of the profile `name`.
   function language(name) {
     return root.profileOf(name)?.language ?? "auto"
@@ -93,7 +102,7 @@ Singleton {
     const profile = root.profileOf(name ?? root.current)
     for (const setting of keys) {
       if (Settings.defaults[setting] === undefined) continue
-      const value = profile?.values[setting]
+      const value = (profile ? root.valueIn(profile, setting) : undefined)
       Settings.set(setting, value !== undefined ? value : Settings.defaults[setting])
     }
   }
@@ -135,7 +144,7 @@ Singleton {
     const profile = root.profileOf(name)
     if (profile === undefined) return false
     for (const setting of Object.keys(Settings.defaults)) {
-      const value = profile.values[setting]
+      const value = root.valueIn(profile, setting)
       Settings.set(setting, value !== undefined ? value : Settings.defaults[setting])
     }
     I18n.select(profile.language ?? "auto")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes modules/Emoji/emoji.tsv, the emoji panel's list: every fully-qualified
+"""Writes plugins/emoji/emoji.tsv, the emoji panel's list: every fully-qualified
 emoji of Unicode's emoji-test.txt but the skin-tone variants and the
 components, in Unicode's order, one per line as `group<TAB>emoji` then, for
 each language of the shell, a `<TAB>name|keywords` column, the name and
@@ -21,7 +21,7 @@ EMOJI_VERSION = "16.0"
 CLDR_VERSION = "46.0.0"
 # The shell's languages (config/I18n.qml's `supported`).
 LANGUAGES = ["en", "fr", "es"]
-OUT = "modules/Emoji/emoji.tsv"
+OUT = "plugins/emoji/emoji.tsv"
 TEST_URL = f"https://unicode.org/Public/emoji/{EMOJI_VERSION}/emoji-test.txt"
 CLDR_URLS = [
     "https://cdn.jsdelivr.net/npm/cldr-annotations-full@{version}/annotations/{language}/annotations.json",

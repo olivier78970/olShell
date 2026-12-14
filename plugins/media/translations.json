@@ -1,0 +1,23 @@
+{
+  "en": {
+    "media.plugin.name": "Media",
+    "media.plugin.description": "The clock panel's Media tab: a card per media player, with its controls",
+    "clock.tab.media": "Media",
+    "media.none": "Nothing is playing",
+    "media.unknownTitle": "Unknown title"
+  },
+  "fr": {
+    "media.plugin.name": "Médias",
+    "media.plugin.description": "L'onglet Médias du panneau de l'horloge : une carte par lecteur multimédia, avec ses commandes",
+    "clock.tab.media": "Médias",
+    "media.none": "Aucune lecture en cours",
+    "media.unknownTitle": "Titre inconnu"
+  },
+  "es": {
+    "media.plugin.name": "Multimedia",
+    "media.plugin.description": "La pestaña Multimedia del panel del reloj: una tarjeta por reproductor, con sus controles",
+    "clock.tab.media": "Multimedia",
+    "media.none": "No se está reproduciendo nada",
+    "media.unknownTitle": "Título desconocido"
+  }
+}

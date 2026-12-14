@@ -10,11 +10,11 @@ import qs.modules.Bar
 import qs.modules.ChatAi
 import qs.modules.Clock
 import qs.modules.Dock
-import qs.modules.Emoji
 import qs.modules.Launcher
 import qs.modules.Lock
 import qs.modules.Notifications
 import qs.modules.Osd
+import qs.modules.Plugins
 import qs.modules.Polkit
 import qs.modules.Power
 import qs.modules.Settings
@@ -32,8 +32,6 @@ ShellRoot {
   // start to answer its IPC calls and track the focused monitor.
   // Same for the lock-key watcher: it has to run before the first toggle.
   readonly property var lockKeys: LockKeys.ready
-  // And the screenshot service, which answers the `screenshot` IPC calls.
-  readonly property var screenshotMode: Screenshot.mode
   // And the notification server, which has to own its D-Bus name from the start.
   readonly property var notificationsDnd: Notifications.dnd
   // And the blur service, which has to apply Settings.blur's saved value
@@ -42,19 +40,8 @@ ShellRoot {
   // And the Bing wallpaper service, which downloads the picture of the day
   // once at startup when its setting is on.
   readonly property var bingWallpapers: BingWallpaper.enabled
-  // And the Gmail service, which watches the inbox from the start (for its
-  // notifications) and answers the `gmail` IPC calls.
-  readonly property var gmailUnread: Gmail.unread
-  // And the printers service, which watches the print queue and answers the
-  // `printers` IPC calls.
-  readonly property var printJobs: Printers.jobs
-  // And the hyprwhspr service, which watches the dictation daemon and answers
-  // the `hyprwhspr` IPC calls.
-  readonly property var hyprwhsprState: Hyprwhspr.state
   // And the agents service, which answers the `agent` IPC calls.
   readonly property var agents: Agents.all
-  // And the zoom service, which answers the `zoom` IPC calls.
-  readonly property var zoomFactor: Zoom.factor
   // And the workspace rules, which answer the `workspaces` IPC calls.
   readonly property var workspaceRules: WorkspaceRules.configured
   // Puts the monitors where the settings say at startup.
@@ -85,6 +72,8 @@ ShellRoot {
   // when it was matched, so its command didn't run).
   readonly property var notificationRules: NotificationActions.rules
 
+  // The plugins that are on (see config/Plugins.qml and docs/plugins.md).
+  PluginHost {}
   Bar {}
   // The dock, only built while it is on: one per monitor, or a single one
   // on the main or the focused monitor (Settings.dockMonitors).
@@ -102,16 +91,6 @@ ShellRoot {
     active: Settings.widgetEnabled("volume")
 
     VolumeOsd {}
-  }
-  LazyLoader {
-    active: Settings.widgetEnabled("zoom")
-
-    ZoomOsd {}
-  }
-  LazyLoader {
-    active: Settings.widgetEnabled("zoom")
-
-    ZoomShield {}
   }
   LockKeysOsd {}
   // The windows' title tabs, only built while they are on.
@@ -135,7 +114,6 @@ ShellRoot {
   SettingsModule {}
   ShortcutsModule {}
   ChatAiModule {}
-  EmojiModule {}
   AppSwitcherModule {}
   LazyLoader {
     active: Settings.widgetEnabled("notifications")

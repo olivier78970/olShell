@@ -1,0 +1,20 @@
+{
+  "id": "performance",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "clockTabs": [
+    {
+      "id": "performance",
+      "label": "clock.tab.performance",
+      "icon": "󰓅",
+      "shown": "showTab",
+      "after": "agenda"
+    }
+  ],
+  "settings": {
+    "showTab": {
+      "default": true,
+      "formerKey": "clockShowPerformance"
+    }
+  }
+}

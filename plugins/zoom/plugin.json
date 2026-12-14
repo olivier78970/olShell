@@ -1,0 +1,65 @@
+{
+  "id": "zoom",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "id": "zoom",
+      "icon": "󱡴"
+    }
+  ],
+  "settings": {
+    "blocksInput": {
+      "default": false,
+      "formerKey": "zoomBlocksInput"
+    },
+    "max": {
+      "default": 8,
+      "limits": [
+        2,
+        10
+      ],
+      "formerKey": "zoomMax"
+    },
+    "step": {
+      "default": 0.5,
+      "limits": [
+        0.1,
+        2
+      ],
+      "decimals": 1,
+      "formerKey": "zoomStep"
+    }
+  },
+  "pages": [
+    {
+      "id": "zoomWidget",
+      "kind": "widget",
+      "label": "settings.category.zoom"
+    }
+  ],
+  "rows": [
+    {
+      "key": "max",
+      "page": "zoomWidget",
+      "kind": "slider",
+      "label": "settings.zoomMax",
+      "step": 1,
+      "prefix": "×"
+    },
+    {
+      "key": "step",
+      "page": "zoomWidget",
+      "kind": "slider",
+      "label": "settings.zoomStep",
+      "step": 0.1,
+      "decimals": 1
+    },
+    {
+      "key": "blocksInput",
+      "page": "zoomWidget",
+      "kind": "toggle",
+      "label": "settings.zoomBlocksInput"
+    }
+  ]
+}

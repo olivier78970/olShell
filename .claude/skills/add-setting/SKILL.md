@@ -5,14 +5,14 @@ description: Add a new user setting to olShell (or give a feature an adjustable 
 
 # Adding a setting to olShell
 
-CLAUDE.md gives the general flow (Defaults → Settings → Theme, translations, the Settings table in docs/settings.md). This skill covers the places it leaves out. If one is forgotten, nothing fails loudly: the value just doesn't save, doesn't reset with its category, or is missing from the IPC documentation. Copy the shape of a neighbouring setting of the same kind (`launcherHistory` for a slider, `lockStayAwakeFullscreen` for a check box, `weatherUnit` for a choice, `weatherLocation` for text).
+CLAUDE.md gives the general flow (Defaults → Settings → Theme, translations, the Settings table in docs/settings.md). This skill covers the places it leaves out. If one is forgotten, nothing fails loudly: the value just doesn't save, doesn't reset with its category, or is missing from the IPC documentation. Copy the shape of a neighbouring setting of the same kind (`launcherHistory` for a slider, `lockStayAwakeFullscreen` for a check box, `switcherScope` for a choice, `webAppCommand` for text).
 
 ## The places CLAUDE.md doesn't mention
 
 - **`config/Settings.qml` → the `JsonAdapter`** near the bottom: `property <type> key: Defaults.values.key`. Without it the value is never saved to or read from `Settings.json`.
 - **`config/Settings.qml` → `valid()`**, only when the generic checks don't fit:
   - Integers round by default. A fractional value (a 0–1 opacity, a duration in tenths) goes in one of the rounding lists at the end of `valid()`.
-  - Free text needs a branch of its own (see `weatherLocation`).
+  - Free text needs a branch of its own (see `webAppCommand`).
 - **The row goes in `modules/Settings/SettingsPages.qml`** (`rows`), not `SettingsPanel.qml`. Its `category` is a page id from `categories` (a category, or a tab of one). The row is also what puts the key in its category's **Reset** and profiles (`keysOf()`), so every setting needs one.
   - For a check box, use a `toggles` row with `checkBoxes: true`. The row gets its own key (`<key>Row`), and the toggle inside it names the setting.
 - **`modules/Settings/SettingsPanel.qml`**, only for `buttons` / `dropdown` rows: add a `<key>Options` property mapping each choice to `I18n.tr("settings.<key>.<value>")`, and a line in `optionsOf(row)`.

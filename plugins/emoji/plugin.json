@@ -1,0 +1,30 @@
+{
+  "id": "emoji",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "id": "emoji",
+      "icon": "󰞅"
+    }
+  ],
+  "panels": [
+    "EmojiState"
+  ],
+  "settings": {
+    "placement": {
+      "default": "bar-center",
+      "choices": "panelPlacements",
+      "formerKey": "emojiPlacement"
+    }
+  },
+  "rows": [
+    {
+      "key": "placement",
+      "page": "panels",
+      "kind": "dropdown",
+      "positionIcon": true,
+      "label": "settings.placement.emoji"
+    }
+  ]
+}

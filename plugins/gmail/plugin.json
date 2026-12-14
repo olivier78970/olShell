@@ -1,0 +1,25 @@
+{
+  "id": "gmail",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    { "id": "gmail", "icon": "󰇮", "action": "action" }
+  ],
+  "settings": {
+    "enabled": { "default": false, "formerKey": "gmailEnabled" },
+    "address": { "default": "", "formerKey": "gmailAddress" },
+    "action": { "default": "", "formerKey": "gmailAction" },
+    "actionTerminal": { "default": false, "formerKey": "gmailActionTerminal" },
+    "actionFloating": { "default": false, "formerKey": "gmailActionFloating" }
+  },
+  "pages": [
+    { "id": "gmailWidget", "kind": "widget", "label": "settings.widget.gmail" }
+  ],
+  "rows": [
+    { "key": "enabled", "page": "gmailWidget", "kind": "toggle", "label": "settings.gmailEnabled" },
+    { "key": "address", "page": "gmailWidget", "kind": "text", "label": "settings.gmailAddress", "placeholder": "settings.gmailAddress.hint" },
+    { "key": "action", "page": "gmailWidget", "kind": "text", "label": "settings.widgetAction", "placeholder": "settings.gmailAction.browser" },
+    { "key": "actionTerminal", "page": "gmailWidget", "kind": "toggle", "label": "settings.widgetActionTerminal" },
+    { "key": "actionFloating", "page": "gmailWidget", "kind": "toggle", "label": "settings.widgetActionFloating" }
+  ]
+}

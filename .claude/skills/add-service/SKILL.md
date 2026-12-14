@@ -5,7 +5,7 @@ description: Add a service to olShell (a singleton in services/ wrapping a syste
 
 # Adding a service to olShell
 
-Services (`services/*.qml`) are `pragma Singleton`s created on first use. Most of the work is deciding whether it must exist from startup, because that is what is easy to forget. Copy a service of the same shape: `Zoom.qml` (IPC calls and a visible effect), `Weather.qml` (fetches and caches), `Blur.qml` (applies a saved setting to Hyprland), `LockKeys.qml` (a long-running watcher).
+Services (`services/*.qml`) are `pragma Singleton`s created on first use. Most of the work is deciding whether it must exist from startup, because that is what is easy to forget. Copy a service of the same shape: `WebApps.qml` (IPC calls), `WorldClock.qml` (fetches and caches), `Blur.qml` (applies a saved setting to Hyprland), `LockKeys.qml` (a long-running watcher). A service belonging to one optional feature can live in a plugin instead (the `add-plugin` skill), like the zoom and weather plugins' `Zoom.qml` and `Weather.qml`.
 
 ## Decide first
 

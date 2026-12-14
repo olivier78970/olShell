@@ -1,0 +1,49 @@
+{
+  "id": "weather",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "clockTabs": [
+    {
+      "id": "weather",
+      "label": "clock.tab.weather",
+      "icon": "󰖕",
+      "shown": "showTab",
+      "after": "media"
+    }
+  ],
+  "settings": {
+    "showTab": {
+      "default": true,
+      "formerKey": "clockShowWeather"
+    },
+    "unit": {
+      "default": "celsius",
+      "choices": [
+        "celsius",
+        "fahrenheit"
+      ],
+      "formerKey": "weatherUnit"
+    },
+    "location": {
+      "default": "",
+      "formerKey": "weatherLocation"
+    }
+  },
+  "rows": [
+    {
+      "key": "unit",
+      "page": "panelClock",
+      "kind": "buttons",
+      "title": "clock.tab.weather",
+      "label": "settings.weatherUnit",
+      "optionPrefix": "settings.weatherUnit"
+    },
+    {
+      "key": "location",
+      "page": "panelClock",
+      "kind": "text",
+      "label": "settings.weatherLocation",
+      "placeholder": "settings.weatherLocation.auto"
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Runs every check a change needs, in one go: the file list, the translations,
+# Runs every check a change needs, in one go: the file list, the translations, the plugins,
 # the bar widgets' click rules, the agents of the agent widget, debug logging in the added lines, one
 # check-setting.sh per setting added to Defaults.qml, and the checkout shell's
 # errors since its last reload.
 # Usage (from the repo root): check-all.sh
-# Exits 1 when the file list, the translations, the click rules, the agents or the debug
+# Exits 1 when the file list, the translations, the plugins, the click rules, the agents or the debug
 # logging fail. A setting's MISSING lines and the shell's errors are shown but
 # don't fail it: some settings legitimately have no place of their own (see
 # add-setting).
@@ -19,6 +19,9 @@ echo "== file list"
 
 echo "== translations"
 .claude/scripts/check-translations.py || failed=1
+
+echo "== plugins"
+scripts/plugins.py check || failed=1
 
 echo "== bar widgets' click rules"
 .claude/skills/add-bar-widget/scripts/check-clicks.py || failed=1

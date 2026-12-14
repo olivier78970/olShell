@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Checks config/Translations.qml: every language has the same keys as English,
 with the same {0}/{1} placeholders, and every literal I18n.tr("key") used in
-the QML exists in English. Run from the repo root; exits 1 on any problem."""
+the QML exists in English, there or in a plugin's translations.json (whose
+own languages scripts/plugins.py check compares). Run from the repo root; exits 1 on any problem."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -55,6 +57,12 @@ def main():
                 print(f"{lang}: {label}: {k}")
             problems += len(keys)
 
+    # The plugins' English texts count as known keys.
+    known = set(en)
+    for folder in ("plugins", "userPlugins"):
+        for path in Path(folder).glob("*/translations.json"):
+            known |= set(json.loads(path.read_text()).get("en", {}))
+
     # Literal keys passed to I18n.tr() anywhere in the QML (keys built at run
     # time, like "settings.widget." + id, can't be checked here).
     used = {}
@@ -66,7 +74,7 @@ def main():
             for key in re.findall(r'I18n\.tr\("([^"]+)"(?!\s*\+)', line):
                 used.setdefault(key, f"{path}:{number}")
     for key, where in sorted(used.items()):
-        if key not in en:
+        if key not in known:
             print(f"used but not in en: {key} ({where})")
             problems += 1
 

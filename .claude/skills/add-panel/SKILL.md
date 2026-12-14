@@ -5,6 +5,8 @@ description: Add a new full-screen panel to olShell (a ModalPanel like the launc
 
 # Adding a full-screen panel to olShell
 
+A feature that can stand alone (its own widget, panel and settings, that the user may want off or developed apart) can be a plugin instead: see the `add-plugin` skill, which needs no edit to the files listed here.
+
 A panel touches every other panel. Panels grab the keyboard, so exactly one may be open, and they all open through `Panels.open()` (`config/Panels.qml`), which closes the others and waits for their closing animation. A panel missing from its `all` list leaves two panels fighting for focus. Copy the chat AI panel: it is the most recent one and has every part (`config/ChatAiState.qml`, `modules/ChatAi/ChatAiModule.qml`, `modules/ChatAi/ChatAiPanel.qml`).
 
 ## Decide first

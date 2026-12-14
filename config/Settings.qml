@@ -13,11 +13,38 @@ Singleton {
 
   // The built-in value of each setting (see Defaults.qml): what is used when
   // nothing has been saved, and to make up for a value that isn't valid.
-  readonly property var defaults: Defaults.values
+  readonly property var defaults: Object.assign({}, Defaults.values, root.pluginDefaults)
+  // The plugins' settings (see config/Plugins.qml), keyed "<plugin>.<name>":
+  // their built-in values, their ranges and their choices, merged into
+  // `defaults`, `limits` and `choices` so they work like the shell's own.
+  readonly property var pluginDefaults: root.pluginSpecField("default")
+  readonly property var pluginLimits: root.pluginSpecField("limits")
+  readonly property var pluginChoices: {
+    const choices = root.pluginSpecField("choices")
+    // A choice list given by name is one of this file's lists.
+    for (const key of Object.keys(choices)) if (typeof choices[key] === "string") choices[key] = root[choices[key]] ?? []
+    return choices
+  }
+
+  // Field `field` of each plugin setting that has it, by key.
+  function pluginSpecField(field) {
+    const values = {}
+    for (const key of Object.keys(Plugins.settingSpecs)) {
+      const value = Plugins.settingSpecs[key][field]
+      if (value !== undefined) values[key] = value
+    }
+    return values
+  }
+
+  // Whether `key` is a plugin's setting (they hold a dot; the shell's own don't).
+  function isPluginKey(key) {
+    return typeof key === "string" && key.includes(".")
+  }
 
   // [minimum, maximum] of each setting, for the panel's sliders and to keep
   // a hand-edited file from breaking the layout.
-  readonly property var limits: ({
+  readonly property var limits: Object.assign({}, root.ownLimits, root.pluginLimits)
+  readonly property var ownLimits: ({
     radius: [0, 30],
     curvedJoinsRadius: [0, 60],
     opacity: [0, 1],
@@ -110,8 +137,6 @@ Singleton {
     osdMargin: [0, 400],
     volumeOsdMargin: [0, 400],
     lockKeysOsdMargin: [0, 400],
-    zoomMax: [2, 10],
-    zoomStep: [0.1, 2],
     // matugen takes -1 to 1, but below 0 it turns the text a dim grey that is
     // hard to read on the background.
     matugenContrast: [0, 1],
@@ -140,7 +165,8 @@ Singleton {
   // common color, `--source-color-index 0`). The accents and pill levels are
   // matugen's primary / secondary / tertiary colors and its
   // surface_container_* ones ("normal" is surface_container).
-  readonly property var choices: ({
+  readonly property var choices: Object.assign({}, root.ownChoices, root.pluginChoices)
+  readonly property var ownChoices: ({
     barPosition: ["top", "bottom", "left", "right"],
     dockMonitors: ["all", "main", "focused"],
     dockApps: ["all", "monitor"],
@@ -159,7 +185,6 @@ Singleton {
     launcherTab: ["all", "apps", "games", "files", "web", "webApps"],
     clockDate: ["long", "short", "numeric", "none"],
     fontCaps: ["none", "upper", "lower", "small"],
-    screenshotMode: ["screen", "region", "window"],
     notificationPosition: ["top-right", "top-center", "top-left", "center-right", "center-left", "bottom-right", "bottom-center", "bottom-left"],
     osdPosition: root.osdPositions,
     volumeOsdPosition: root.osdPositions,
@@ -176,10 +201,8 @@ Singleton {
     clockPlacement: root.panelPlacements,
     notificationCenterPlacement: root.panelPlacements,
     chatAiPlacement: root.panelPlacements,
-    emojiPlacement: root.panelPlacements,
     switcherOrientation: ["vertical", "horizontal"],
     switcherScope: ["all", "workspace", "monitor"],
-    weatherUnit: ["celsius", "fahrenheit"],
     blurVariant: ["kawase", "acrylic", "aurora", "drops", "fluid_jar", "frost", "haze", "heat_shimmer", "prism", "ripple", "water"],
     agentDefault: ["claude", "codex", "grok", "antigravity", "opencode", "kilo", "pi"],
     agentClick: ["cli", "desktop", "none"],
@@ -411,14 +434,6 @@ Singleton {
   // class as Hyprland gives it, the opacities from 0.1 to 1, and whether each
   // follows the windows' general one instead).
   readonly property var appOpacities: root.valid("appOpacities", file.adapter.appOpacities)
-  // Whether the screen zoom (services/Zoom.qml) is look-only: while zoomed,
-  // the pointer, clicks and the wheel go to the shell instead of the apps
-  // (the wheel zooms, a click or Escape zooms back out).
-  readonly property bool zoomBlocksInput: root.valid("zoomBlocksInput", file.adapter.zoomBlocksInput)
-  // How far the screen zoom goes, and how much one wheel notch (or one
-  // zoomIn/zoomOut IPC call) changes it.
-  readonly property int zoomMax: root.valid("zoomMax", file.adapter.zoomMax)
-  readonly property real zoomStep: root.valid("zoomStep", file.adapter.zoomStep)
   // Text size in pixels, and the font of all text and icons (a font family
   // name; the icons are Nerd Font glyphs, so a Nerd Font is the safe choice).
   readonly property int fontSize: root.valid("fontSize", file.adapter.fontSize)
@@ -441,7 +456,7 @@ Singleton {
   // The bar's widgets, by id, in the order the settings panel lists them (the
   // bar draws them from modules/Bar/BarWidgets.qml), and the three places on
   // the bar they can be put in. Every widget is in at most one of them.
-  readonly property var widgetIds: ["launcher", "settings", "workspaces", "activeWindow", "clock", "wallpaper", "theme", "screenshot", "zoom", "shortcuts", "tray", "cpu", "ram", "disk", "gmail", "network", "connection", "bluetooth", "printer", "volume", "notifications", "lock", "power", "chatAi", "webApps", "emoji", "agent", "hyprwhspr"]
+  readonly property var widgetIds: ["launcher", "settings", "workspaces", "activeWindow", "clock", "wallpaper", "theme", "shortcuts", "tray", "cpu", "ram", "disk", "network", "connection", "bluetooth", "volume", "notifications", "lock", "power", "chatAi", "webApps", "agent"].concat(Plugins.widgetIds)
   readonly property var zones: ["left", "center", "right"]
   // Where each widget is: { left: [ids], center: [ids], right: [ids] }, the
   // widgets of a zone in the order they are drawn. Made from the saved lists
@@ -464,6 +479,8 @@ Singleton {
   // The widgets that are disabled: off the bar, and their feature (panel, service,
   // OSD, IPC calls) isn't loaded at all. The settings button can't be one.
   readonly property var disabledWidgets: root.valid("barDisabled", file.adapter.barDisabled).filter(id => id !== "settings")
+  // The plugins turned off, by id (see config/Plugins.qml).
+  readonly property var disabledPlugins: root.valid("disabledPlugins", file.adapter.disabledPlugins)
   // How awww changes from one wallpaper to the next (one of choices.wallpaperTransition),
   // and how long it takes, in seconds.
   readonly property string wallpaperTransition: root.valid("wallpaperTransition", file.adapter.wallpaperTransition)
@@ -539,12 +556,6 @@ Singleton {
   readonly property string customBorder: root.valid("customBorder", file.adapter.customBorder)
   readonly property string customText: root.valid("customText", file.adapter.customText)
   readonly property string customAccent: root.valid("customAccent", file.adapter.customAccent)
-  // What the bar's screenshot widget captures: the focused screen, a rectangle or a window,
-  // whether the picture is then opened in satty to be annotated, and the folder
-  // pictures are saved in (an absolute path; a leading ~ is the home folder).
-  readonly property string screenshotMode: root.valid("screenshotMode", file.adapter.screenshotMode)
-  readonly property bool screenshotEdit: root.valid("screenshotEdit", file.adapter.screenshotEdit)
-  readonly property string screenshotDir: root.valid("screenshotDir", file.adapter.screenshotDir)
   // Notifications: how long a pop-up stays on screen (in seconds, unless the
   // sender asks for another time; urgent ones stay until closed), how many
   // pop-ups are shown at once, and do-not-disturb, which keeps everything but
@@ -580,7 +591,6 @@ Singleton {
   readonly property string clockPlacement: root.valid("clockPlacement", file.adapter.clockPlacement)
   readonly property string notificationCenterPlacement: root.valid("notificationCenterPlacement", file.adapter.notificationCenterPlacement)
   readonly property string chatAiPlacement: root.valid("chatAiPlacement", file.adapter.chatAiPlacement)
-  readonly property string emojiPlacement: root.valid("emojiPlacement", file.adapter.emojiPlacement)
   // Whether the app switcher lists the windows in a column ("vertical") or
   // side by side ("horizontal", one of choices.switcherOrientation).
   readonly property string switcherOrientation: root.valid("switcherOrientation", file.adapter.switcherOrientation)
@@ -607,24 +617,6 @@ Singleton {
   readonly property bool switcherPreviews: root.valid("switcherPreviews", file.adapter.switcherPreviews)
   // Which tabs the clock panel shows (with none, its agenda still does).
   readonly property bool clockShowAgenda: root.valid("clockShowAgenda", file.adapter.clockShowAgenda)
-  readonly property bool clockShowPerformance: root.valid("clockShowPerformance", file.adapter.clockShowPerformance)
-  readonly property bool clockShowMedia: root.valid("clockShowMedia", file.adapter.clockShowMedia)
-  readonly property bool clockShowWeather: root.valid("clockShowWeather", file.adapter.clockShowWeather)
-  readonly property bool clockShowWorld: root.valid("clockShowWorld", file.adapter.clockShowWorld)
-  // The places the clock panel's clocks tab shows the time of, in order:
-  // [{ name, zone }], a name to show and an IANA time zone ("Asia/Tokyo").
-  readonly property var worldClocks: root.valid("worldClocks", file.adapter.worldClocks)
-  // The weather tab: its temperatures in Celsius or Fahrenheit (one of
-  // choices.weatherUnit; the wind in km/h or mph with them), and the place
-  // it's for, a name searched for (a town, "Lyon, France"...), or "" to find
-  // it from the internet address.
-  readonly property string weatherUnit: root.valid("weatherUnit", file.adapter.weatherUnit)
-  readonly property string weatherLocation: root.valid("weatherLocation", file.adapter.weatherLocation)
-  // Gmail: whether the inbox of the address typed in is watched (new mails
-  // notified, the unread count on the gmail widget). Its app password is in
-  // the keyring, not here (see services/Gmail.qml).
-  readonly property bool gmailEnabled: root.valid("gmailEnabled", file.adapter.gmailEnabled)
-  readonly property string gmailAddress: root.valid("gmailAddress", file.adapter.gmailAddress)
   // The name of the main monitor, whose wallpaper the Automatic theme's
   // colors follow ("" for the first monitor Hyprland lists).
   readonly property string mainMonitor: root.valid("mainMonitor", file.adapter.mainMonitor)
@@ -634,7 +626,8 @@ Singleton {
     : (Hyprland.monitors.values.length > 0 ? Hyprland.monitors.values[0].name : "")
 
   // The panels' placement settings, which panelPlacement sets all at once.
-  readonly property var placementKeys: ["launcherPlacement", "settingsPlacement", "shortcutsPlacement", "wallpaperPlacement", "themePlacement", "powerPlacement", "notificationActionsPlacement", "switcherPlacement", "clockPlacement", "notificationCenterPlacement", "chatAiPlacement", "emojiPlacement"]
+  readonly property var placementKeys: ["launcherPlacement", "settingsPlacement", "shortcutsPlacement", "wallpaperPlacement", "themePlacement", "powerPlacement", "notificationActionsPlacement", "switcherPlacement", "clockPlacement", "notificationCenterPlacement", "chatAiPlacement"]
+    .concat(Object.keys(root.pluginChoices).filter(key => root.pluginChoices[key] === root.panelPlacements))
   // Where every panel opens, when they all open in the same place, or
   // "each" when they don't. Not saved: setting it sets each of them (see
   // set()).
@@ -803,10 +796,6 @@ Singleton {
   readonly property string diskAction: root.valid("diskAction", file.adapter.diskAction)
   readonly property bool diskActionTerminal: root.valid("diskActionTerminal", file.adapter.diskActionTerminal)
   readonly property bool diskActionFloating: root.valid("diskActionFloating", file.adapter.diskActionFloating)
-  // (The Gmail widget's: with no command, a click opens Gmail in the browser.)
-  readonly property string gmailAction: root.valid("gmailAction", file.adapter.gmailAction)
-  readonly property bool gmailActionTerminal: root.valid("gmailActionTerminal", file.adapter.gmailActionTerminal)
-  readonly property bool gmailActionFloating: root.valid("gmailActionFloating", file.adapter.gmailActionFloating)
   readonly property string networkAction: root.valid("networkAction", file.adapter.networkAction)
   readonly property bool networkActionTerminal: root.valid("networkActionTerminal", file.adapter.networkActionTerminal)
   readonly property bool networkActionFloating: root.valid("networkActionFloating", file.adapter.networkActionFloating)
@@ -816,12 +805,6 @@ Singleton {
   readonly property string bluetoothAction: root.valid("bluetoothAction", file.adapter.bluetoothAction)
   readonly property bool bluetoothActionTerminal: root.valid("bluetoothActionTerminal", file.adapter.bluetoothActionTerminal)
   readonly property bool bluetoothActionFloating: root.valid("bluetoothActionFloating", file.adapter.bluetoothActionFloating)
-  readonly property string printerAction: root.valid("printerAction", file.adapter.printerAction)
-  readonly property bool printerActionTerminal: root.valid("printerActionTerminal", file.adapter.printerActionTerminal)
-  readonly property bool printerActionFloating: root.valid("printerActionFloating", file.adapter.printerActionFloating)
-  // Whether the printer widget stays on the bar while the print queue is
-  // empty (else it only shows while there are jobs).
-  readonly property bool printerAlwaysShown: root.valid("printerAlwaysShown", file.adapter.printerAlwaysShown)
   // The agent a left click on the agent widget runs the command line of
   // (choices.agentDefault: Claude Code, Codex, Grok Build, Antigravity, opencode, Kilo Code or pi),
   // the folder it starts it in, and whether its terminal window opens
@@ -1031,11 +1014,6 @@ Singleton {
   }
 
   // Takes engine `index` out of the list; the browser's can't be.
-  // Adds a place to the clocks tab (not twice the same).
-  function addWorldClock(name, zone) {
-    if (root.worldClocks.some(clock => clock.name === name && clock.zone === zone)) return
-    root.set("worldClocks", root.worldClocks.concat([{ name: name, zone: zone }]))
-  }
 
   // Pins an application to the dock by its desktop entry's id: at place
   // `index` among the pinned ones (from 0), or at the end without one.
@@ -1061,18 +1039,6 @@ Singleton {
     root.set("dockPinned", list)
   }
 
-  function removeWorldClock(index) {
-    root.set("worldClocks", root.worldClocks.filter((clock, other) => other !== index))
-  }
-
-  // Moves place `index` `steps` places later (negative: earlier).
-  function moveWorldClock(index, steps) {
-    const list = root.worldClocks.slice()
-    const target = Math.max(0, Math.min(list.length - 1, index + steps))
-    if (index < 0 || index >= list.length || target === index) return
-    list.splice(target, 0, list.splice(index, 1)[0])
-    root.set("worldClocks", list)
-  }
 
   function removeEngine(index) {
     if (root.launcherEngines[index] === undefined || root.launcherEngines[index].browser) return
@@ -1097,6 +1063,8 @@ Singleton {
   // is any non-empty name (whether it is installed isn't checked here), and a
   // yes/no setting is true or false.
   function valid(key, value) {
+    // A plugin's setting, checked against its manifest alone (see validPlugin()).
+    if (root.isPluginKey(key)) return root.validPlugin(Plugins.settingSpecs[key], value)
     // The workspace counts of the monitors: those of a named monitor, within
     // limits.workspaceCount.
     if (key === "workspaceCountByMonitor") {
@@ -1146,12 +1114,6 @@ Singleton {
         if (typeof id === "string" && id.trim() !== "" && !ids.includes(id.trim())) ids.push(id.trim())
       }
       return ids
-    }
-    if (key === "worldClocks") {
-      return root.asArray(value).filter(clock => clock !== null && typeof clock === "object"
-          && typeof clock.name === "string" && clock.name.trim().length > 0
-          && typeof clock.zone === "string" && /^[A-Za-z_]+(\/[A-Za-z0-9_+-]+)*$/.test(clock.zone))
-        .map(clock => ({ name: clock.name.trim(), zone: clock.zone }))
     }
     if (key === "launcherEngines") {
       if (value === null || typeof value !== "object") return root.defaults[key]
@@ -1214,6 +1176,10 @@ Singleton {
         .filter(app => app !== null && typeof app === "object" && text(app.name).length > 0)
         .map(app => ({ name: text(app.name), template: text(app.template), output: text(app.output), hook: text(app.hook), on: typeof app.on === "boolean" ? app.on : true }))
     }
+    // The plugins turned off: distinct ids.
+    if (key === "disabledPlugins") {
+      return Array.from(new Set(root.asArray(value).filter(id => typeof id === "string" && /^[a-z][A-Za-z0-9]*$/.test(id))))
+    }
     // A list of widgets: only known ones (the layout also drops duplicates).
     if (Array.isArray(root.defaults[key])) {
       const list = root.asArray(value)
@@ -1224,16 +1190,7 @@ Singleton {
       const text = typeof value === "string" ? value.trim().slice(0, 1000) : ""
       return root.folderList(text).length > 0 ? text : root.defaults[key]
     }
-    if (key === "screenshotDir" || key === "bingWallpaperFolder" || key === "agentFolder") {
-      // ~ is the home folder, a trailing slash is dropped, and anything that
-      // isn't then an absolute path (or is just "/") is the default.
-      let path = typeof value === "string" ? value.trim() : ""
-      const home = Quickshell.env("HOME")
-      if (path === "~") path = home
-      else if (path.startsWith("~/")) path = home + path.slice(1)
-      path = path.replace(/\/+$/, "")
-      return path.startsWith("/") ? path : root.defaults[key]
-    }
+    if (key === "bingWallpaperFolder" || key === "agentFolder") return root.validPath(value) ?? root.defaults[key]
     if (key === "fontFamily" || key === "monoFontFamily") return typeof value === "string" && value.length > 0 ? value : root.defaults[key]
     // A provider's id, or "" for the first one that can be asked.
     if (key === "chatAiDefaultProvider") return typeof value === "string" ? value.trim().slice(0, 100) : root.defaults[key]
@@ -1248,9 +1205,6 @@ Singleton {
     // A widget's click action: a command, or "" for nothing.
     if (key.endsWith("Action") && typeof root.defaults[key] === "string") return typeof value === "string" ? value.trim().slice(0, 500) : root.defaults[key]
     if (key === "mainMonitor" || key === "barMonitor") return typeof value === "string" ? value.trim().slice(0, 100) : root.defaults[key]
-    if (key === "weatherLocation") return typeof value === "string" ? value.trim().slice(0, 100) : root.defaults[key]
-    // An email address, or "" for none.
-    if (key === "gmailAddress") return typeof value === "string" ? value.trim().toLowerCase().slice(0, 200) : root.defaults[key]
     if (root.colorKeys.includes(key)) return root.validColor(value) ? value.trim().toLowerCase() : root.defaults[key]
     // A yes/no setting; a number counts too (0 is off), for the IPC calls.
     if (typeof root.defaults[key] === "boolean") {
@@ -1265,7 +1219,49 @@ Singleton {
     if (["opacity", "windowActiveOpacity", "windowInactiveOpacity", "hyprlandAnimationDuration"].includes(key)) return Math.round(clamped * 100) / 100
     if (["blurNoise", "blurContrast", "blurBrightness", "blurVibrancy", "blurAcrylicAberration", "blurAcrylicClarity", "blurAcrylicTintAlpha", "blurAuroraColor1Alpha", "blurAuroraColor2Alpha", "blurAuroraIntensity", "blurAuroraSpeed", "blurDropsSpeed", "blurFluidColorAlpha", "blurFluidDistortion", "blurFluidFill", "blurFluidMass", "blurFluidPrecision", "blurFluidSpeed", "blurFluidTurbulence", "blurHazeIntensity", "blurHazeIridescence", "blurShimmerSpeed", "blurRippleDuration", "blurWaterDamping", "blurWaterDuration", "blurWaterSpeed", "blurGlassRoughness"].includes(key)) return Math.round(clamped * 10000) / 10000
     if (key === "fontWeight") return Math.round(clamped / 100) * 100
-    return key === "wallpaperDuration" || key === "fontLetterSpacing" || key === "zoomStep" || key === "matugenContrast" || key === "matugenLightness" ? Math.round(clamped * 10) / 10 : Math.round(clamped)
+    return key === "wallpaperDuration" || key === "fontLetterSpacing" || key === "matugenContrast" || key === "matugenLightness" ? Math.round(clamped * 10) / 10 : Math.round(clamped)
+  }
+
+  // `value` as a path: ~ is the home folder, a trailing slash is dropped, and
+  // null when it isn't then an absolute path (or is just "/").
+  function validPath(value) {
+    let path = typeof value === "string" ? value.trim() : ""
+    const home = Quickshell.env("HOME")
+    if (path === "~") path = home
+    else if (path.startsWith("~/")) path = home + path.slice(1)
+    path = path.replace(/\/+$/, "")
+    return path.startsWith("/") ? path : null
+  }
+
+  // `value` made valid for a plugin's setting whose manifest entry is `spec`
+  // ({ default, limits, decimals, choices, path; a list for a list }), or undefined without
+  // one. It reads the manifest itself rather than `defaults`, `limits` and
+  // `choices`: when the manifests change, code reacting to it (migrating a
+  // setting, a plugin's bindings) may run before those are made again.
+  function validPlugin(spec, value) {
+    if (!spec) return undefined
+    const fallback = spec.default
+    // Yes/no; a number counts too (0 is off), for the IPC calls.
+    if (typeof fallback === "boolean") {
+      if (typeof value === "number" && !isNaN(value)) return value !== 0
+      return typeof value === "boolean" ? value : fallback
+    }
+    if (typeof fallback === "number") {
+      const [min, max] = spec.limits ?? [fallback, fallback]
+      if (typeof value !== "number" || isNaN(value)) return fallback
+      const scale = Math.pow(10, spec.decimals ?? 0)
+      return Math.round(Math.max(min, Math.min(max, value)) * scale) / scale
+    }
+    if (spec.choices !== undefined) {
+      const choices = typeof spec.choices === "string" ? root[spec.choices] ?? [] : spec.choices
+      return choices.includes(value) ? value : fallback
+    }
+    // A list: kept as it is (a real array), its entries the plugin's to check.
+    if (Array.isArray(fallback)) return value !== null && typeof value === "object" && typeof value.length === "number" ? JSON.parse(JSON.stringify(Array.from(value))) : fallback
+    // A path: the default's own ~ made the home folder too.
+    if (spec.path === true) return root.validPath(value) ?? root.validPath(fallback) ?? fallback
+    // Text: any, trimmed.
+    return typeof value === "string" ? value.trim().slice(0, 500) : fallback
   }
 
   // `list` as a real array: a list read from the saved file is an array-like
@@ -1307,8 +1303,17 @@ Singleton {
     if (!root.widgetIds.includes(id)) return
     if (zone === "off" && id === "settings") return
     if (zone !== "off" && !root.zones.includes(zone)) return
-    // Putting a disabled widget on the bar enables it.
-    if (zone !== "off" && !root.widgetEnabled(id)) root.set("barDisabled", root.disabledWidgets.filter(other => other !== id))
+    // Putting a disabled widget on the bar enables it (a plugin's: turns its
+    // plugin on, which puts its other widgets back where they were).
+    if (zone !== "off" && !root.widgetEnabled(id)) {
+      const plugin = Plugins.widgetOwners[id]
+      if (plugin !== undefined) {
+        root.clearPluginPlace(id)
+        root.setPluginEnabled(plugin, true)
+      } else {
+        root.set("barDisabled", root.disabledWidgets.filter(other => other !== id))
+      }
+    }
     // Where it was, for when it is turned on again.
     const from = root.zoneOf(id)
     if (zone === "off" && from !== "off") root.rememberPlace(id, from, root.layout[from].indexOf(id))
@@ -1323,8 +1328,12 @@ Singleton {
     root.set("barRight", lists.right)
   }
 
-  // Whether widget `id` is enabled (not in the list of disabled ones).
+  // Whether widget `id` is enabled: a plugin's when its plugin is on (the
+  // only switch it has), the shell's own when it isn't in the list of
+  // disabled ones.
   function widgetEnabled(id) {
+    const plugin = Plugins.widgetOwners[id]
+    if (plugin !== undefined) return Plugins.enabled(plugin)
     return !root.disabledWidgets.includes(id)
   }
 
@@ -1333,6 +1342,13 @@ Singleton {
   // be disabled.
   function setWidgetEnabled(id, on) {
     if (!root.widgetIds.includes(id) || id === "settings") return
+    // A plugin's widget is enabled or disabled with its plugin.
+    const plugin = Plugins.widgetOwners[id]
+    if (plugin !== undefined) {
+      root.setPluginEnabled(plugin, on)
+      if (on) root.setWidgetShown(id, true)
+      return
+    }
     if (on) {
       if (root.widgetEnabled(id)) return
       root.set("barDisabled", root.disabledWidgets.filter(other => other !== id))
@@ -1352,12 +1368,21 @@ Singleton {
     saveTimer.restart()
   }
 
-  function rememberPlace(id, zone, position) {
+  // `byPlugin`: the widget left the bar because its plugin was turned off,
+  // and comes back there when it is turned on (see setPluginEnabled()).
+  function rememberPlace(id, zone, position, byPlugin) {
     const places = {}
     for (const other in root.lastPlace) places[other] = root.lastPlace[other]
-    places[id] = { zone: zone, position: position }
+    places[id] = byPlugin ? { zone: zone, position: position, byPlugin: true } : { zone: zone, position: position }
     file.adapter.barLastPlace = places
     saveTimer.restart()
+  }
+
+  // Keeps where widget `id` was, but not that its plugin took it off the bar
+  // (so turning the plugin on leaves it where it is).
+  function clearPluginPlace(id) {
+    const last = root.lastPlace[id]
+    if (last && last.byPlugin) root.rememberPlace(id, last.zone, last.position)
   }
 
   // Shows widget `id` (back where it was, else in the zone it is in by default,
@@ -1467,12 +1492,19 @@ Singleton {
       lists[zone] = root.asArray(zones[zone]).filter(group => root.asArray(group.ids).length > 0)
     const placed = root.zones.reduce((all, zone) => all.concat(lists[zone].reduce((ids, group) => ids.concat(root.asArray(group.ids)), [])), [])
     if (!placed.includes("settings")) return false
+    const disabled = zones.disabled === undefined ? root.disabledWidgets : root.asArray(zones.disabled)
+    // A plugin's widget in the Disabled lane is its plugin off: the plugins
+    // to turn off, and those off with a widget taken out of the lane, to turn on.
+    const owners = Plugins.widgetOwners
+    const pluginsOff = disabled.filter(id => owners[id] !== undefined && !placed.includes(id)).map(id => owners[id])
+      .filter((plugin, index, all) => all.indexOf(plugin) === index && !root.disabledPlugins.includes(plugin))
+    const pluginsOn = zones.disabled === undefined ? [] : root.disabledPlugins
+      .filter(plugin => root.pluginWidgets(plugin).some(id => !disabled.includes(id)))
     for (const id of root.widgetIds) {
       const from = root.zoneOf(id)
-      if (!placed.includes(id) && from !== "off") root.rememberPlace(id, from, root.layout[from].indexOf(id))
+      if (!placed.includes(id) && from !== "off") root.rememberPlace(id, from, root.layout[from].indexOf(id), pluginsOff.includes(owners[id]))
     }
-    const disabled = zones.disabled === undefined ? root.disabledWidgets : root.asArray(zones.disabled)
-    root.set("barDisabled", disabled.filter(id => id !== "settings" && !placed.includes(id)))
+    root.set("barDisabled", disabled.filter(id => id !== "settings" && !placed.includes(id) && owners[id] === undefined))
     const leaders = [], hover = [], off = []
     for (const zone of root.zones) {
       lists[zone].forEach((group, index) => {
@@ -1486,6 +1518,13 @@ Singleton {
     root.set("barDividers", leaders)
     root.set("barCollapsed", hover)
     root.set("barGroupsOff", off)
+    for (const plugin of pluginsOff) root.setPluginEnabled(plugin, false)
+    // The widgets taken out of the lane stay where they were dropped; the
+    // plugin's others go back where they were.
+    for (const plugin of pluginsOn) {
+      for (const id of root.pluginWidgets(plugin)) if (!disabled.includes(id)) root.clearPluginPlace(id)
+      root.setPluginEnabled(plugin, true)
+    }
     return true
   }
 
@@ -1502,7 +1541,159 @@ Singleton {
   function get(key) {
     // A setting with no property of its own (the bar's layout lists) is read
     // from the file's adapter.
+    if (root.isPluginKey(key)) return root.pluginValue(key)
+    // Whether a plugin is on (the Plugins page's check boxes).
+    if (typeof key === "string" && key.startsWith("plugin:")) return Plugins.enabled(key.slice("plugin:".length))
     return root[key] !== undefined ? root[key] : file.adapter[key]
+  }
+
+  // The value of the plugin setting `key` ("<plugin>.<name>"), kept valid:
+  // its built-in value until one is saved. undefined for no such setting.
+  function pluginValue(key) {
+    const spec = Plugins.settingSpecs[key]
+    if (!spec) return undefined
+    const saved = (file.adapter.pluginSettings ?? {})[key]
+    // (The built-in value is made valid too: a path's ~ becomes the home folder.)
+    return root.validPlugin(spec, saved === undefined ? spec.default : saved)
+  }
+
+  // The key setting `key` had before it was a plugin's (the manifest's
+  // `formerKey`), "" for none: its saved value, and profiles', still count.
+  function formerKeyOf(key) {
+    return root.isPluginKey(key) ? (Plugins.settingSpecs[key]?.formerKey ?? "") : ""
+  }
+
+  // The values the settings file held when the shell started, as written
+  // (those of settings since moved into a plugin included).
+  property var startValues: ({})
+
+  // Gives each plugin setting that had another key the value saved under
+  // that key, once (while it has none of its own yet).
+  function migratePluginKeys() {
+    const saved = file.adapter.pluginSettings ?? {}
+    for (const key of Object.keys(Plugins.settingSpecs)) {
+      const former = root.formerKeyOf(key)
+      if (former !== "" && saved[key] === undefined && root.startValues[former] !== undefined) root.set(key, root.startValues[former])
+    }
+  }
+
+  Component.onCompleted: {
+    try {
+      root.startValues = JSON.parse(file.text())
+    } catch (error) {
+      root.startValues = {}
+    }
+    root.migratePluginKeys()
+    Qt.callLater(root.migratePluginWidgets)
+  }
+
+  Connections {
+    target: Plugins
+
+    function onSettingSpecsChanged() {
+      root.migratePluginKeys()
+    }
+
+    // (The plugins' widgets are known once their manifests are read: on the
+    // next turn, once all are, as writing the bar's lists while some aren't
+    // known yet would drop those plugins' widgets from them.)
+    function onWidgetOwnersChanged() {
+      Qt.callLater(root.migratePluginWidgets)
+    }
+  }
+
+  // The bar widgets of plugin `id`.
+  function pluginWidgets(id) {
+    return root.widgetIds.filter(widget => Plugins.widgetOwners[widget] === id)
+  }
+
+  // Turns plugin `id` on or off (see config/Plugins.qml): the plugins' check
+  // boxes, and the bar's Disabled lane for their widgets. Off, its widgets
+  // on the bar leave it, where they were being remembered; on, they go back
+  // there.
+  function setPluginEnabled(id, on) {
+    if (root.disabledPlugins.includes(id) !== on) return
+    const widgets = root.pluginWidgets(id)
+    if (!on) {
+      for (const widget of widgets) {
+        const zone = root.zoneOf(widget)
+        if (zone === "off") continue
+        const position = root.layout[zone].indexOf(widget)
+        root.place(widget, "off")
+        root.rememberPlace(widget, zone, position, true)
+      }
+    }
+    const others = root.disabledPlugins.filter(other => other !== id)
+    root.set("disabledPlugins", on ? others : others.concat([id]))
+    if (on) {
+      for (const widget of widgets) {
+        const last = root.lastPlace[widget]
+        if (!last || !last.byPlugin || root.zoneOf(widget) !== "off") continue
+        root.clearPluginPlace(widget)
+        if (root.zones.includes(last.zone)) root.place(widget, last.zone, last.position)
+      }
+    }
+  }
+
+  // Brings older settings to one switch per plugin widget: a plugin widget
+  // in the disabled list turns its plugin off instead, and the widgets of a
+  // plugin that is off leave the bar (to come back when it is on).
+  function migratePluginWidgets() {
+    const listed = root.asArray(file.adapter.barDisabled).filter(id => Plugins.widgetOwners[id] !== undefined)
+    if (listed.length > 0) {
+      root.set("barDisabled", root.asArray(file.adapter.barDisabled).filter(id => !listed.includes(id)))
+      for (const id of listed) root.setPluginEnabled(Plugins.widgetOwners[id], false)
+    }
+    for (const plugin of root.disabledPlugins) {
+      for (const widget of root.pluginWidgets(plugin)) {
+        const zone = root.zoneOf(widget)
+        if (zone === "off") continue
+        const position = root.layout[zone].indexOf(widget)
+        root.place(widget, "off")
+        root.rememberPlace(widget, zone, position, true)
+      }
+    }
+  }
+
+  // Forgets plugin `id`, removed from the shell (see Plugins.remove()): its
+  // settings, its being off, and its widgets `widgets` in the bar's lists
+  // (its zones, the widgets off, collapsed or with a divider, and where
+  // those turned off were). Saved at once: removing the plugin reloads the
+  // shell, which would lose a save still waiting.
+  function forgetPlugin(id, widgets) {
+    const values = {}
+    const saved = file.adapter.pluginSettings ?? {}
+    for (const key of Object.keys(saved)) if (!key.startsWith(id + ".")) values[key] = saved[key]
+    file.adapter.pluginSettings = values
+    file.adapter.disabledPlugins = root.disabledPlugins.filter(other => other !== id)
+    for (const key of Object.keys(Defaults.values).concat(["barLastPlace"])) {
+      if (!key.startsWith("bar")) continue
+      const value = file.adapter[key]
+      if (value === null || typeof value !== "object") continue
+      if (typeof value.length === "number") {
+        file.adapter[key] = Array.from(value).filter(entry => !widgets.includes(entry))
+      } else {
+        const kept = {}
+        for (const entry of Object.keys(value)) if (!widgets.includes(entry)) kept[entry] = value[entry]
+        file.adapter[key] = kept
+      }
+    }
+    saveTimer.stop()
+    file.writeAdapter()
+  }
+
+  // Puts plugin `id`'s widgets `widgets` on the bar, at the end of its right
+  // zone (those on no zone yet), and turns it on, for a plugin just
+  // installed (see Plugins.install()). Written straight into the file:
+  // widgets the shell doesn't know yet (until it restarts) would be refused
+  // by set(). Saved at once, as the shell restarts next.
+  function placeNewPlugin(id, widgets) {
+    const placed = root.asArray(file.adapter.barLeft).concat(root.asArray(file.adapter.barCenter), root.asArray(file.adapter.barRight))
+    file.adapter.barRight = root.asArray(file.adapter.barRight).concat(widgets.filter(widget => !placed.includes(widget)))
+    file.adapter.barDisabled = root.asArray(file.adapter.barDisabled).filter(entry => !widgets.includes(entry))
+    file.adapter.disabledPlugins = root.asArray(file.adapter.disabledPlugins).filter(other => other !== id)
+    saveTimer.stop()
+    file.writeAdapter()
   }
 
   // Changes a setting and saves it (shortly after the last change, so
@@ -1525,6 +1716,22 @@ Singleton {
       const id = key.slice("chatAiModel:".length)
       const index = root.chatAiProviders.findIndex(provider => (provider.builtin ?? provider.id) === id)
       if (index >= 0 && typeof value === "string") root.setChatAiProvider(index, { model: value })
+      return
+    }
+    // Turns a plugin on or off (the Plugins page's check boxes).
+    if (typeof key === "string" && key.startsWith("plugin:")) {
+      // (1 or 0 from the IPC calls.)
+      root.setPluginEnabled(key.slice("plugin:".length), value === true || value === 1)
+      return
+    }
+    // A plugin's setting is kept with the other plugins' (the file's adapter
+    // can't have a property for each).
+    if (root.isPluginKey(key)) {
+      if (Plugins.settingSpecs[key] === undefined) return
+      const values = Object.assign({}, file.adapter.pluginSettings ?? {})
+      values[key] = root.valid(key, value)
+      file.adapter.pluginSettings = values
+      saveTimer.restart()
       return
     }
     if (root.defaults[key] === undefined) return
@@ -1649,9 +1856,6 @@ Singleton {
       property real windowActiveOpacity: Defaults.values.windowActiveOpacity
       property real windowInactiveOpacity: Defaults.values.windowInactiveOpacity
       property var appOpacities: Defaults.values.appOpacities
-      property bool zoomBlocksInput: Defaults.values.zoomBlocksInput
-      property int zoomMax: Defaults.values.zoomMax
-      property real zoomStep: Defaults.values.zoomStep
       property int fontSize: Defaults.values.fontSize
       property string fontFamily: Defaults.values.fontFamily
       property string monoFontFamily: Defaults.values.monoFontFamily
@@ -1695,9 +1899,6 @@ Singleton {
       property string customBorder: Defaults.values.customBorder
       property string customText: Defaults.values.customText
       property string customAccent: Defaults.values.customAccent
-      property string screenshotMode: Defaults.values.screenshotMode
-      property bool screenshotEdit: Defaults.values.screenshotEdit
-      property string screenshotDir: Defaults.values.screenshotDir
       property int notificationTimeout: Defaults.values.notificationTimeout
       property int notificationMax: Defaults.values.notificationMax
       property bool notificationDnd: Defaults.values.notificationDnd
@@ -1724,7 +1925,6 @@ Singleton {
       property string clockPlacement: Defaults.values.clockPlacement
       property string notificationCenterPlacement: Defaults.values.notificationCenterPlacement
       property string chatAiPlacement: Defaults.values.chatAiPlacement
-      property string emojiPlacement: Defaults.values.emojiPlacement
       property string switcherOrientation: Defaults.values.switcherOrientation
       property string switcherScope: Defaults.values.switcherScope
       property bool switcherGroupApps: Defaults.values.switcherGroupApps
@@ -1736,15 +1936,6 @@ Singleton {
       property bool switcherReleaseSwitch: Defaults.values.switcherReleaseSwitch
       property bool switcherPreviews: Defaults.values.switcherPreviews
       property bool clockShowAgenda: Defaults.values.clockShowAgenda
-      property bool clockShowPerformance: Defaults.values.clockShowPerformance
-      property bool clockShowMedia: Defaults.values.clockShowMedia
-      property bool clockShowWeather: Defaults.values.clockShowWeather
-      property bool clockShowWorld: Defaults.values.clockShowWorld
-      property var worldClocks: Defaults.values.worldClocks
-      property string weatherUnit: Defaults.values.weatherUnit
-      property string weatherLocation: Defaults.values.weatherLocation
-      property bool gmailEnabled: Defaults.values.gmailEnabled
-      property string gmailAddress: Defaults.values.gmailAddress
       property string mainMonitor: Defaults.values.mainMonitor
       property string launcherTab: Defaults.values.launcherTab
       property string clockDate: Defaults.values.clockDate
@@ -1803,9 +1994,6 @@ Singleton {
       property string diskAction: Defaults.values.diskAction
       property bool diskActionTerminal: Defaults.values.diskActionTerminal
       property bool diskActionFloating: Defaults.values.diskActionFloating
-      property string gmailAction: Defaults.values.gmailAction
-      property bool gmailActionTerminal: Defaults.values.gmailActionTerminal
-      property bool gmailActionFloating: Defaults.values.gmailActionFloating
       property string networkAction: Defaults.values.networkAction
       property bool networkActionTerminal: Defaults.values.networkActionTerminal
       property bool networkActionFloating: Defaults.values.networkActionFloating
@@ -1815,10 +2003,6 @@ Singleton {
       property string bluetoothAction: Defaults.values.bluetoothAction
       property bool bluetoothActionTerminal: Defaults.values.bluetoothActionTerminal
       property bool bluetoothActionFloating: Defaults.values.bluetoothActionFloating
-      property string printerAction: Defaults.values.printerAction
-      property bool printerActionTerminal: Defaults.values.printerActionTerminal
-      property bool printerActionFloating: Defaults.values.printerActionFloating
-      property bool printerAlwaysShown: Defaults.values.printerAlwaysShown
       property string agentDefault: Defaults.values.agentDefault
       property string agentClick: Defaults.values.agentClick
       property string agentMiddleClick: Defaults.values.agentMiddleClick
@@ -1854,6 +2038,9 @@ Singleton {
       property var barCenter: Defaults.values.barCenter
       property var barRight: Defaults.values.barRight
       property var barDividers: Defaults.values.barDividers
+      property var disabledPlugins: Defaults.values.disabledPlugins
+      // The plugins' settings, by key ("<plugin>.<name>"); only those changed.
+      property var pluginSettings: ({})
     }
   }
 }
