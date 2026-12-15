@@ -125,8 +125,7 @@ Scope {
     // ramActionFloating, diskActionFloating, networkActionFloating,
     // connectionActionFloating, bluetoothActionFloating,
     // agentFloating, volumeActionTerminal,
-    // activeWindowActionTerminal, volumeActionFloating,
-    // activeWindowActionFloating, blur, blurXray,
+    // volumeActionFloating, blur, blurXray,
     // windowBorderSame, windowBorderColors, windowTitleTabs, windowRoundingSame, windowGapsInSame, windowActiveOpacitySame,
     // windowInactiveOpacitySame, volumeOsdSame, lockKeysOsdSame,
     // curvedJoins,
@@ -142,10 +141,10 @@ Scope {
     }
 
     // Puts a bar widget in a zone ("left", "center", "right", or "off" to hide
-    // it; the widget ids are launcher, settings, workspaces, activeWindow,
+    // it; the widget ids are launcher, settings, workspaces,
     // clock, wallpaper, theme, shortcuts, tray, cpu, ram,
     // disk, network, connection, bluetooth, printer, volume, notifications, lock, power, chatAi,
-    // webApps, agent, hyprwhspr, and the plugins' widgets, such as emoji, gmail, printer, screenshot, zoom and hyprwhspr),
+    // webApps, agent, hyprwhspr, and the plugins' widgets, such as activeWindow, emoji, gmail, printer, screenshot, zoom and hyprwhspr),
     // at the end of it, or `position` places from its start when not negative.
     function place(widget: string, zone: string, position: int): void {
       Settings.place(widget, zone, position < 0 ? undefined : position)
@@ -340,7 +339,7 @@ Scope {
     // themeMode, themePill, themeAccent, matugenScheme, matugenSource,
     // matugenAccent, fontCaps, barStyle, barPosition, dockPosition, dockMonitors (all, main or focused), dockApps (all or monitor), dockSize (compact or full), hyprlandWindowStyle,
     // hyprlandWorkspaceStyle, windowTitleTabPosition, launcherTab, clockDate, cpuLayout, ramLayout, diskLayout,
-    // volumeLayout, networkLayout, activeWindowLayout (auto, vertical or horizontal),
+    // volumeLayout, networkLayout (auto, vertical or horizontal),
     // switcherOrientation, switcherScope, blurVariant, agentDefault (claude, codex, grok, antigravity, opencode, kilo or pi, if installed),
     // agentClick and agentMiddleClick (cli, desktop or none),
     // notificationPosition, osdPosition, volumeOsdPosition, lockKeysOsdPosition, and the
@@ -361,7 +360,7 @@ Scope {
     // command opening a web app (webAppCommand: a program and its arguments,
     // %s for the address; "" for the default), and for the command a click on
     // a bar widget runs (cpuAction, ramAction, diskAction, networkAction,
-    // connectionAction, bluetoothAction, volumeAction, activeWindowAction: a
+    // connectionAction, bluetoothAction, volumeAction: a
     // program and its arguments; "" for
     // nothing; a plugin widget's, such as gmail.action, and a plugin's other text
     // settings, such as weather.location, are plugin text settings), and for the wallpaper folders (wallpaperFolders: paths separated
@@ -401,12 +400,12 @@ Scope {
     }
 
     // Puts a page (appearance, blur, windows, text, bar, layout,
-    // widgetWorkspaces, widgetActiveWindow, widgetClock, widgetCpu,
+    // widgetWorkspaces, widgetClock, widgetCpu,
     // widgetRam, widgetDisk, widgetNetwork, widgetConnection,
     // widgetBluetooth, widgetAgent, widgetVolume,
     // wallpaper, theme, notifications, osd, volumeOsd,
     // lockKeysOsd, lock, launcher, defaultApps,
-    // panels, panelPower, panelSwitcher, panelClock, plugins, userPlugins, general, or a plugin's page such as gmailWidget, printerWidget or zoomWidget) back to the settings of the
+    // panels, panelPower, panelSwitcher, panelClock, plugins, userPlugins, general, or a plugin's page such as activeWindowWidget, gmailWidget, printerWidget or zoomWidget) back to the settings of the
     // current profile.
     function resetPage(category: string): void {
       if (SettingsPages.pages.includes(category)) SettingsPages.resetPage(category)

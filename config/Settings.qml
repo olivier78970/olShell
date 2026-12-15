@@ -178,7 +178,6 @@ Singleton {
     diskLayout: ["auto", "vertical", "horizontal"],
     volumeLayout: ["auto", "vertical", "horizontal"],
     networkLayout: ["auto", "vertical", "horizontal"],
-    activeWindowLayout: ["auto", "vertical", "horizontal"],
     hyprlandWindowStyle: ["config", "popin", "slide", "gnomed"],
     windowTitleTabPosition: ["topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "rightTop", "rightCenter", "rightBottom", "leftTop", "leftCenter", "leftBottom"],
     hyprlandWorkspaceStyle: ["config", "slide", "slidevert", "fade", "slidefade", "slidefadevert"],
@@ -456,7 +455,7 @@ Singleton {
   // The bar's widgets, by id, in the order the settings panel lists them (the
   // bar draws them from modules/Bar/BarWidgets.qml), and the three places on
   // the bar they can be put in. Every widget is in at most one of them.
-  readonly property var widgetIds: ["launcher", "settings", "workspaces", "activeWindow", "clock", "wallpaper", "theme", "shortcuts", "tray", "cpu", "ram", "disk", "network", "connection", "bluetooth", "volume", "notifications", "lock", "power", "chatAi", "webApps", "agent"].concat(Plugins.widgetIds)
+  readonly property var widgetIds: ["launcher", "settings", "workspaces", "clock", "wallpaper", "theme", "shortcuts", "tray", "cpu", "ram", "disk", "network", "connection", "bluetooth", "volume", "notifications", "lock", "power", "chatAi", "webApps", "agent"].concat(Plugins.widgetIds)
   readonly property var zones: ["left", "center", "right"]
   // Where each widget is: { left: [ids], center: [ids], right: [ids] }, the
   // widgets of a zone in the order they are drawn. Made from the saved lists
@@ -751,7 +750,6 @@ Singleton {
   readonly property string diskLayout: root.valid("diskLayout", file.adapter.diskLayout)
   readonly property string volumeLayout: root.valid("volumeLayout", file.adapter.volumeLayout)
   readonly property string networkLayout: root.valid("networkLayout", file.adapter.networkLayout)
-  readonly property string activeWindowLayout: root.valid("activeWindowLayout", file.adapter.activeWindowLayout)
   // The engines the launcher's web search offers, in order: each
   // { name, url, on } (%s in `url` is where the search goes), or
   // { browser: true, on } for the default browser's own default engine (see
@@ -821,9 +819,6 @@ Singleton {
   readonly property string volumeAction: root.valid("volumeAction", file.adapter.volumeAction)
   readonly property bool volumeActionTerminal: root.valid("volumeActionTerminal", file.adapter.volumeActionTerminal)
   readonly property bool volumeActionFloating: root.valid("volumeActionFloating", file.adapter.volumeActionFloating)
-  readonly property string activeWindowAction: root.valid("activeWindowAction", file.adapter.activeWindowAction)
-  readonly property bool activeWindowActionTerminal: root.valid("activeWindowActionTerminal", file.adapter.activeWindowActionTerminal)
-  readonly property bool activeWindowActionFloating: root.valid("activeWindowActionFloating", file.adapter.activeWindowActionFloating)
   // The AI providers the chat AI panel can ask, in order: the built-in ones,
   // { builtin: "anthropic" | "openai" | "xai" | "google", model } (their address and API are
   // fixed, see services/ChatAi.qml), always in the list once, and those
@@ -1971,7 +1966,6 @@ Singleton {
       property string diskLayout: Defaults.values.diskLayout
       property string volumeLayout: Defaults.values.volumeLayout
       property string networkLayout: Defaults.values.networkLayout
-      property string activeWindowLayout: Defaults.values.activeWindowLayout
       property var webApps: Defaults.values.webApps
       property string webAppCommand: Defaults.values.webAppCommand
       property string defaultBrowser: Defaults.values.defaultBrowser
@@ -2011,9 +2005,6 @@ Singleton {
       property string volumeAction: Defaults.values.volumeAction
       property bool volumeActionTerminal: Defaults.values.volumeActionTerminal
       property bool volumeActionFloating: Defaults.values.volumeActionFloating
-      property string activeWindowAction: Defaults.values.activeWindowAction
-      property bool activeWindowActionTerminal: Defaults.values.activeWindowActionTerminal
-      property bool activeWindowActionFloating: Defaults.values.activeWindowActionFloating
       property var chatAiProviders: Defaults.values.chatAiProviders
       property bool chatAiListDir: Defaults.values.chatAiListDir
       property bool chatAiFindFiles: Defaults.values.chatAiFindFiles

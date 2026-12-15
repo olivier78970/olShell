@@ -1,0 +1,17 @@
+{
+  "en": {
+    "activeWindow.plugin.name": "Window title",
+    "activeWindow.plugin.description": "A bar widget with the focused window's icon and title, running a command when clicked",
+    "settings.widget.activeWindow": "Window title"
+  },
+  "fr": {
+    "activeWindow.plugin.name": "Titre de fenêtre",
+    "activeWindow.plugin.description": "Un widget de barre avec l'icône et le titre de la fenêtre active, lançant une commande au clic",
+    "settings.widget.activeWindow": "Titre de fenêtre"
+  },
+  "es": {
+    "activeWindow.plugin.name": "Título de la ventana",
+    "activeWindow.plugin.description": "Un widget de barra con el icono y el título de la ventana activa, que ejecuta un comando al hacer clic",
+    "settings.widget.activeWindow": "Título de la ventana"
+  }
+}

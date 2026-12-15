@@ -9,18 +9,18 @@ import qs.services
 // Icon and title of the currently focused window (any compositor
 // supporting wlr-foreign-toplevel-management, not just Hyprland). A window
 // whose icon can't be found gets a generic application glyph instead. On a
-// side bar (or with the vertical layout, Settings.activeWindowLayout) only the
+// side bar (or with the vertical layout, the setting activeWindow.layout) only the
 // icon shows, and hovering it shows the title. On a bar along the top or
 // bottom the title is shortened (with an ellipsis) so its pill doesn't run
 // into the next one: the bar tells the pill how much room it has
-// (WidgetZone's maxWidth). A click runs its action (Settings.activeWindowAction,
-// nothing by default).
+// (WidgetZone's maxWidth). A click runs its action (the setting
+// activeWindow.action, nothing by default).
 Row {
   id: root
 
   // Whether only the icon shows (the title on hover): with the vertical layout,
   // and with the automatic one on a side bar.
-  readonly property bool iconOnly: Settings.activeWindowLayout === "vertical" || (Settings.activeWindowLayout === "auto" && Theme.barVertical)
+  readonly property bool iconOnly: Settings.pluginValue("activeWindow.layout") === "vertical" || (Settings.pluginValue("activeWindow.layout") !== "horizontal" && Theme.barVertical)
 
   readonly property var toplevel: ToplevelManager.activeToplevel
   readonly property var desktopEntry: root.toplevel ? DesktopEntries.byId(root.toplevel.appId) : null
@@ -105,7 +105,7 @@ Row {
     MouseArea {
       anchors.fill: parent
       hoverEnabled: true
-      cursorShape: Settings.activeWindowAction !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+      cursorShape: Settings.pluginValue("activeWindow.action") ? Qt.PointingHandCursor : Qt.ArrowCursor
       onEntered: if (root.iconOnly) tooltip.hoverEntered()
       onExited: tooltip.hoverExited()
       onClicked: WidgetActions.run("activeWindow")
@@ -129,7 +129,7 @@ Row {
     MouseArea {
       anchors.fill: parent
       hoverEnabled: true
-      cursorShape: Settings.activeWindowAction !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
+      cursorShape: Settings.pluginValue("activeWindow.action") ? Qt.PointingHandCursor : Qt.ArrowCursor
       onEntered: tooltip.hoverEntered()
       onExited: tooltip.hoverExited()
       onClicked: WidgetActions.run("activeWindow")

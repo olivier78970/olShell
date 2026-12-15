@@ -1,0 +1,70 @@
+{
+  "id": "activeWindow",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "id": "activeWindow",
+      "icon": "󰖯",
+      "action": "action"
+    }
+  ],
+  "settings": {
+    "layout": {
+      "default": "auto",
+      "choices": [
+        "auto",
+        "vertical",
+        "horizontal"
+      ],
+      "formerKey": "activeWindowLayout"
+    },
+    "action": {
+      "default": "",
+      "formerKey": "activeWindowAction"
+    },
+    "actionTerminal": {
+      "default": false,
+      "formerKey": "activeWindowActionTerminal"
+    },
+    "actionFloating": {
+      "default": false,
+      "formerKey": "activeWindowActionFloating"
+    }
+  },
+  "pages": [
+    {
+      "id": "activeWindowWidget",
+      "kind": "widget",
+      "label": "settings.widget.activeWindow"
+    }
+  ],
+  "rows": [
+    {
+      "key": "layout",
+      "page": "activeWindowWidget",
+      "kind": "dropdown",
+      "label": "settings.layout.label",
+      "optionPrefix": "settings.layout"
+    },
+    {
+      "key": "action",
+      "page": "activeWindowWidget",
+      "kind": "text",
+      "label": "settings.widgetAction",
+      "placeholder": "settings.widgetAction.none"
+    },
+    {
+      "key": "actionTerminal",
+      "page": "activeWindowWidget",
+      "kind": "toggle",
+      "label": "settings.widgetActionTerminal"
+    },
+    {
+      "key": "actionFloating",
+      "page": "activeWindowWidget",
+      "kind": "toggle",
+      "label": "settings.widgetActionFloating"
+    }
+  ]
+}
