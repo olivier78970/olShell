@@ -16,7 +16,6 @@ Singleton {
     launcher: launcher,
     settings: settings,
     workspaces: workspaces,
-    activeWindow: activeWindow,
     clock: clock,
     wallpaper: wallpaper,
     theme: theme,
@@ -40,7 +39,6 @@ Singleton {
   Component { id: launcher; LauncherTrigger {} }
   Component { id: settings; SettingsTrigger {} }
   Component { id: workspaces; Workspaces {} }
-  Component { id: activeWindow; ActiveWindow {} }
   Component { id: clock; Clock {} }
   Component { id: wallpaper; WallpaperTrigger {} }
   Component { id: theme; ThemeTrigger {} }

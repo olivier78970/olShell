@@ -337,7 +337,7 @@ Each setting has a `kind`:
   - `weather.location` (the weather plugin's): a place's name (`""` for automatic).
   - `gmail.address` (the Gmail plugin's): the Gmail address watched (`""` for none); its app password is typed in the settings, not set here.
   - `webAppCommand`: the command opening a web app, `%s` for its address (`""` for the default).
-  - `cpuAction`, `ramAction`, `diskAction`, `networkAction`, `connectionAction`, `bluetoothAction`, `volumeAction`, `activeWindowAction`: the command a click on the widget runs (`""` for nothing), or `webapp:<name>` to open a web app; `<widget>ActionTerminal` (yes/no) runs it in a terminal. A plugin widget's are its own settings, e.g. the Gmail plugin's `gmail.action` (`""` opens Gmail in the browser), `gmail.actionTerminal` and `gmail.actionFloating`, and the printer plugin's `printer.action`…
+  - `cpuAction`, `ramAction`, `diskAction`, `networkAction`, `connectionAction`, `bluetoothAction`, `volumeAction`: the command a click on the widget runs (`""` for nothing), or `webapp:<name>` to open a web app; `<widget>ActionTerminal` (yes/no) runs it in a terminal. A plugin widget's are its own settings, e.g. the Gmail plugin's `gmail.action` (`""` opens Gmail in the browser), `gmail.actionTerminal` and `gmail.actionFloating`, the window title plugin's `activeWindow.action`, and the printer plugin's `printer.action`…
   - `chatAiDefaultProvider`: a chat AI provider's id (`anthropic`, `openai`, or an added one's), `""` for the first one that can be asked.
   - `fontFamily` and `monoFontFamily`: any installed font family, e.g. `settings choose fontFamily "DejaVu Sans Mono"`.
     The panel's list only has the Nerd Font families, since the icons are Nerd Font glyphs.

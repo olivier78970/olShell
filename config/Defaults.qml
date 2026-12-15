@@ -192,7 +192,6 @@ Singleton {
     diskLayout: "vertical",
     volumeLayout: "vertical",
     networkLayout: "vertical",
-    activeWindowLayout: "auto",
     launcherResults: 10,
     launcherHistory: 3,
     dock: true,
@@ -262,9 +261,6 @@ Singleton {
     volumeAction: "pavucontrol",
     volumeActionTerminal: false,
     volumeActionFloating: false,
-    activeWindowAction: "",
-    activeWindowActionTerminal: false,
-    activeWindowActionFloating: false,
     chatAiProviders: [
       { builtin: "anthropic", model: "" },
       { builtin: "openai", model: "" },

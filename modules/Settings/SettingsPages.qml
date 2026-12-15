@@ -96,7 +96,6 @@ Singleton {
   readonly property var widgetPages: root.ownWidgetPages.concat(Plugins.widgetPages)
   readonly property var ownWidgetPages: [
     { id: "widgetWorkspaces", label: I18n.tr("settings.category.workspaces") },
-    { id: "widgetActiveWindow", label: I18n.tr("settings.widget.activeWindow") },
     { id: "widgetClock", label: I18n.tr("settings.category.clock") },
     { id: "widgetCpu", label: I18n.tr("settings.widget.cpu") },
     { id: "widgetRam", label: I18n.tr("settings.widget.ram") },
@@ -584,7 +583,6 @@ Singleton {
     { key: "diskLayout", category: "widgetDisk", kind: "dropdown", label: I18n.tr("settings.layout.label") },
     { key: "networkLayout", category: "widgetNetwork", kind: "dropdown", label: I18n.tr("settings.layout.label") },
     { key: "volumeLayout", category: "widgetVolume", kind: "dropdown", label: I18n.tr("settings.layout.label") },
-    { key: "activeWindowLayout", category: "widgetActiveWindow", kind: "dropdown", label: I18n.tr("settings.layout.label") },
     { key: "clockDate", category: "widgetClock", kind: "dropdown", label: I18n.tr("settings.clockDate") },
     { key: "clockSecondsRow", category: "widgetClock", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.clockSeconds"), toggles: [
       { key: "clockSeconds", text: "" }
@@ -644,13 +642,6 @@ Singleton {
     ] },
     { key: "volumeActionFloatingRow", category: "widgetVolume", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionFloating"), toggles: [
       { key: "volumeActionFloating", text: "" }
-    ] },
-    { key: "activeWindowAction", category: "widgetActiveWindow", kind: "path", label: I18n.tr("settings.widgetAction"), placeholder: I18n.tr("settings.widgetAction.none") },
-    { key: "activeWindowActionTerminalRow", category: "widgetActiveWindow", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionTerminal"), toggles: [
-      { key: "activeWindowActionTerminal", text: "" }
-    ] },
-    { key: "activeWindowActionFloatingRow", category: "widgetActiveWindow", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.widgetActionFloating"), toggles: [
-      { key: "activeWindowActionFloating", text: "" }
     ] }
   ]
 

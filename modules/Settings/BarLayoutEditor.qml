@@ -27,7 +27,7 @@ Item {
   // The icon of each widget, as the bar draws it (a plugin's from its manifest).
   readonly property var icons: Object.assign({}, root.builtInIcons, Plugins.widgetIcons)
   readonly property var builtInIcons: ({
-    launcher: "", settings: "󰒓", workspaces: "󰕰", activeWindow: "󰖯", clock: "󰥔",
+    launcher: "", settings: "󰒓", workspaces: "󰕰", clock: "󰥔",
     wallpaper: "󰋩", theme: "󰏘", shortcuts: "󰌌",
     tray: "󰀻", cpu: "󰻠", ram: "󰍛", disk: "󰋊", network: "󰛳", connection: "󰖩",
     bluetooth: "󰂯", volume: "󰕾", notifications: "󰂚", lock: "󰌾", power: "󰐥", chatAi: "󰭹", webApps: "󰖟", agent: "󰫢"

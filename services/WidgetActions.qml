@@ -25,7 +25,7 @@ Singleton {
 
   // The widgets with such an action, by id: the shell's, and the plugins'
   // with an `action` in their manifest (Plugins.widgetActions).
-  readonly property var ids: ["cpu", "ram", "disk", "network", "connection", "bluetooth", "volume", "activeWindow"].concat(Object.keys(Plugins.widgetActions))
+  readonly property var ids: ["cpu", "ram", "disk", "network", "connection", "bluetooth", "volume"].concat(Object.keys(Plugins.widgetActions))
 
   // The key of the setting holding widget `id`'s command: `<id>Action`, or
   // for a plugin's widget the one its manifest names ("<plugin>.<name>");
