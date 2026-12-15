@@ -5,7 +5,7 @@ A plugin is a feature kept in a folder of its own: bar widgets, full-screen pane
 - **Bundled** plugins live in [plugins/](../plugins), in this repository.
 - **External** plugins live in a repository of their own, anywhere (e.g. `~/.local/share/olShell/plugins/<id>`), and are linked into `userPlugins/` (git-ignored) of the shell that uses them.
 
-The settings' **Plugins** category lists every plugin found, with a check box turning it on or off, what it adds under its name (**Bar widget**, **Panel**, **Clock tab**, or **Service** for none of them; from its manifest's `widgets`, `panels` and `clockTabs`), and in its tooltip what it does, or why it didn't load. From a script:
+The settings' **Plugins** category lists every plugin found, the bundled ones on its **Bundled** tab and the user's (`userPlugins/`) on its **User plugins** tab, with a check box turning it on or off, what it adds under its name (**Bar widget**, **Panel**, **Clock tab**, or **Service** for none of them; from its manifest's `widgets`, `panels` and `clockTabs`), and in its tooltip what it does, or why it didn't load. From a script:
 
 ```sh
 quickshell -p . ipc call plugins list          # every plugin as JSON: folder, version, what it adds, on or off, loaded, problem
@@ -20,7 +20,7 @@ A plugin that doesn't load (a QML error, a manifest for another interface versio
 
 ### Installing a plugin
 
-The settings' **Plugins** category starts with an **Install a plugin** field: paste a git URL or the path of a plugin's folder and press Enter, then confirm with **Install** (a plugin's code runs with your rights: install only what you trust). `plugins install <url or folder>` is the same through IPC, without the confirmation, and `scripts/plugins.py install <url or folder>` from a terminal, which then asks for a restart.
+The **User plugins** tab of the settings' **Plugins** category starts with an **Install a plugin** field: paste a git URL or the path of a plugin's folder and press Enter, then confirm with **Install** (a plugin's code runs with your rights: install only what you trust). `plugins install <url or folder>` is the same through IPC, without the confirmation, and `scripts/plugins.py install <url or folder>` from a terminal, which then asks for a restart.
 
 - A git URL is cloned into `~/.local/share/olShell/plugins/<id>` (installing it again uses that clone); a folder, such as one you are developing, is used where it is.
 - The plugin is checked first (its manifest, interface version and texts, and that no plugin has its id); one that fails isn't installed, and the reason shows under the field.
@@ -40,7 +40,7 @@ Then restart the shell: Quickshell only registers a new plugin's QML module when
 
 ### Removing a user plugin
 
-The settings' **Plugins** category has a trash icon beside each user plugin's check box (those of `userPlugins/`; a bundled one can only be turned off), or the Delete key on its row, clicked twice: the first asks for the confirmation, which the plugin's subtitle explains; `plugins remove <id>` is the same through IPC. It takes the plugin out of the running shell and of the other copy linking the same folder (the deployed one or a checkout: `scripts/plugins.py` remembers the shell folders it has worked on, in `~/.local/state/olShell/shells`), with no restart, and forgets its settings, its being off and its widgets' places on the bar in each, so linked again it starts afresh. The plugin's own folder is kept; one copied into `userPlugins/` rather than linked goes to the trash. The other shells' settings files are backed up first, in `~/.cache/olshell-backups`.
+The **User plugins** tab of the settings' **Plugins** category has a trash icon beside each plugin's check box (those of `userPlugins/`; a bundled one can only be turned off), or the Delete key on its row, clicked twice: the first asks for the confirmation, which the plugin's subtitle explains; `plugins remove <id>` is the same through IPC. It takes the plugin out of the running shell and of the other copy linking the same folder (the deployed one or a checkout: `scripts/plugins.py` remembers the shell folders it has worked on, in `~/.local/state/olShell/shells`), with no restart, and forgets its settings, its being off and its widgets' places on the bar in each, so linked again it starts afresh. The plugin's own folder is kept; one copied into `userPlugins/` rather than linked goes to the trash. The other shells' settings files are backed up first, in `~/.cache/olshell-backups`.
 
 With no shell running, `scripts/plugins.py remove <id> [shell dir]` does the same. Unlinking (`shell.sh plugin unlink`) only takes the link out, and keeps the settings.
 

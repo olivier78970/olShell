@@ -406,7 +406,7 @@ Scope {
     // widgetBluetooth, widgetAgent, widgetVolume,
     // wallpaper, theme, notifications, osd, volumeOsd,
     // lockKeysOsd, lock, launcher, defaultApps,
-    // panels, panelPower, panelSwitcher, panelClock, general, or a plugin's page such as gmailWidget, printerWidget or zoomWidget) back to the settings of the
+    // panels, panelPower, panelSwitcher, panelClock, plugins, userPlugins, general, or a plugin's page such as gmailWidget, printerWidget or zoomWidget) back to the settings of the
     // current profile.
     function resetPage(category: string): void {
       if (SettingsPages.pages.includes(category)) SettingsPages.resetPage(category)
