@@ -79,8 +79,12 @@ Singleton {
       { id: "chatAiAccess", label: I18n.tr("settings.tab.chatAiAccess") },
       { id: "chatAiHistory", label: I18n.tr("settings.tab.chatAiHistory") }
     ] },
-    // Plugins: every plugin found, each with a check box turning it on.
-    { id: "plugins", icon: "󰐱", label: I18n.tr("settings.category.plugins") },
+    // Plugins: the bundled plugins (plugins/), then the user's (userPlugins/),
+    // with the field installing one; each with a check box turning it on.
+    { id: "pluginsCategory", icon: "󰐱", label: I18n.tr("settings.category.plugins"), tabs: [
+      { id: "plugins", label: I18n.tr("settings.tab.pluginsBundled") },
+      { id: "userPlugins", label: I18n.tr("settings.tab.pluginsUser") }
+    ] },
     // Profiles: the saved configurations (rows built in SettingsPanel.qml).
     { id: "profiles", icon: "󰆓", label: I18n.tr("settings.category.profiles") },
     { id: "general", icon: "󰒓", label: I18n.tr("settings.category.general") }
@@ -175,15 +179,23 @@ Singleton {
   // own (Plugins.settingsRows), and the Plugins page has a row per plugin.
   readonly property var rows: root.ownRows.concat(Plugins.settingsRows).concat(root.pluginRows)
 
-  // The Plugins page: a check box per plugin found, turning it on or off
+  // The Plugins pages: a check box per plugin found, turning it on or off
   // (the setting "plugin:<id>"), with what it adds under its name (bar
   // widget, panel, clock tab), and its description and any problem in the
   // tooltip. A user plugin (from userPlugins/) has a Remove icon beside its
   // check box (also the Delete key), clicked twice: the first asks, and the
-  // subtitle says what the second does (Plugins.remove()).
-  readonly property var pluginRows: root.pluginInstallRows.concat(Plugins.found.length === 0
+  // subtitle says what the second does (Plugins.remove()). The bundled ones
+  // are on the Bundled tab, the user's on the User plugins tab, under the
+  // field installing one.
+  readonly property var bundledPlugins: root.sortedPlugins.filter(plugin => plugin.folder !== "userPlugins")
+  readonly property var userPlugins: root.sortedPlugins.filter(plugin => plugin.folder === "userPlugins")
+  readonly property var pluginRows: (root.bundledPlugins.length === 0
     ? [{ key: "pluginsNone", category: "plugins", kind: "action", label: I18n.tr("settings.plugins.none") }]
-    : root.sortedPlugins.map(plugin => root.pluginRowOf(plugin)))
+    : root.bundledPlugins.map(plugin => root.pluginRowOf(plugin)))
+    .concat(root.pluginInstallRows)
+    .concat(root.userPlugins.length === 0
+      ? [{ key: "userPluginsNone", category: "userPlugins", kind: "action", label: I18n.tr("settings.plugins.userNone") }]
+      : root.userPlugins.map(plugin => root.pluginRowOf(plugin)))
 
   // The plugins in the order of what they add, by the first of their types
   // (bar widgets, panels, clock tabs, then services, as Plugins.typesOf()
@@ -199,7 +211,7 @@ Singleton {
   // user's rights), and what went wrong with the last one (Plugins.install()).
   readonly property var pluginInstallRows: [{
     key: "pluginInstall",
-    category: "plugins",
+    category: "userPlugins",
     kind: "path",
     label: I18n.tr("settings.plugins.install"),
     tooltip: I18n.tr("settings.plugins.install.tooltip"),
@@ -208,14 +220,14 @@ Singleton {
     submit: text => Plugins.askInstall(text)
   }].concat(Plugins.installAsked !== "" ? [{
     key: "pluginInstallConfirm",
-    category: "plugins",
+    category: "userPlugins",
     kind: "action",
     label: I18n.tr("settings.plugins.install.confirm", Plugins.installAsked),
     buttonText: I18n.tr("settings.plugins.install.button"),
     run: () => Plugins.install(Plugins.installAsked)
   }] : []).concat(Plugins.installError !== "" ? [{
     key: "pluginInstallError",
-    category: "plugins",
+    category: "userPlugins",
     kind: "action",
     label: I18n.tr("settings.plugins.install.error", Plugins.installError)
   }] : [])
@@ -226,10 +238,10 @@ Singleton {
     const types = Plugins.typesOf(plugin).map(type => I18n.tr("settings.plugins.type." + type)).join("  ·  ")
     const row = {
       key: "plugin:" + id + "Row",
-      category: "plugins",
+      category: plugin.folder === "userPlugins" ? "userPlugins" : "plugins",
       kind: "toggles",
       checkBoxes: true,
-      label: I18n.tr(id + ".plugin.name") + (plugin.folder === "userPlugins" ? "  " + I18n.tr("settings.plugins.linked") : ""),
+      label: I18n.tr(id + ".plugin.name"),
       tooltip: error !== "" ? I18n.tr("settings.plugins.error", error) : I18n.tr(id + ".plugin.description"),
       subtitle: types,
       toggles: [{ key: "plugin:" + id, text: "" }]
@@ -646,7 +658,7 @@ Singleton {
   // widgets category has the bar's layout lists). The language, which the
   // general category also holds, is not a setting: see the functions below.
   function keysOf(categoryId) {
-    if (categoryId === "plugins") return ["disabledPlugins"]
+    if (categoryId === "plugins" || categoryId === "userPlugins") return ["disabledPlugins"]
     if (categoryId === "layout") return ["barLeft", "barCenter", "barRight", "barDividers", "barCollapsed", "barGroupsOff", "barDisabled"]
     const keys = []
     for (const row of root.rows) {
