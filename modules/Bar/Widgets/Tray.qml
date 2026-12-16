@@ -8,12 +8,17 @@ import qs.config
 BarStack {
   id: root
 
+  // The tray icons shown, without the hidden ones.
+  readonly property var items: SystemTray.items.values.filter(item => !Apps.hiddenTrayItems.includes(item.id))
+  // With no icon to show, the slot hides, and the divider next to it with it.
+  readonly property bool present: root.items.length > 0
+
   anchors.verticalCenter: parent.verticalCenter
   gap: 15
   stackGap: 12
 
   Repeater {
-    model: SystemTray.items.values.filter(item => !Apps.hiddenTrayItems.includes(item.id))
+    model: root.items
     TrayItem {}
   }
 }
