@@ -225,6 +225,10 @@ Singleton {
   // Whether any user plugin has an update waiting: the settings button on
   // the bar, the Plugins category and its User plugins tab stand out.
   readonly property bool updatesAvailable: Object.keys(root.updatable).length > 0
+  // Whether a check is running, and whether one has finished since the
+  // shell started (until then, the settings don't say all are up to date).
+  readonly property bool checkingUpdates: updateChecker.running
+  property bool updatesChecked: false
   property string updating: ""
   property var updateErrors: ({})
 
@@ -263,6 +267,7 @@ Singleton {
       try {
         const found = JSON.parse(line.slice("RESULT ".length))
         root.updatable = found && typeof found === "object" && !Array.isArray(found) ? found : {}
+        root.updatesChecked = true
       } catch (error) {
         console.warn("plugins: checking for updates: " + error)
       }

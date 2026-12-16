@@ -195,6 +195,7 @@ Singleton {
     ? [{ key: "pluginsNone", category: "plugins", kind: "action", label: I18n.tr("settings.plugins.none") }]
     : root.bundledPlugins.map(plugin => root.pluginRowOf(plugin)))
     .concat(root.pluginInstallRows)
+    .concat(root.userPlugins.length === 0 ? [] : [root.pluginUpdateCheckRow])
     .concat(root.userPlugins.length === 0
       ? [{ key: "userPluginsNone", category: "userPlugins", kind: "action", label: I18n.tr("settings.plugins.userNone") }]
       : root.userPlugins.map(plugin => root.pluginRowOf(plugin)))
@@ -233,6 +234,22 @@ Singleton {
     kind: "action",
     label: I18n.tr("settings.plugins.install.error", Plugins.installError)
   }] : [])
+
+  // Above the user plugins: a button looking for newer releases now
+  // (Plugins.checkUpdates(); the shell also does every three hours), saying
+  // while it looks, then how many updates it found.
+  readonly property var pluginUpdateCheckRow: ({
+    key: "pluginUpdateCheck",
+    category: "userPlugins",
+    kind: "action",
+    label: Plugins.checkingUpdates ? I18n.tr("settings.plugins.updateCheck.running")
+      : !Plugins.updatesChecked ? I18n.tr("settings.plugins.updateCheck")
+      : Plugins.updatesAvailable ? I18n.tr("settings.plugins.updateCheck.found", Object.keys(Plugins.updatable).length)
+      : I18n.tr("settings.plugins.updateCheck.none"),
+    buttonText: I18n.tr("settings.plugins.updateCheck.button"),
+    enabled: () => !Plugins.checkingUpdates && Plugins.updating === "",
+    run: () => Plugins.checkUpdates()
+  })
 
   function pluginRowOf(plugin) {
     const id = plugin.id
