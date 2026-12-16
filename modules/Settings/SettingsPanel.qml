@@ -1498,8 +1498,10 @@ ModalPanel {
         required property var modelData
         required property int index
         readonly property bool current: categoryButton.index === root.category
-        // The Profiles button stands out while the settings differ from the current profile.
-        readonly property bool unsaved: categoryButton.modelData.id === "profiles" && Profiles.modified
+        // The Profiles button stands out while the settings differ from the
+        // current profile, the Plugins one while a user plugin has an update.
+        readonly property bool unsaved: (categoryButton.modelData.id === "profiles" && Profiles.modified)
+          || (categoryButton.modelData.id === "pluginsCategory" && Plugins.updatesAvailable)
 
         width: 44 + railLabels.implicitWidth + 14
         height: 44
@@ -1978,6 +1980,9 @@ ModalPanel {
                 actionIcon: typeof row.modelData.actionIcon === "function" ? row.modelData.actionIcon() : (row.modelData.actionIcon ?? "")
                 actionHighlight: typeof row.modelData.actionHighlight === "function" ? row.modelData.actionHighlight() : false
                 actionEnabled: typeof row.modelData.actionEnabled === "function" ? row.modelData.actionEnabled() : true
+                extraIcon: typeof row.modelData.extraIcon === "function" ? row.modelData.extraIcon() : (row.modelData.extraIcon ?? "")
+                extraLabel: typeof row.modelData.extraLabel === "function" ? row.modelData.extraLabel() : (row.modelData.extraLabel ?? "")
+                extraEnabled: typeof row.modelData.extraEnabled === "function" ? row.modelData.extraEnabled() : true
                 options: row.modelData.toggles ?? []
                 checkBoxes: row.modelData.checkBoxes ?? false
                 checked: root.checkedOf(row.modelData)
@@ -1989,6 +1994,7 @@ ModalPanel {
                   root.selected = row.index
                 }
                 onActionClicked: row.modelData.action?.()
+                onExtraClicked: row.modelData.extra?.()
                 onToggled: key => {
                   root.toggleFocus = (row.modelData.toggles ?? []).findIndex(option => option.key === key)
                   Settings.set(key, !Settings.get(key))

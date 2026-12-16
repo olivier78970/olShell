@@ -217,6 +217,104 @@ Singleton {
     }
   }
 
+  // Updating user plugins: the newest release tag of each whose repository
+  // has one newer than its version, by id (checked by checkUpdates(), half a
+  // minute after the shell starts then every three hours), the one being
+  // updated, and why the last update of each failed, by id.
+  property var updatable: ({})
+  // Whether any user plugin has an update waiting: the settings button on
+  // the bar, the Plugins category and its User plugins tab stand out.
+  readonly property bool updatesAvailable: Object.keys(root.updatable).length > 0
+  property string updating: ""
+  property var updateErrors: ({})
+
+  // Asks scripts/plugins.py which user plugins have a newer release tag on
+  // their repository (nothing is downloaded). Returns "" when
+  // it started, else why not.
+  function checkUpdates() {
+    if (updateChecker.running) return "already checking"
+    updateChecker.command = ["python3", Paths.pluginsScript, "updates", Paths.shellDir]
+    updateChecker.running = true
+    return ""
+  }
+
+  Timer {
+    id: updateTimer
+    // The first check waits for the network, after a login.
+    interval: 30 * 1000
+    running: true
+    repeat: true
+    onTriggered: {
+      updateTimer.interval = 3 * 60 * 60 * 1000
+      root.checkUpdates()
+    }
+  }
+
+  Process {
+    id: updateChecker
+
+    stdout: StdioCollector {
+      id: updateCheckerOutput
+    }
+
+    onExited: code => {
+      const line = updateCheckerOutput.text.split("\n").find(text => text.startsWith("RESULT "))
+      if (code !== 0 || !line) return
+      try {
+        const found = JSON.parse(line.slice("RESULT ".length))
+        root.updatable = found && typeof found === "object" && !Array.isArray(found) ? found : {}
+      } catch (error) {
+        console.warn("plugins: checking for updates: " + error)
+      }
+    }
+  }
+
+  // Updates user plugin `id` to the newest release tag of its repository (a
+  // fast-forward; scripts/plugins.py checks it and puts it back if the
+  // update breaks it), then restarts the shell, as a plugin's new files may
+  // be modules Quickshell only registers when it starts. Returns "" when it
+  // started, else why not.
+  function update(id) {
+    if (root.updatable[id] === undefined) return "no update for " + id
+    if (root.updating !== "") return "already updating " + root.updating
+    root.updating = id
+    const errors = Object.assign({}, root.updateErrors)
+    delete errors[id]
+    root.updateErrors = errors
+    updater.command = ["python3", Paths.pluginsScript, "update", id, Paths.shellDir]
+    updater.running = true
+    return ""
+  }
+
+  Process {
+    id: updater
+
+    stdout: StdioCollector {
+      id: updaterOutput
+    }
+
+    stderr: StdioCollector {
+      id: updaterErrors
+    }
+
+    onExited: code => {
+      if (code !== 0 || !updaterOutput.text.includes("RESULT ")) {
+        const errors = Object.assign({}, root.updateErrors)
+        errors[root.updating] = updaterErrors.text.trim() || "scripts/plugins.py update failed (" + code + ")"
+        root.updateErrors = errors
+        console.warn("plugins: updating " + root.updating + ": " + errors[root.updating])
+        root.updating = ""
+        return
+      }
+      console.info("plugins: updated " + root.updating + ", restarting")
+      const left = Object.assign({}, root.updatable)
+      delete left[root.updating]
+      root.updatable = left
+      // Detached, so it outlives this shell, which it stops.
+      Quickshell.execDetached(["python3", Paths.pluginsScript, "restart", Paths.shellDir])
+    }
+  }
+
   // What plugin `plugin` (an entry of `found`) adds to the shell, from its
   // manifest (so it is known while the plugin is off): "widget" (bar
   // widgets), "panel" (full-screen panels), "clockTab" (clock panel tabs),

@@ -142,7 +142,7 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`NotificationBell.qml`](../modules/Bar/Widgets/NotificationBell.qml): Bell that opens the notification center.
 - [`PowerTrigger.qml`](../modules/Bar/Widgets/PowerTrigger.qml): Icon that opens the power panel.
 - [`RamUsage.qml`](../modules/Bar/Widgets/RamUsage.qml): RAM usage percentage (on a side bar, a ring filled to it around the icon); hover to see used/total in a popup, click to run its action…
-- [`SettingsTrigger.qml`](../modules/Bar/Widgets/SettingsTrigger.qml): Icon that opens the settings panel.
+- [`SettingsTrigger.qml`](../modules/Bar/Widgets/SettingsTrigger.qml): Icon that opens the settings panel, in the accent color while a user plugin has an update waiting (Plugins.updatesAvailable), which a…
 - [`ShortcutsTrigger.qml`](../modules/Bar/Widgets/ShortcutsTrigger.qml): Keyboard icon that opens or closes the keyboard shortcuts panel.
 - [`ThemeTrigger.qml`](../modules/Bar/Widgets/ThemeTrigger.qml): Icon that opens the theme panel, attached below it on the bar.
 - [`Tray.qml`](../modules/Bar/Widgets/Tray.qml): Row of system tray icons (a column on a side bar), one per registered tray application, except the ones in Apps.hiddenTrayItems.

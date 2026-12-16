@@ -80,10 +80,11 @@ Singleton {
       { id: "chatAiHistory", label: I18n.tr("settings.tab.chatAiHistory") }
     ] },
     // Plugins: the bundled plugins (plugins/), then the user's (userPlugins/),
-    // with the field installing one; each with a check box turning it on.
+    // with the field installing one; each with a check box turning it on. The
+    // User plugins tab stands out while one of them has an update.
     { id: "pluginsCategory", icon: "󰐱", label: I18n.tr("settings.category.plugins"), tabs: [
       { id: "plugins", label: I18n.tr("settings.tab.pluginsBundled") },
-      { id: "userPlugins", label: I18n.tr("settings.tab.pluginsUser") }
+      { id: "userPlugins", label: I18n.tr("settings.tab.pluginsUser"), highlight: Plugins.updatesAvailable }
     ] },
     // Profiles: the saved configurations (rows built in SettingsPanel.qml).
     { id: "profiles", icon: "󰆓", label: I18n.tr("settings.category.profiles") },
@@ -183,7 +184,9 @@ Singleton {
   // widget, panel, clock tab), and its description and any problem in the
   // tooltip. A user plugin (from userPlugins/) has a Remove icon beside its
   // check box (also the Delete key), clicked twice: the first asks, and the
-  // subtitle says what the second does (Plugins.remove()). The bundled ones
+  // subtitle says what the second does (Plugins.remove()); and while its
+  // repository has a newer release, an "Update to <release>" button before
+  // that (Plugins.update()), the subtitle saying while it updates. The bundled ones
   // are on the Bundled tab, the user's on the User plugins tab, under the
   // field installing one.
   readonly property var bundledPlugins: root.sortedPlugins.filter(plugin => plugin.folder !== "userPlugins")
@@ -246,10 +249,22 @@ Singleton {
       toggles: [{ key: "plugin:" + id, text: "" }]
     }
     if (plugin.folder !== "userPlugins") return row
+    // A user plugin's name has its version beside it, written as its release
+    // tags are (v1.2.0), from its plugin.json.
+    const version = String(plugin.manifest.version ?? "").trim()
     return Object.assign(row, {
+      label: version === "" ? row.label : row.label + "  " + (version.startsWith("v") ? version : "v" + version),
       subtitle: () => Plugins.removing === id ? I18n.tr("settings.plugins.remove.running")
         : Plugins.removeAsked === id ? I18n.tr("settings.plugins.remove.confirm")
-        : Plugins.removeErrors[id] ? I18n.tr("settings.plugins.remove.error", Plugins.removeErrors[id]) : types,
+        : Plugins.removeErrors[id] ? I18n.tr("settings.plugins.remove.error", Plugins.removeErrors[id])
+        : Plugins.updating === id ? I18n.tr("settings.plugins.update.running", Plugins.updatable[id] ?? "")
+        : Plugins.updateErrors[id] ? I18n.tr("settings.plugins.update.error", Plugins.updateErrors[id]) : types,
+      // Beside the Remove icon, while its repository has a newer release
+      // (Plugins.updatable): a button updating it to that release.
+      extraIcon: () => Plugins.updatable[id] !== undefined ? "󰚰" : "",
+      extraLabel: () => Plugins.updatable[id] !== undefined ? I18n.tr("settings.plugins.update.button", Plugins.updatable[id]) : "",
+      extraEnabled: () => Plugins.updating === "" && Plugins.removing === "",
+      extra: () => Plugins.update(id),
       // The web apps' remove glyph, highlighted while it waits for the confirmation.
       actionIcon: "󰆴",
       actionHighlight: () => Plugins.removeAsked === id,

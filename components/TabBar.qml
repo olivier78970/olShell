@@ -2,7 +2,8 @@ import QtQuick
 import qs.config
 
 // Row of tabs with a highlighted current one. `model` is an array of
-// { label, icon? }; the owner shows the page matching `currentIndex`. With
+// { label, icon?, highlight? } (a tab with `highlight` stands out in the
+// accent color, in bold, as something waits on it); the owner shows the page matching `currentIndex`. With
 // `iconsOnly`, a tab shows its icon alone, its label in a tooltip on hover,
 // and the tabs spread over the bar's whole width (give it one), the space
 // between them shared out evenly. With `maxVisible` set below the number of
@@ -119,7 +120,7 @@ Item {
             visible: text.length > 0
             anchors.verticalCenter: parent.verticalCenter
             text: tab.entry.icon ?? ""
-            color: tab.current ? Theme.accentColor : Theme.textColor
+            color: tab.current || tab.entry.highlight ? Theme.accentColor : Theme.textColor
             sizeScale: root.iconsOnly ? 1.3 : 1
           }
 
@@ -127,7 +128,8 @@ Item {
             visible: !root.iconsOnly
             anchors.verticalCenter: parent.verticalCenter
             text: tab.entry.label
-            color: tab.current ? Theme.accentColor : Theme.textColor
+            font.weight: tab.entry.highlight ? Font.Bold : Theme.fontWeight
+            color: tab.current || tab.entry.highlight ? Theme.accentColor : Theme.textColor
           }
         }
 
