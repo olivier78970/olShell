@@ -24,7 +24,8 @@ Singleton {
   readonly property var folders: ["plugins", "userPlugins"]
 
   // Every plugin found, in the order of the folders then of their index:
-  // { id, folder, dir, manifest, error }. `error` is "" for a usable one;
+  // { id, folder, dir, manifest, error, repository } (`repository`: the web
+  // address of a user plugin's repository, see webAddressOf(), else ""). `error` is "" for a usable one;
   // one with an error is never loaded.
   readonly property var found: {
     const list = []
@@ -38,7 +39,7 @@ Singleton {
       else if (error === "" && manifest.apiVersion !== root.apiVersion) error = "needs plugin interface " + manifest.apiVersion + ", this shell has " + root.apiVersion
       else if (error === "" && seen.has(view.pluginId)) error = "another plugin has the same id"
       seen.add(view.pluginId)
-      list.push({ id: view.pluginId, folder: view.folder, dir: view.dir, manifest: manifest, error: error })
+      list.push({ id: view.pluginId, folder: view.folder, dir: view.dir, manifest: manifest, error: error, repository: view.repository })
     }
     return list
   }
@@ -542,6 +543,34 @@ Singleton {
     }
   }
 
+  // The url of remote "origin" in the text of a .git/config, "" for none.
+  function originOf(config) {
+    let inOrigin = false
+    for (const line of String(config).split("\n")) {
+      const section = line.match(/^\s*\[(.*)\]\s*$/)
+      if (section) {
+        inOrigin = section[1].trim() === 'remote "origin"'
+        continue
+      }
+      const url = line.match(/^\s*url\s*=\s*(.+?)\s*$/)
+      if (inOrigin && url) return url[1]
+    }
+    return ""
+  }
+
+  // The web page of git remote `url`: an https address as it is, an ssh one
+  // (git@host:owner/repo, ssh://git@host/owner/repo) as its https
+  // equivalent, without ".git"; "" for a local one.
+  function webAddressOf(url) {
+    url = String(url ?? "").trim()
+    let match = url.match(/^[\w.-]+@([\w.-]+):(.+)$/)
+    if (match) url = "https://" + match[1] + "/" + match[2]
+    match = url.match(/^ssh:\/\/(?:[^@\/]+@)?([^\/:]+)(?::\d+)?\/(.+)$/)
+    if (match) url = "https://" + match[1] + "/" + match[2]
+    if (!/^https?:\/\//.test(url)) return ""
+    return url.replace(/\/+$/, "").replace(/\.git$/, "")
+  }
+
   // Each plugin's manifest and texts, read as they are on disk (and again
   // when they change, so a plugin can be worked on while the shell runs).
   Instantiator {
@@ -581,6 +610,21 @@ Singleton {
           view.manifest = {}
           view.loadError = "no plugin.json"
         }
+      }
+
+      // A user plugin's repository on the web: its manifest's "repository",
+      // else the origin of the git repository its folder is ("" for none).
+      property string origin: ""
+      readonly property string repository: typeof view.manifest.repository === "string" && view.manifest.repository !== ""
+        ? view.manifest.repository : root.webAddressOf(view.origin)
+
+      property FileView gitConfigFile: FileView {
+        path: view.folder === "userPlugins" ? view.dir + "/.git/config" : ""
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: view.origin = root.originOf(text())
+        onLoadFailed: view.origin = ""
       }
 
       property FileView textsFile: FileView {

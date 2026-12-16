@@ -14,6 +14,9 @@ Item {
   id: root
 
   property string label: ""
+  // A web address the label opens when clicked ("" for none): the label
+  // then turns to the accent color, underlined, under the pointer.
+  property string labelLink: ""
   // A line under the label, smaller and dimmer ("" for none): what the
   // setting is about, e.g. what a plugin adds.
   property string subtitle: ""
@@ -82,6 +85,17 @@ Item {
       ThemedText {
         id: nameText
         text: root.label
+        color: nameMouse.containsMouse ? Theme.accentColor : Theme.textColor
+        font.underline: nameMouse.containsMouse
+
+        MouseArea {
+          id: nameMouse
+          anchors.fill: parent
+          enabled: root.labelLink !== ""
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: Qt.openUrlExternally(root.labelLink)
+        }
       }
 
       ThemedText {

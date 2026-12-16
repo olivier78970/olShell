@@ -1977,6 +1977,7 @@ ModalPanel {
                 // (A function for a subtitle or icon that changes: read
                 // again when it does, without making the rows anew.)
                 subtitle: typeof row.modelData.subtitle === "function" ? row.modelData.subtitle() : (row.modelData.subtitle ?? "")
+                labelLink: row.modelData.labelLink ?? ""
                 actionIcon: typeof row.modelData.actionIcon === "function" ? row.modelData.actionIcon() : (row.modelData.actionIcon ?? "")
                 actionHighlight: typeof row.modelData.actionHighlight === "function" ? row.modelData.actionHighlight() : false
                 actionEnabled: typeof row.modelData.actionEnabled === "function" ? row.modelData.actionEnabled() : true

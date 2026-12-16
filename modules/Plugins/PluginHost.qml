@@ -52,7 +52,8 @@ Scope {
     // Every plugin found, as JSON: its id, folder ("plugins" for a bundled
     // one, "userPlugins" for a linked one), version, what it adds ("widget",
     // "panel", "clockTab", or "service" for none of them), whether it is on,
-    // and what is wrong with it ("" for nothing).
+    // what is wrong with it ("" for nothing), and its repository's web page
+    // ("" for none).
     function list(): string {
       return JSON.stringify(Plugins.found.map(plugin => ({
         id: plugin.id,
@@ -61,7 +62,8 @@ Scope {
         types: Plugins.typesOf(plugin),
         enabled: Plugins.enabled(plugin.id),
         loaded: Plugins.live[plugin.id] !== undefined,
-        error: Plugins.errorOf(plugin.id)
+        error: Plugins.errorOf(plugin.id),
+        repository: plugin.repository
       })))
     }
 
