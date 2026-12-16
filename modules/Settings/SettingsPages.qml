@@ -271,6 +271,8 @@ Singleton {
     const version = String(plugin.manifest.version ?? "").trim()
     return Object.assign(row, {
       label: version === "" ? row.label : row.label + "  " + (version.startsWith("v") ? version : "v" + version),
+      // The name opens the plugin's repository in the browser.
+      labelLink: plugin.repository ?? "",
       subtitle: () => Plugins.removing === id ? I18n.tr("settings.plugins.remove.running")
         : Plugins.removeAsked === id ? I18n.tr("settings.plugins.remove.confirm")
         : Plugins.removeErrors[id] ? I18n.tr("settings.plugins.remove.error", Plugins.removeErrors[id])
