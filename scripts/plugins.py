@@ -27,6 +27,11 @@ Usage:
                                        and the other shells, its widgets put on their bars
                                        (--running: but the given shell's, which the running
                                        shell does itself); the last line is RESULT {id, widgets}
+  plugins.py updates [shell dir]       the user plugins whose repository has a release tag
+                                       (v1.2.0) newer than their version; the last line is
+                                       RESULT {id: tag}
+  plugins.py update <id> [shell dir]   bring user plugin <id> up to its newest release tag
+                                       (a fast-forward), checked, else put back
   plugins.py restart <shell dir>       stop the shell of that folder once its files are
                                        still, and start it again
 
@@ -322,6 +327,121 @@ def install(source, shell, running):
     print("RESULT " + json.dumps({"id": plugin, "widgets": widgets}))
 
 
+# A release tag: a version, with or without a "v" (v1.2.0, 1.2).
+RELEASE_TAG = re.compile(r"^v?(\d+(?:\.\d+)*)$")
+
+
+def version_of(text):
+    """The numbers of version `text` ("1.2.0" -> (1, 2, 0)), or None."""
+    match = RELEASE_TAG.match(str(text).strip())
+    return tuple(int(part) for part in match.group(1).split(".")) if match else None
+
+
+def git(folder, *args, timeout=30):
+    """Runs git in `folder` (never asking for a password: there is no
+    terminal to type it in); the completed process, or None when it timed out."""
+    env = dict(os.environ, GIT_TERMINAL_PROMPT="0")
+    try:
+        return subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, env=env, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return None
+
+
+def repository_of(shell, plugin):
+    """The folder of user plugin `plugin` of `shell` when it is the root of a
+    git repository with an origin, else None."""
+    link = shell / "userPlugins" / plugin
+    if not (link / "plugin.json").is_file():
+        return None
+    folder = link.resolve()
+    top = git(folder, "rev-parse", "--show-toplevel")
+    if top is None or top.returncode != 0 or Path(top.stdout.strip()).resolve() != folder:
+        return None
+    origin = git(folder, "remote", "get-url", "origin")
+    return folder if origin is not None and origin.returncode == 0 else None
+
+
+def latest_release(folder):
+    """The newest release tag of the origin of the repository in `folder`
+    that the plugin there doesn't have yet: (tag, commit), or None. Newer
+    means a higher version than its plugin.json gives, and a commit HEAD
+    doesn't already hold (a plugin being developed may be past the tag).
+    Nothing is downloaded."""
+    try:
+        current = version_of(json.loads((folder / "plugin.json").read_text()).get("version", ""))
+    except (OSError, ValueError):
+        current = None
+    listed = git(folder, "ls-remote", "--tags", "origin")
+    if listed is None or listed.returncode != 0:
+        return None
+    # A tag's commit: an annotated tag's own line is followed by its "^{}"
+    # line, which names the commit it points to.
+    commits = {}
+    for line in listed.stdout.splitlines():
+        commit, _, ref = line.partition("\t")
+        name = ref.removeprefix("refs/tags/")
+        if name.endswith("^{}"):
+            commits[name[:-3]] = commit
+        else:
+            commits.setdefault(name, commit)
+    releases = [(version_of(name), name, commit) for name, commit in commits.items() if version_of(name) is not None]
+    if not releases:
+        return None
+    version, tag, commit = max(releases)
+    if current is not None and version <= current:
+        return None
+    known = git(folder, "cat-file", "-e", f"{commit}^{{commit}}").returncode == 0
+    if known and git(folder, "merge-base", "--is-ancestor", commit, "HEAD").returncode == 0:
+        return None
+    return tag, commit
+
+
+def updates(shell):
+    found = {}
+    for path in plugin_dirs(shell, "userPlugins"):
+        folder = repository_of(shell, path.name)
+        release = latest_release(folder) if folder is not None else None
+        if release is not None:
+            print(f"{path.name}: release {release[0]} is available")
+            found[path.name] = release[0]
+    print("RESULT " + json.dumps(found))
+
+
+def update(plugin, shell):
+    """Brings user plugin `plugin` of `shell` up to the newest release tag of
+    its repository, as a fast-forward of its branch (local changes are never
+    overwritten), then checks it as `install` does; a plugin the update
+    breaks is put back as it was."""
+    folder = repository_of(shell, plugin)
+    if folder is None:
+        sys.exit(f"{plugin} isn't a user plugin cloned from a git repository")
+    release = latest_release(folder)
+    if release is None:
+        sys.exit(f"{plugin} has no newer release")
+    tag, commit = release
+    if git(folder, "status", "--porcelain", "--untracked-files=no").stdout.strip():
+        sys.exit(f"{folder} has local changes: commit or drop them first")
+    before = git(folder, "rev-parse", "HEAD").stdout.strip()
+    print(f"fetching {tag} into {folder}")
+    fetched = git(folder, "fetch", "origin", f"refs/tags/{tag}:refs/tags/{tag}", timeout=120)
+    if fetched is None or fetched.returncode != 0:
+        sys.exit(f"git fetch failed: {fetched.stderr.strip().splitlines()[-1] if fetched and fetched.stderr.strip() else 'timed out'}")
+    merged = git(folder, "merge", "--ff-only", commit)
+    if merged.returncode != 0:
+        sys.exit(f"{folder} can't be fast-forwarded to {tag} (it has commits of its own)")
+    core, taken = core_keys(shell), {}
+    for existing in FOLDERS:
+        for path in plugin_dirs(shell, existing):
+            if path.name != plugin:
+                problems_of(path, core, taken)
+    problems = problems_of(shell / "userPlugins" / plugin, core, taken)
+    if problems:
+        git(folder, "reset", "--hard", before)
+        sys.exit(f"{tag} of {plugin} has problems, so it was put back: " + "; ".join(problems))
+    print(f"{plugin} updated to {tag}")
+    print("RESULT " + json.dumps({"id": plugin, "tag": tag}))
+
+
 def running_shell(shell):
     """Whether the shell of folder `shell` runs."""
     listed = subprocess.run(["quickshell", "list", "--all"], capture_output=True, text=True, env=quickshell_env()).stdout
@@ -582,7 +702,7 @@ def main():
     command, rest = args[0], args[1:]
     running = "--running" in rest
     rest = [arg for arg in rest if arg != "--running"]
-    remember(shells_of(rest[1:] if command in ("link", "unlink", "remove", "install") else rest))
+    remember(shells_of(rest[1:] if command in ("link", "unlink", "remove", "install", "update") else rest))
     if command == "sync":
         for shell in shells_of(rest):
             sync(shell)
@@ -596,6 +716,10 @@ def main():
         sys.exit(1 if check(shells_of(rest)[0]) else 0)
     elif command == "install" and rest:
         install(rest[0], shells_of(rest[1:])[0], running)
+    elif command == "updates":
+        updates(shells_of(rest)[0])
+    elif command == "update" and rest:
+        update(rest[0], shells_of(rest[1:])[0])
     elif command == "restart" and rest:
         restart(shells_of(rest)[0])
     elif command == "remove" and rest:

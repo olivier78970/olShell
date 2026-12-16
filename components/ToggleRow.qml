@@ -8,7 +8,8 @@ import qs.config
 // style the button's own text, as a preview; a check box without text is just
 // the box); `checked` maps each key to whether it is on; `toggled` fires with
 // the key of the one clicked. When the row is selected, `focusIndex` marks the
-// one the keyboard is on. A small button can come before them (`actionIcon`).
+// one the keyboard is on. A small button can come before them (`actionIcon`),
+// and a second one, with a label, before that (`extraIcon`).
 Item {
   id: root
 
@@ -33,9 +34,16 @@ Item {
   property string actionIcon: ""
   property bool actionHighlight: false
   property bool actionEnabled: true
+  // A second button, before that one, holding a glyph and a label ("" for
+  // none), such as a user plugin's "Update to v1.2.0", in the accent color;
+  // `extraClicked` fires when it is clicked.
+  property string extraIcon: ""
+  property string extraLabel: ""
+  property bool extraEnabled: true
 
   signal toggled(string key)
   signal actionClicked()
+  signal extraClicked()
   signal activated()
 
   // Where the settings panel's column of controls starts (-1: none). The
@@ -91,6 +99,19 @@ Item {
       anchors.rightMargin: 12
       anchors.verticalCenter: parent.verticalCenter
       spacing: 6
+
+      SmallButton {
+        visible: root.extraIcon !== ""
+        anchors.verticalCenter: parent.verticalCenter
+        enabled: root.extraEnabled
+        text: root.extraIcon
+        label: root.extraLabel
+        checked: true
+        onClicked: {
+          root.activated()
+          root.extraClicked()
+        }
+      }
 
       // Before the options, so that the check boxes of the rows with one
       // and without line up.

@@ -93,6 +93,26 @@ Scope {
       return Plugins.remove(id)
     }
 
+    // The user plugins whose repository has a release tag newer than their
+    // version, as JSON ({ id: tag }), from the last check (half a minute after the shell starts,
+    // then every three hours, or checkUpdates()).
+    function updates(): string {
+      return JSON.stringify(Plugins.updatable)
+    }
+
+    // Checks now which user plugins have an update waiting (nothing is
+    // downloaded). "" once started, else why it can't be.
+    function checkUpdates(): string {
+      return Plugins.checkUpdates()
+    }
+
+    // Updates user plugin `id` to its repository's newest release tag (only
+    // one updates() lists), then restarts the shell. "" once started, else why
+    // it can't be; a failure on the way shows on its settings row.
+    function update(id: string): string {
+      return Plugins.update(id)
+    }
+
     // What is wrong with each plugin that has a problem, as JSON, by id.
     function errors(): string {
       const errors = {}

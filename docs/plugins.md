@@ -14,6 +14,9 @@ quickshell -p . ipc call plugins enable emoji  # on again
 quickshell -p . ipc call plugins errors        # what is wrong with each plugin that has a problem, by id
 quickshell -p . ipc call plugins install https://github.com/someone/myPlugin.git # install one (see below)
 quickshell -p . ipc call plugins remove myPlugin # a user plugin removed for good (see below)
+quickshell -p . ipc call plugins updates       # the user plugins with a newer release, as JSON { id: tag } (see below)
+quickshell -p . ipc call plugins checkUpdates  # look for updates now
+quickshell -p . ipc call plugins update myPlugin # update one, then restart the shell
 ```
 
 A plugin that doesn't load (a QML error, a manifest for another interface version) is left out and reported there; the rest of the shell runs on.
@@ -25,6 +28,12 @@ The **User plugins** tab of the settings' **Plugins** category starts with an **
 - A git URL is cloned into `~/.local/share/olShell/plugins/<id>` (installing it again uses that clone); a folder, such as one you are developing, is used where it is.
 - The plugin is checked first (its manifest, interface version and texts, and that no plugin has its id); one that fails isn't installed, and the reason shows under the field.
 - It is linked into this shell and the other copy (the deployed one or a checkout, as for removing), its widgets go at the end of the bar's right zone, and the shell restarts on its own: Quickshell only registers a new plugin when it starts.
+
+### Updating a user plugin
+
+A plugin's releases are its repository's version tags, `v1.2.0` or `1.2.0`, each on a commit whose `plugin.json` gives that `version`. Each user plugin's name on the **User plugins** tab has its installed version beside it (`v1.2.0`, from its `plugin.json`). Half a minute after the shell starts, then every three hours, the shell asks each user plugin's repository (one cloned from git, with an `origin`) for its tags; nothing is downloaded for that. A plugin whose newest tag is a higher version than its `plugin.json` gives, on a commit its folder doesn't hold yet, gets an **Update to v1.2.0** button on its row of the **User plugins** tab, beside its trash icon, and only then. While one has, the settings icon on the bar, the **Plugins** category and its **User plugins** tab are in the accent color, and hovering the settings icon lists the updates (each plugin's version now and the release available). The button fetches that tag (the row's subtitle says while it updates, or why it couldn't) and fast-forwards the folder to it, checks the plugin as installing does (putting it back as it was if the release breaks it), then restarts the shell. A folder with uncommitted changes, or commits of its own that the tag doesn't follow, isn't updated; one past the tag (a plugin being developed) is offered nothing. `plugins update <id>` is the same through IPC, `scripts/plugins.py updates` and `scripts/plugins.py update <id>` from a terminal (restart the shell after). The other copy linking the same folder gets the update at its next start.
+
+To publish a release of your plugin: raise `version` in `plugin.json`, commit, then `git tag v1.2.0 && git push --tags`.
 
 ### Linking an external plugin
 
