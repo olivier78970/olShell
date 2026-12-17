@@ -71,6 +71,10 @@ Item {
   // the camera moves back: whole while a face fills the screen, so it still
   // matches the screen.
   readonly property real faceOpacity: 1 - (1 - (Settings.pluginValue("cube.opacity") ?? 100) / 100) * root.zoom
+  // Whether the faces are opaque: the setting at 100 % (not the opacity of
+  // the moment, whole while a face fills the screen, or the drawing would
+  // change mode as the cube opens).
+  readonly property bool facesOpaque: (Settings.pluginValue("cube.opacity") ?? 100) >= 100
   // The same for the top and bottom (the setting cube.capOpacity).
   readonly property real capOpacity: 1 - (1 - (Settings.pluginValue("cube.capOpacity") ?? 100) / 100) * root.zoom
   // The color of the top and bottom: the theme's (its pills'), or the
@@ -313,8 +317,9 @@ Item {
       // See-through faces, top and bottom blended whatever order they are
       // drawn in: sorted back to front by their centers, two of them could
       // swap places as the cube turned, and one suddenly showed differently
-      // through the other.
-      oitMethod: SceneEnvironment.OITWeightedBlended
+      // through the other. Not with opaque faces (`facesOpaque`): Qt then
+      // turns it off for the whole scene (and it would blend them too).
+      oitMethod: root.facesOpaque ? SceneEnvironment.OITNone : SceneEnvironment.OITWeightedBlended
     }
 
     PerspectiveCamera {
