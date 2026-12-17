@@ -55,14 +55,19 @@ Model {
   source: "#Rectangle"
   pickable: true
 
-  materials: DefaultMaterial {
-    lighting: DefaultMaterial.NoLighting
+  materials: PrincipledMaterial {
+    lighting: PrincipledMaterial.NoLighting
     opacity: root.scene.faceOpacity
+    // Opaque at full opacity (the setting at 100 %), whatever its picture's
+    // alpha: a picture of 2D items has an alpha channel, which made the face
+    // a see-through object, blended with what is behind it (see CubeScene's
+    // oitMethod) even at 100 %.
+    alphaMode: root.scene.facesOpaque ? PrincipledMaterial.Opaque : PrincipledMaterial.Blend
     // Drawn from behind too while the cube is open (spaced faces, or no top
     // and bottom), so the far ones show through (their pictures mirrored,
     // as through glass).
     cullMode: root.scene.closed ? Material.BackFaceCulling : Material.NoCulling
-    diffuseMap: Texture {
+    baseColorMap: Texture {
       // The workspace's picture, drawn at the scene's texture resolution.
       sourceItem: Item {
         id: picture
