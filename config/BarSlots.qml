@@ -11,6 +11,13 @@ import Quickshell
 // fill right under it, which left the panel visibly darker along the seam.
 // The widgets' popups and menus (PopupMenu) are drawn in the bar the same
 // way, in its popup layer.
+//
+// A slot or layer is only given out while its bar is to stay: as soon as its
+// screen is gone (or no longer gets a bar), what is drawn in it moves back to
+// its own window, before the bar's window is destroyed (later, as Variants
+// deletes it). Left in it, an item would point at that destroyed window and
+// crash Quickshell when it goes in turn (a monitor turned off again right
+// after a Hyprland reload turns it on did so).
 Singleton {
   id: root
 
@@ -25,9 +32,15 @@ Singleton {
     root.slots = root.slots.filter(s => s !== slot)
   }
 
+  // Whether `screen` is still there and gets a bar (as Bar.qml's Variants
+  // decides), so its bar's slot and layer may be used.
+  function barStays(screen) {
+    return Quickshell.screens.includes(screen) && Settings.barShownOn(screen.name)
+  }
+
   // The slot of `screen`'s bar, or null.
   function slotFor(screen) {
-    if (!screen) return null
+    if (!screen || !root.barStays(screen)) return null
     return root.slots.find(slot => slot.screen === screen) ?? null
   }
 
@@ -48,7 +61,7 @@ Singleton {
 
   // The popup layer of `screen`'s bar, or null.
   function popupLayerFor(screen) {
-    if (!screen) return null
+    if (!screen || !root.barStays(screen)) return null
     return root.popupLayers.find(layer => layer.screen === screen) ?? null
   }
 }
