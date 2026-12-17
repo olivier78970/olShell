@@ -368,10 +368,10 @@ Item {
           readonly property var fades: [0, 0.25, 0.5, 0.75, 1].map(along =>
             root.fadeAt((1 - 2 * along) * radius * towardX, (1 - 2 * along) * radius * towardZ))
           readonly property real farFade: fades[4]
-          // Those two edges in the pictures (whose rows follow the depth,
-          // see capTexture).
-          readonly property point nearPoint: Qt.point(512 + 512 * towardX, 512 + 512 * towardZ)
-          readonly property point farPoint: Qt.point(512 - 512 * towardX, 512 - 512 * towardZ)
+          // Those two edges in the pictures (whose rows follow the depth by
+          // `modelData`, see capTexture).
+          readonly property point nearPoint: Qt.point(512 + 512 * towardX, 512 + modelData * 512 * towardZ)
+          readonly property point farPoint: Qt.point(512 - 512 * towardX, 512 - modelData * 512 * towardZ)
 
           source: "#Rectangle"
           // On the faces' top (or bottom) edge, or as far again as the faces
@@ -448,9 +448,10 @@ Item {
             id: capTexture
             // The outline, through each face's two edges, a corner being
             // `radius` from the axis at the picture's edge. The picture's top
-            // is the cube's back, for the top and the bottom alike (turned to
-            // face down, the bottom's picture keeps its rows that way), so its
-            // rows follow the depth.
+            // is the cube's back for the top, its front for the bottom (turned
+            // the other way to face down: measured, the bottom's picture top
+            // points to the front), so its rows follow the depth by
+            // `modelData`.
             sourceItem: Item {
               width: 1024
               height: 1024
@@ -474,13 +475,21 @@ Item {
                   }
                   strokeWidth: -1
                   strokeColor: "transparent"
+                  // Filled whichever way round its points go (the bottom's
+                  // run the other way, mirrored).
+                  fillRule: ShapePath.WindingFill
 
                   PathPolyline {
+                    // Each corner once: with no space between the faces, two
+                    // neighbours share an edge, and a corner listed twice in
+                    // a row (or the start listed again at the end: a filled
+                    // shape closes itself) left a triangle of it unfilled.
                     path: {
                       const points = []
                       const scale = 512 / radius
                       const half = root.faceWidth / 2
-                      for (let k = 0; k <= root.faceCount; k++) {
+                      const same = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5
+                      for (let k = 0; k < root.faceCount; k++) {
                         const angle = k * root.step * Math.PI / 180
                         const x = root.faceDistance * Math.sin(angle)
                         const z = root.faceDistance * Math.cos(angle)
@@ -489,9 +498,11 @@ Item {
                         for (const edge of [-1, 1]) {
                           const ex = x + edge * half * Math.cos(angle)
                           const ez = z - edge * half * Math.sin(angle)
-                          points.push(Qt.point(512 + scale * ex, 512 + scale * ez))
+                          const point = Qt.point(512 + scale * ex, 512 + modelData * scale * ez)
+                          if (points.length === 0 || !same(points[points.length - 1], point)) points.push(point)
                         }
                       }
+                      if (points.length > 1 && same(points[0], points[points.length - 1])) points.pop()
                       return points
                     }
                   }
