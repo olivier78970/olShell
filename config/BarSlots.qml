@@ -35,7 +35,7 @@ Singleton {
   // Whether `screen` is still there and gets a bar (as Bar.qml's Variants
   // decides), so its bar's slot and layer may be used.
   function barStays(screen) {
-    return Quickshell.screens.includes(screen) && Settings.barShownOn(screen.name)
+    return Settings.screens.includes(screen) && Settings.barShownOn(screen.name)
   }
 
   // The slot of `screen`'s bar, or null.

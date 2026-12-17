@@ -10,7 +10,7 @@ import qs.services
 // button), to tell the monitors apart. The surfaces cover their screens with
 // an empty input region, so clicks pass through.
 Variants {
-  model: Quickshell.screens
+  model: Settings.screens
 
   PanelWindow {
     id: window
