@@ -1260,6 +1260,8 @@ Singleton {
     }
     // A list: kept as it is (a real array), its entries the plugin's to check.
     if (Array.isArray(fallback)) return value !== null && typeof value === "object" && typeof value.length === "number" ? JSON.parse(JSON.stringify(Array.from(value))) : fallback
+    // A color ("color": true): "#rrggbb", else the default.
+    if (spec.color === true) return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value.trim()) ? value.trim() : fallback
     // A path: the default's own ~ made the home folder too.
     if (spec.path === true) return root.validPath(value) ?? root.validPath(fallback) ?? fallback
     // Text: any, trimmed.

@@ -64,4 +64,32 @@ Singleton {
     if (!screen || !root.barStays(screen)) return null
     return root.popupLayers.find(layer => layer.screen === screen) ?? null
   }
+
+  // Windows shown beside a panel attached to the bar, to be clicked without
+  // closing it (a plugin's, like the workspace cube's preview beside the
+  // settings): the bar's click catcher leaves a hole over each. Each is an
+  // object with `screen` and its place on it, `holeX`, `holeY`, `holeWidth`
+  // and `holeHeight`; it is added while shown and removed as it goes. (It
+  // counts in Panels.pickersOpen too, for the bar's focus grab.)
+  property var besidePanel: []
+
+  function registerBesidePanel(window) {
+    root.besidePanel = root.besidePanel.concat([window])
+  }
+
+  function unregisterBesidePanel(window) {
+    root.besidePanel = root.besidePanel.filter(other => other !== window)
+  }
+
+  // The rectangle holding those of them on `screen`, as { x, y, width,
+  // height } (all 0 for none).
+  function besidePanelOn(screen) {
+    const windows = root.besidePanel.filter(window => window.screen === screen)
+    if (windows.length === 0) return { x: 0, y: 0, width: 0, height: 0 }
+    const left = Math.min(...windows.map(window => window.holeX))
+    const top = Math.min(...windows.map(window => window.holeY))
+    const right = Math.max(...windows.map(window => window.holeX + window.holeWidth))
+    const bottom = Math.max(...windows.map(window => window.holeY + window.holeHeight))
+    return { x: left, y: top, width: right - left, height: bottom - top }
+  }
 }

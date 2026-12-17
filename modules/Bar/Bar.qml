@@ -340,6 +340,11 @@ Scope {
             intersection: Intersection.Subtract
             item: popupHole
           }
+
+          Region {
+            intersection: Intersection.Subtract
+            item: besideHole
+          }
         }
 
         // Where the open panel and the shown popups are, the holes in the
@@ -350,6 +355,26 @@ Scope {
           y: clickCatcher.originY + panelSlot.y
           width: panelSlot.width
           height: panelSlot.height
+        }
+
+        // The windows shown beside the panel (BarSlots.besidePanel), in
+        // screen coordinates like this window's.
+        Item {
+          id: besideHole
+          readonly property var rect: BarSlots.besidePanelOn(root.screen)
+          x: besideHole.rect.x
+          y: besideHole.rect.y
+          width: besideHole.rect.width
+          height: besideHole.rect.height
+        }
+
+        Connections {
+          target: besideHole
+
+          function onXChanged() { clickCatcher.remap() }
+          function onYChanged() { clickCatcher.remap() }
+          function onWidthChanged() { clickCatcher.remap() }
+          function onHeightChanged() { clickCatcher.remap() }
         }
 
         Item {

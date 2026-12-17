@@ -17,6 +17,10 @@ Singleton {
   // popup taking the keyboard with a grab of its own, which would end the
   // bar's focus grab and close the panel attached to it (and the picker
   // with it), so the bar pauses its grab meanwhile (see modules/Bar/Bar.qml).
+  // Any window shown beside an open panel to be clicked (a plugin's, like
+  // the workspace cube's preview beside the settings) counts here too: a
+  // click on it would end the grab the same way. A click on the bare screen
+  // still closes the panel (the bar's click catcher takes it).
   property int pickersOpen: 0
 
   // Every panel's State, each with a `visible` property (the power

@@ -28,6 +28,7 @@ For the features that use them:
 - Claude Code (`claude-code`) and Codex (`openai-codex`), signed in, and Claude Desktop (`claude-desktop`) and ChatGPT (`chatgpt-desktop-bin`) for its middle click, for the agent widget (see [Agent](docs/system.md#agent))
 - [hyprwhspr](https://github.com/goodroot/hyprwhspr), with its systemd user service, for the dictation widget (see [Dictation](docs/system.md#dictation))
 - an emoji font, e.g. Noto Color Emoji (`noto-fonts-emoji`), for the emoji panel (see [Emoji](docs/panels-and-apps.md#emoji))
+- Qt Quick 3D (`qt6-quick3d`), for the workspace cube (see [Workspace cube](docs/panels-and-apps.md#workspace-cube))
 - [hyprpicker](https://github.com/hyprwm/hyprpicker) for the color picker's **From the screen** (custom theme)
 - [adw-gtk3](https://github.com/lassekongo83/adw-gtk3) (`adw-gtk-theme`) and `gsettings` (`glib2`) for GTK apps in the shell's colors (see [GTK](docs/theming.md#gtk))
 - optionally [qt6ct](https://github.com/trialuser02/qt6ct) and [qt5ct](https://sourceforge.net/projects/qt5ct/) for Qt apps in the shell's colors (see [Qt](docs/theming.md#qt))

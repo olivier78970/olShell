@@ -410,6 +410,14 @@ Singleton {
       Object.assign(made, { step: row.step ?? 1, format: value => prefix + Number(value).toFixed(decimals) + unit })
     }
     if (row.positionIcon) made.positionIcon = true
+    // Greyed out unless the plugin's settings it names have the values it
+    // gives (`enabledWhen`: { name: value }).
+    if (row.enabledWhen && typeof row.enabledWhen === "object") {
+      const wanted = row.enabledWhen
+      made.enabled = () => Object.keys(wanted).every(name => Settings.pluginValue(plugin.id + "." + name) === wanted[name])
+    }
+    // A color setting's text row has a swatch opening a color picker.
+    if (row.kind === "text" && root.settingSpecs[key]?.color === true) made.swatch = true
     // A choice's name is the text `<optionPrefix>.<value>`.
     if (row.optionPrefix) made.optionPrefix = row.optionPrefix
     return made

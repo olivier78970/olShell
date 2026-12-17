@@ -67,7 +67,7 @@ Singleton {
     // Goes to the n-th workspace of the focused monitor.
     function focus(place: int): void {
       const id = root.idAt(place)
-      if (id > 0) Hyprland.dispatch("hl.dsp.focus({workspace=" + id + "})")
+      if (id > 0) WorkspaceSwitch.focus(id)
     }
 
     // Moves the active window to the n-th workspace of the focused monitor.

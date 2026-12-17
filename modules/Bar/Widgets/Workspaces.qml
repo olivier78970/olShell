@@ -64,7 +64,7 @@ BarStack {
         anchors.fill: parent
         anchors.margins: -4
         cursorShape: Qt.PointingHandCursor
-        onClicked: Hyprland.dispatch("hl.dsp.focus({workspace=" + delegate.wsId + "})")
+        onClicked: WorkspaceSwitch.focus(delegate.wsId)
       }
     }
   }
