@@ -12,7 +12,7 @@ import qs.services
 Scope {
   Variants {
     // The screens that have a bar: all, or only the main one (Settings.barAllMonitors).
-    model: Quickshell.screens.filter(screen => Settings.barShownOn(screen.name))
+    model: Settings.screens.filter(screen => Settings.barShownOn(screen.name))
 
     PanelWindow {
       id: root

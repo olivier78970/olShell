@@ -78,7 +78,7 @@ ShellRoot {
   // The dock, only built while it is on: one per monitor, or a single one
   // on the main or the focused monitor (Settings.dockMonitors).
   Variants {
-    model: Quickshell.screens.filter(screen => Settings.dockScreenNames.includes(screen.name))
+    model: Settings.screens.filter(screen => Settings.dockScreenNames.includes(screen.name))
 
     Dock {}
   }
@@ -119,7 +119,7 @@ ShellRoot {
     active: Settings.widgetEnabled("notifications")
 
     Variants {
-      model: Quickshell.screens
+      model: Settings.screens
 
       NotificationPopups {}
     }

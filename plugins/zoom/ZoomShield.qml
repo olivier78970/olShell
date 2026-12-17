@@ -11,7 +11,7 @@ import qs.services
 // out, a click or Escape zooms back out. Hyprland's own keybinds still work.
 Scope {
   Variants {
-    model: Quickshell.screens
+    model: Settings.screens
 
     PanelWindow {
       id: shield

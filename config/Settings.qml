@@ -318,6 +318,13 @@ Singleton {
   // The names of the monitors turned off, which Hyprland stops using (see
   // services/MonitorLayout.qml). The last monitor left on is never turned off.
   readonly property var disabledMonitors: root.valid("disabledMonitors", file.adapter.disabledMonitors)
+  // The screens the shell draws on: Quickshell's, less those turned off in
+  // the settings. Hyprland turns a monitor the shell turned off back on at
+  // each config reload (matugen reloads it on every wallpaper change), until
+  // MonitorLayout turns it off again a moment later: left in, it got a bar, a
+  // dock and the rest, built and destroyed at once, which crashed Quickshell.
+  // Every window made per screen (the Variants over the screens) uses this.
+  readonly property var screens: Quickshell.screens.filter(screen => !root.disabledMonitors.includes(screen.name))
 
   // The workspace count of the monitor `name`.
   function workspaceCountFor(name) {

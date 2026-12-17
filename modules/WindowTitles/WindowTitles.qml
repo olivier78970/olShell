@@ -164,7 +164,7 @@ Scope {
   Component.onDestruction: Quickshell.execDetached(["hyprctl", "eval", root.stopWatcher])
 
   Variants {
-    model: Settings.windowTitleTabs ? Quickshell.screens : []
+    model: Settings.windowTitleTabs ? Settings.screens : []
 
     PanelWindow {
       id: overlay
