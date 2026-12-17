@@ -3,6 +3,7 @@
 // modules/Plugins/PluginImports.qml). Never built.
 import QtQml
 import qs.plugins.activeWindow
+import qs.plugins.cube
 import qs.plugins.emoji
 import qs.plugins.gmail
 import qs.plugins.hyprwhspr

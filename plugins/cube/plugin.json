@@ -1,0 +1,325 @@
+{
+  "id": "cube",
+  "apiVersion": 1,
+  "version": "1.0.0",
+  "widgets": [
+    {
+      "id": "cube",
+      "icon": "󰆧"
+    }
+  ],
+  "panels": [
+    "CubeState"
+  ],
+  "settings": {
+    "live": {
+      "default": true
+    },
+    "speed": {
+      "default": 450,
+      "limits": [
+        100,
+        1500
+      ]
+    },
+    "size": {
+      "default": 85,
+      "limits": [
+        40,
+        100
+      ]
+    },
+    "animateSwitch": {
+      "default": true
+    },
+    "tilt": {
+      "default": 22,
+      "limits": [
+        0,
+        60
+      ]
+    },
+    "tiltSide": {
+      "default": "above",
+      "choices": [
+        "above",
+        "below"
+      ]
+    },
+    "gap": {
+      "default": 0,
+      "limits": [
+        0,
+        50
+      ]
+    },
+    "caps": {
+      "default": true
+    },
+    "opacity": {
+      "default": 100,
+      "limits": [
+        10,
+        100
+      ]
+    },
+    "capThemeColor": {
+      "default": true
+    },
+    "capColor": {
+      "default": "#313244",
+      "color": true
+    },
+    "capImage": {
+      "default": "",
+      "path": true
+    },
+    "capOpacity": {
+      "default": 100,
+      "limits": [
+        10,
+        100
+      ]
+    },
+    "capGap": {
+      "default": false
+    },
+    "depthFade": {
+      "default": 0,
+      "limits": [
+        0,
+        100
+      ]
+    },
+    "freeCamera": {
+      "default": false
+    },
+    "bgImage": {
+      "default": "",
+      "path": true
+    },
+    "bgColor": {
+      "default": "#000000",
+      "color": true
+    },
+    "inertia": {
+      "default": 50,
+      "limits": [
+        0,
+        100
+      ]
+    },
+    "hints": {
+      "default": true
+    },
+    "highlight": {
+      "default": true
+    },
+    "bgWallpaper": {
+      "default": false
+    },
+    "verticalPosition": {
+      "default": 0,
+      "limits": [
+        -40,
+        40
+      ]
+    }
+  },
+  "pages": [
+    {
+      "id": "cubePanel",
+      "kind": "panel",
+      "label": "cube.plugin.name"
+    }
+  ],
+  "rows": [
+    {
+      "key": "animateSwitch",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.animateSwitch"
+    },
+    {
+      "key": "size",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.size",
+      "step": 5,
+      "unit": " %"
+    },
+    {
+      "key": "verticalPosition",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.verticalPosition",
+      "step": 1,
+      "unit": " %"
+    },
+    {
+      "key": "gap",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.gap",
+      "step": 1,
+      "unit": " %"
+    },
+    {
+      "key": "capGap",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.capGap",
+      "enabledWhen": {
+        "caps": true
+      }
+    },
+    {
+      "key": "tilt",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.tilt",
+      "step": 1,
+      "unit": "°"
+    },
+    {
+      "key": "tiltSide",
+      "page": "cubePanel",
+      "kind": "buttons",
+      "label": "cube.tiltSide",
+      "optionPrefix": "cube.tiltSide"
+    },
+    {
+      "key": "freeCamera",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.freeCamera"
+    },
+    {
+      "key": "inertia",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.inertia",
+      "step": 5,
+      "unit": " %",
+      "enabledWhen": {
+        "freeCamera": true
+      }
+    },
+    {
+      "key": "caps",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.caps"
+    },
+    {
+      "key": "capThemeColor",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.capThemeColor",
+      "enabledWhen": {
+        "caps": true
+      }
+    },
+    {
+      "key": "capColor",
+      "page": "cubePanel",
+      "kind": "text",
+      "label": "cube.capColor",
+      "placeholder": "cube.capColor.hint",
+      "enabledWhen": {
+        "caps": true,
+        "capThemeColor": false
+      }
+    },
+    {
+      "key": "capImage",
+      "page": "cubePanel",
+      "kind": "text",
+      "label": "cube.capImage",
+      "placeholder": "cube.capImage.hint",
+      "enabledWhen": {
+        "caps": true
+      }
+    },
+    {
+      "key": "opacity",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.opacity",
+      "step": 5,
+      "unit": " %"
+    },
+    {
+      "key": "capOpacity",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.capOpacity",
+      "step": 5,
+      "unit": " %",
+      "enabledWhen": {
+        "caps": true
+      }
+    },
+    {
+      "key": "depthFade",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.depthFade",
+      "step": 5,
+      "unit": " %"
+    },
+    {
+      "key": "bgWallpaper",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.bgWallpaper"
+    },
+    {
+      "key": "bgImage",
+      "page": "cubePanel",
+      "kind": "text",
+      "label": "cube.bgImage",
+      "placeholder": "cube.bgImage.hint",
+      "enabledWhen": {
+        "bgWallpaper": false
+      }
+    },
+    {
+      "key": "bgColor",
+      "page": "cubePanel",
+      "kind": "text",
+      "label": "cube.bgColor",
+      "placeholder": "cube.bgColor.hint",
+      "enabledWhen": {
+        "bgWallpaper": false,
+        "bgImage": ""
+      }
+    },
+    {
+      "key": "highlight",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.highlight"
+    },
+    {
+      "key": "hints",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.hints"
+    },
+    {
+      "key": "live",
+      "page": "cubePanel",
+      "kind": "toggle",
+      "label": "cube.live"
+    },
+    {
+      "key": "speed",
+      "page": "cubePanel",
+      "kind": "slider",
+      "label": "cube.speed",
+      "step": 50,
+      "unit": " ms"
+    }
+  ]
+}

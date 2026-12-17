@@ -1,6 +1,7 @@
 {
   "plugins": [
     "activeWindow",
+    "cube",
     "emoji",
     "gmail",
     "hyprwhspr",

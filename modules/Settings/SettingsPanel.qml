@@ -318,6 +318,24 @@ ModalPanel {
     if (root.page === "appOpacity") clientsProcess.running = true
     if (root.page === "chatAi") ChatAi.refreshKeys()
   }
+  // What it shows, for plugins (see SettingsPanelState.shownPage), while open.
+  Binding {
+    target: SettingsPanelState
+    property: "shownPage"
+    value: root.open ? root.settingsPage : ""
+  }
+  Binding {
+    target: SettingsPanelState
+    property: "screenName"
+    value: root.targetScreen?.name ?? ""
+  }
+  Binding {
+    target: SettingsPanelState
+    property: "panelWidth"
+    value: root.panel.width
+  }
+  Component.onDestruction: SettingsPanelState.shownPage = ""
+
   Component.onCompleted: {
     if (root.page === "appOpacity") clientsProcess.running = true
     // (Listed on every opening, so an application just installed is offered.)

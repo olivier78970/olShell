@@ -38,6 +38,12 @@ PanelWindow {
   // (`roomHeight`) rather than 90 % of it: a panel whose height follows its
   // content (the chat AI's) sets it.
   property bool fitScreen: false
+  // Whether the frame covers the whole screen, bar included, whatever
+  // maxPanelWidth, maxPanelHeight and the placement ask (the workspace
+  // cube's). Unframed, only the backdrop's dimming shows around the content.
+  // It doesn't fade or grow in: it shows whole at once, so content drawn as
+  // the screen was takes over seamlessly.
+  property bool fullScreen: false
   // Opacity of the frame's own fill (never its content, see contentHolder
   // below, or its border, which follows Theme.widgetOpacity directly).
   property real panelOpacity: Theme.widgetOpacity
@@ -263,8 +269,11 @@ PanelWindow {
     // Takes the keyboard when it opens (Hyprland focuses a newly mapped
     // OnDemand surface). Not Exclusive: Hyprland then only sends pointer
     // input to this surface, so a click outside would never reach the
-    // backdrop and the panel couldn't be closed that way.
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // backdrop and the panel couldn't be closed that way. Full-screen, there
+    // is no outside to click, so it keeps the keyboard exclusively: on
+    // demand, Hyprland (with follow_mouse) gives it to the window under the
+    // pointer as soon as a drag or a click moves it.
+    WlrLayershell.keyboardFocus: root.fullScreen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand
 
     anchors {
       top: true
@@ -326,19 +335,22 @@ PanelWindow {
       // An attached frame stays within the bar's span, and leaves room for
       // the bar itself. Whole pixels, so its sides sit on pixel edges, as the
       // curved joins beside them do (see the bar's panelSlot).
-      width: Math.floor(Math.min(root.maxPanelWidth, !root.attached ? root.areaWidth * 0.9
+      width: root.fullScreen ? root.areaWidth : Math.floor(Math.min(root.maxPanelWidth, !root.attached ? root.areaWidth * 0.9
         : Theme.barVertical ? root.areaWidth - root.barZone - 20
         : root.areaWidth - Theme.barMarginLeft - Theme.barMarginRight))
-      height: Math.floor(Math.min(root.maxPanelHeight, root.heightLimit))
+      height: root.fullScreen ? root.areaHeight : Math.floor(Math.min(root.maxPanelHeight, root.heightLimit))
       focus: true
-      opacity: root.progress
+      // Full-screen, it shows whole from the start, its content taking over
+      // the screen as it was; it fades out as it closes.
+      opacity: root.fullScreen && root.open ? 1 : root.progress
 
-      // Not attached, it grows from a little smaller as it comes in.
+      // Not attached, it grows from a little smaller as it comes in (not
+      // full-screen either: the content does its own opening then).
       transform: Scale {
         origin.x: frame.width / 2
         origin.y: frame.height / 2
-        xScale: root.attached ? 1 : 0.94 + 0.06 * root.progress
-        yScale: root.attached ? 1 : 0.94 + 0.06 * root.progress
+        xScale: root.attached || root.fullScreen ? 1 : 0.94 + 0.06 * root.progress
+        yScale: root.attached || root.fullScreen ? 1 : 0.94 + 0.06 * root.progress
       }
 
       // Curves it out of the bar when attached flush against it.

@@ -604,6 +604,8 @@ def problems_of(path, core, taken):
             problems.append(f"{where}: unknown choices list {choices!r}")
         elif isinstance(choices, list) and default not in choices:
             problems.append(f"{where}: default isn't one of its choices")
+        if spec.get("color") is True and not (isinstance(default, str) and re.match(r"^#[0-9a-fA-F]{6}$", default)):
+            problems.append(f"{where}: a color's default is \"#rrggbb\"")
         if isinstance(default, (int, float)) and not isinstance(default, bool):
             limits = spec.get("limits")
             if not (isinstance(limits, list) and len(limits) == 2 and limits[0] <= default <= limits[1]):
@@ -623,6 +625,15 @@ def problems_of(path, core, taken):
         where = f"row {row.get('key')}"
         if row.get("key") not in settings:
             problems.append(f"{where}: not one of the plugin's settings")
+        enabled_when = row.get("enabledWhen", {})
+        if not isinstance(enabled_when, dict):
+            problems.append(f"{where}: enabledWhen is {{ setting: value }}")
+            enabled_when = {}
+        for name, value in enabled_when.items():
+            if name not in settings:
+                problems.append(f"{where}: enabledWhen names {name!r}, not one of the plugin's settings")
+            elif type(value) is not type(settings[name].get("default")):
+                problems.append(f"{where}: enabledWhen gives {name!r} a value of another type than its default")
         if row.get("kind") not in ROW_KINDS:
             problems.append(f"{where}: kind is one of {', '.join(ROW_KINDS)}")
         if not row.get("page"):
