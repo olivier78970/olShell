@@ -216,6 +216,7 @@ Singleton {
     key: "pluginInstall",
     category: "userPlugins",
     kind: "path",
+    browse: "folder",
     label: I18n.tr("settings.plugins.install"),
     tooltip: I18n.tr("settings.plugins.install.tooltip"),
     placeholder: Plugins.installing !== "" ? I18n.tr("settings.plugins.install.running", Plugins.installing) : I18n.tr("settings.plugins.install.placeholder"),
@@ -471,8 +472,8 @@ Singleton {
     { key: "bingWallpapersRow", category: "wallpaper", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.bingWallpapers"), toggles: [
       { key: "bingWallpapers", text: "" }
     ] },
-    { key: "bingWallpaperFolder", category: "wallpaper", kind: "path", label: I18n.tr("settings.bingWallpaperFolder") },
-    { key: "wallpaperFolders", category: "wallpaper", kind: "path", label: I18n.tr("settings.wallpaperFolders"), placeholder: I18n.tr("settings.wallpaperFolders.hint") },
+    { key: "bingWallpaperFolder", category: "wallpaper", kind: "path", browse: "folder", label: I18n.tr("settings.bingWallpaperFolder") },
+    { key: "wallpaperFolders", category: "wallpaper", kind: "path", browse: "folders", label: I18n.tr("settings.wallpaperFolders"), placeholder: I18n.tr("settings.wallpaperFolders.hint") },
     { key: "themeMode", category: "theme", kind: "buttons", label: I18n.tr("settings.themeMode") },
     { key: "themePill", category: "theme", kind: "dropdown", label: I18n.tr("settings.themePill") },
     { key: "themeCarousel", category: "theme", kind: "dropdown", label: I18n.tr("settings.carouselStyle") },
@@ -564,8 +565,8 @@ Singleton {
       { key: "chatAiShellDocs", text: I18n.tr("settings.chatAiTool.shellDocs") },
       { key: "chatAiShellIpc", text: I18n.tr("settings.chatAiTool.shellIpc") }
     ] },
-    { key: "chatAiFolders", category: "chatAiAccess", kind: "path", label: I18n.tr("settings.chatAiFolders"), placeholder: I18n.tr("settings.chatAiExclude.none") },
-    { key: "chatAiExclude", category: "chatAiAccess", kind: "path", label: I18n.tr("settings.chatAiExclude"), placeholder: I18n.tr("settings.chatAiExclude.none") },
+    { key: "chatAiFolders", category: "chatAiAccess", kind: "path", browse: "folders", label: I18n.tr("settings.chatAiFolders"), placeholder: I18n.tr("settings.chatAiExclude.none") },
+    { key: "chatAiExclude", category: "chatAiAccess", kind: "path", browse: "folders", label: I18n.tr("settings.chatAiExclude"), placeholder: I18n.tr("settings.chatAiExclude.none") },
     { key: "chatAiHistory", category: "chatAiHistory", kind: "slider", stepper: true, label: I18n.tr("settings.chatAiHistory"), step: 1, format: v => String(v) },
     { key: "chatAiShowUsageRow", category: "chatAiHistory", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.chatAiShowUsage"), toggles: [
       { key: "chatAiShowUsage", text: "" }
@@ -666,7 +667,7 @@ Singleton {
     { key: "agentDefault", category: "widgetAgent", kind: "dropdown", label: I18n.tr("settings.agentDefault") },
     { key: "agentClick", category: "widgetAgent", kind: "dropdown", label: I18n.tr("settings.agentClick") },
     { key: "agentMiddleClick", category: "widgetAgent", kind: "dropdown", label: I18n.tr("settings.agentMiddleClick") },
-    { key: "agentFolder", category: "widgetAgent", kind: "path", label: I18n.tr("settings.agentFolder") },
+    { key: "agentFolder", category: "widgetAgent", kind: "path", browse: "folder", label: I18n.tr("settings.agentFolder") },
     { key: "agentFloatingRow", category: "widgetAgent", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.agentFloating"), toggles: [
       { key: "agentFloating", text: "" }
     ] },

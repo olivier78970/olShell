@@ -366,6 +366,7 @@ Python helpers the QML runs through `Process`.
 - [`default-apps.py`](../scripts/default-apps.py): Lists and sets the default applications, by kind, for the settings' Default apps.
 - [`default-search-engine.py`](../scripts/default-search-engine.py): Prints the default browser's default search engine, as JSON.
 - [`favicon.py`](../scripts/favicon.py): Finds the icons of web sites and keeps them in a folder, for the web apps.
+- [`file-picker.py`](../scripts/file-picker.py): Opens the system file picker and prints the file or folder chosen.
 - [`grok-usage.py`](../scripts/grok-usage.py): Prints the Grok plan of the Grok Build login and its usage limit, for the agent bar widget.
 - [`kilo-connections.py`](../scripts/kilo-connections.py): Prints the services Kilo Code is connected to, for the agent bar widget.
 - [`list-shortcuts.py`](../scripts/list-shortcuts.py): Lists the Hyprland config's shortcuts with the Super key, as JSON.
