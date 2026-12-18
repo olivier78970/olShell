@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick3D
+import QtQuick3D.Helpers
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
@@ -77,6 +78,9 @@ Item {
   readonly property bool facesOpaque: (Settings.pluginValue("cube.opacity") ?? 100) >= 100
   // The same for the top and bottom (the setting cube.capOpacity).
   readonly property real capOpacity: 1 - (1 - (Settings.pluginValue("cube.capOpacity") ?? 100) / 100) * root.zoom
+  // Whether the top and bottom are opaque: their setting at 100 % (see
+  // facesOpaque), whatever the faces' own.
+  readonly property bool capsOpaque: (Settings.pluginValue("cube.capOpacity") ?? 100) >= 100
   // The color of the top and bottom: the theme's (its pills'), or the
   // one chosen (the settings cube.capThemeColor and cube.capColor).
   readonly property color capColor: Settings.pluginValue("cube.capThemeColor") === false
@@ -349,13 +353,12 @@ Item {
     Node {
       eulerRotation.y: -root.angle
 
-      // The cube's top and bottom, while it is `capped`: each one flat
-      // square over the cube's outline (each face's two edges in turn,
-      // straight across the gaps when spaced), showing that outline in
-      // `capColor` and nothing around it, so every point of it is
-      // drawn once and it is evenly see-through with the faces. In a
-      // Repeater3D emptied with the faces, for the same reason (its picture
-      // is a 2D item in a 3D texture too).
+      // The cube's top and bottom, while it is `capped`: each one a flat
+      // polygon, the cube's outline (each face's two edges in turn, straight
+      // across the gaps when spaced), showing `capColor` or the picture, so
+      // every point of it is drawn once and it is evenly see-through with the
+      // faces. In a Repeater3D emptied with the faces, for the same reason
+      // (its picture is a 2D item in a 3D texture too).
       Repeater3D {
         model: root.active && root.capped ? [1, -1] : []
 
@@ -373,46 +376,89 @@ Item {
           readonly property var fades: [0, 0.25, 0.5, 0.75, 1].map(along =>
             root.fadeAt((1 - 2 * along) * radius * towardX, (1 - 2 * along) * radius * towardZ))
           readonly property real farFade: fades[4]
-          // Those two edges in the pictures (whose rows follow the depth by
-          // `modelData`, see capTexture).
+          // Those two edges in the picture (whose rows follow the depth by
+          // `modelData`, see outline).
           readonly property point nearPoint: Qt.point(512 + 512 * towardX, 512 + modelData * 512 * towardZ)
           readonly property point farPoint: Qt.point(512 - 512 * towardX, 512 - modelData * 512 * towardZ)
 
-          source: "#Rectangle"
+          // The outline's corners in capTexture's square of 1024 pixels, a
+          // corner being `radius` from the axis at the square's edge. The
+          // picture's top is the cube's back for the top, its front for the
+          // bottom (turned the other way to face down: measured, the bottom's
+          // picture top points to the front), so its rows follow the depth
+          // by `modelData`. Each corner once: with no space between the
+          // faces, two neighbours share an edge, and a corner listed twice
+          // made a triangle of nothing.
+          readonly property var outline: {
+            const points = []
+            const scale = 512 / radius
+            const half = root.faceWidth / 2
+            const same = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5
+            for (let k = 0; k < root.faceCount; k++) {
+              const angle = k * root.step * Math.PI / 180
+              const x = root.faceDistance * Math.sin(angle)
+              const z = root.faceDistance * Math.cos(angle)
+              // Its edge on the side of the face before, then the one on
+              // the side of the face after.
+              for (const edge of [-1, 1]) {
+                const ex = x + edge * half * Math.cos(angle)
+                const ez = z - edge * half * Math.sin(angle)
+                const point = Qt.point(512 + scale * ex, 512 + modelData * scale * ez)
+                if (points.length === 0 || !same(points[points.length - 1], point)) points.push(point)
+              }
+            }
+            if (points.length > 1 && same(points[0], points[points.length - 1])) points.pop()
+            return points
+          }
+
+          // The outline as a fan of triangles from the axis, in a square of
+          // 100 units (like "#Rectangle", which this replaces) mapping
+          // capTexture's square: a real polygon rather than a square with
+          // its corners cut out, so it can be drawn as an opaque object (a
+          // cut-out one is see-through to Qt, blended with the faces).
+          geometry: ProceduralMesh {
+            positions: [Qt.vector3d(0, 0, 0)].concat(outline.map(point => Qt.vector3d(point.x / 1024 * 100 - 50, 50 - point.y / 1024 * 100, 0)))
+            uv0s: [Qt.vector2d(0.5, 0.5)].concat(outline.map(point => Qt.vector2d(point.x / 1024, 1 - point.y / 1024)))
+            normals: [Qt.vector3d(0, 0, 1)].concat(outline.map(() => Qt.vector3d(0, 0, 1)))
+            indexes: outline.reduce((list, point, i) => list.concat([0, i + 1, (i + 1) % outline.length + 1]), [])
+          }
           // On the faces' top (or bottom) edge, or as far again as the faces
           // are spaced (the setting cube.capGap).
           position: Qt.vector3d(0, modelData * (root.faceHeight / 2 + (Settings.pluginValue("cube.capGap") === true ? root.gap : 0)), 0)
           // Facing out: up for the top, down for the bottom.
           eulerRotation.x: -90 * modelData
           scale: Qt.vector3d(2 * radius / 100, 2 * radius / 100, 1)
-          materials: DefaultMaterial {
-            lighting: DefaultMaterial.NoLighting
+          materials: PrincipledMaterial {
+            lighting: PrincipledMaterial.NoLighting
             opacity: root.capOpacity
             // Seen from either side: the bottom from above (and the top from
             // below) through the gaps and see-through faces.
             cullMode: Material.NoCulling
-            // Its cut-out (opacityMap) makes it a see-through object, which
-            // hides nothing behind it: while it is opaque, its opaque part
-            // (the outline, not the corners around it) hides what is behind,
-            // so see-through faces don't show through it.
-            depthDrawMode: root.capOpacity >= 1 ? Material.OpaquePrePassDepthDraw : Material.OpaqueOnlyDepthDraw
-            // The picture, or the outline's own color.
-            diffuseMap: root.capImage !== "" ? pictureTexture : capTexture
-            // Nothing drawn around the polygon.
-            opacityMap: capTexture
-            opacityChannel: Material.A
+            // Opaque at 100 %, whatever its picture's alpha (see CubeFace's
+            // alphaMode): it then hides what is behind it, and isn't blended
+            // with the see-through faces, whatever their opacity. Else
+            // blended, at its own opacity.
+            alphaMode: root.capsOpaque ? PrincipledMaterial.Opaque : PrincipledMaterial.Blend
+            baseColorMap: capTexture
           }
 
-          // The picture, cropped to the square (so not stretched) the
-          // outline's picture covers too.
+          // The outline's color or the picture (cropped to the square, so not
+          // stretched), faded by depth, darker toward the far edge.
           Texture {
-            id: pictureTexture
+            id: capTexture
             sourceItem: Item {
               width: 1024
               height: 1024
 
+              Rectangle {
+                anchors.fill: parent
+                visible: root.capImage === ""
+                color: root.capColor
+              }
+
               Image {
                 anchors.fill: parent
+                visible: root.capImage !== ""
                 source: root.capImage !== "" ? "file://" + root.capImage : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
@@ -420,7 +466,6 @@ Item {
                 sourceSize.height: 1024
               }
 
-              // Faded by depth, darker toward the far edge.
               Shape {
                 anchors.fill: parent
                 visible: farFade > 0
@@ -443,73 +488,6 @@ Item {
                   PathRectangle {
                     width: 1024
                     height: 1024
-                  }
-                }
-              }
-            }
-          }
-
-          Texture {
-            id: capTexture
-            // The outline, through each face's two edges, a corner being
-            // `radius` from the axis at the picture's edge. The picture's top
-            // is the cube's back for the top, its front for the bottom (turned
-            // the other way to face down: measured, the bottom's picture top
-            // points to the front), so its rows follow the depth by
-            // `modelData`.
-            sourceItem: Item {
-              width: 1024
-              height: 1024
-
-              Shape {
-                anchors.fill: parent
-                preferredRendererType: Shape.CurveRenderer
-
-                ShapePath {
-                  // Faded by depth, darker toward the far edge.
-                  fillGradient: LinearGradient {
-                    x1: nearPoint.x
-                    y1: nearPoint.y
-                    x2: farPoint.x
-                    y2: farPoint.y
-                    GradientStop { position: 0; color: Qt.tint(root.capColor, Qt.rgba(root.fadeColor.r, root.fadeColor.g, root.fadeColor.b, fades[0])) }
-                    GradientStop { position: 0.25; color: Qt.tint(root.capColor, Qt.rgba(root.fadeColor.r, root.fadeColor.g, root.fadeColor.b, fades[1])) }
-                    GradientStop { position: 0.5; color: Qt.tint(root.capColor, Qt.rgba(root.fadeColor.r, root.fadeColor.g, root.fadeColor.b, fades[2])) }
-                    GradientStop { position: 0.75; color: Qt.tint(root.capColor, Qt.rgba(root.fadeColor.r, root.fadeColor.g, root.fadeColor.b, fades[3])) }
-                    GradientStop { position: 1; color: Qt.tint(root.capColor, Qt.rgba(root.fadeColor.r, root.fadeColor.g, root.fadeColor.b, fades[4])) }
-                  }
-                  strokeWidth: -1
-                  strokeColor: "transparent"
-                  // Filled whichever way round its points go (the bottom's
-                  // run the other way, mirrored).
-                  fillRule: ShapePath.WindingFill
-
-                  PathPolyline {
-                    // Each corner once: with no space between the faces, two
-                    // neighbours share an edge, and a corner listed twice in
-                    // a row (or the start listed again at the end: a filled
-                    // shape closes itself) left a triangle of it unfilled.
-                    path: {
-                      const points = []
-                      const scale = 512 / radius
-                      const half = root.faceWidth / 2
-                      const same = (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5
-                      for (let k = 0; k < root.faceCount; k++) {
-                        const angle = k * root.step * Math.PI / 180
-                        const x = root.faceDistance * Math.sin(angle)
-                        const z = root.faceDistance * Math.cos(angle)
-                        // Its edge on the side of the face before, then the
-                        // one on the side of the face after.
-                        for (const edge of [-1, 1]) {
-                          const ex = x + edge * half * Math.cos(angle)
-                          const ez = z - edge * half * Math.sin(angle)
-                          const point = Qt.point(512 + scale * ex, 512 + modelData * scale * ez)
-                          if (points.length === 0 || !same(points[points.length - 1], point)) points.push(point)
-                        }
-                      }
-                      if (points.length > 1 && same(points[0], points[points.length - 1])) points.pop()
-                      return points
-                    }
                   }
                 }
               }
