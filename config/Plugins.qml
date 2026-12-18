@@ -410,6 +410,9 @@ Singleton {
       Object.assign(made, { step: row.step ?? 1, format: value => prefix + Number(value).toFixed(decimals) + unit })
     }
     if (row.positionIcon) made.positionIcon = true
+    // A text row with a button opening the system file picker ("file" or
+    // "folder").
+    if (row.kind === "text" && ["file", "folder"].includes(row.browse)) made.browse = row.browse
     // Greyed out unless the plugin's settings it names have the values it
     // gives (`enabledWhen`: { name: value }).
     if (row.enabledWhen && typeof row.enabledWhen === "object") {

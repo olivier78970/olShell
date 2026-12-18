@@ -1,6 +1,8 @@
 ## Settings
 
 The gear icon in the left part of the bar, or `quickshell -p . ipc call settings toggle` (bind it to a key), opens a settings panel where the look of the shell can be adjusted live; every change applies immediately and is remembered in `config/Settings.json` (git-ignored; the language is remembered as before).
+The fields holding a file or a folder (the wallpaper folders, the agent's working folder, the chat AI's folders, a plugin to install, the screenshot folder, the cube's pictures) end with a folder button opening the system file picker (the desktop portal's, else zenity's); the settings panel hides while it is open. For a list of folders, the folder picked is added to the list. A cross before the button empties the field (a folder that can't be empty, like the agent's working folder or the screenshot folder, goes back to its default instead, and shows no cross while it holds its default).
+
 The settings, with their range:
 
 | Category | Setting | Range | Default |

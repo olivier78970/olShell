@@ -1004,6 +1004,58 @@ ModalPanel {
   // The row being typed into (its key, "" for none): a text field has the
   // keyboard then, and the panel's own keys are off.
   property string editKey: ""
+
+  // The row the system file picker is choosing a value for (null while it is
+  // closed). The panel hides while the picker is open, so the picker gets the
+  // keyboard, and comes back as it was once it closes.
+  property var browsing: null
+
+  // Opens the file picker for `row` (a field with a `browse`: "file",
+  // "folder", or "folders" for a comma-separated list, which the folder
+  // picked is added to), starting where its value points.
+  function browseFor(row) {
+    if (filePicker.running) return
+    root.editKey = ""
+    root.browsing = row
+    const current = row.submit ? "" : String(Settings.get(row.key) ?? "")
+    filePicker.command = ["python3", Quickshell.shellPath("scripts/file-picker.py"), row.browse === "file" ? "file" : "folder", row.label, current]
+    SettingsPanelState.resuming = true
+    SettingsPanelState.visible = false
+    filePicker.running = true
+  }
+
+  // Gives the row being browsed for the path picked.
+  function applyPicked(path) {
+    const row = root.browsing
+    if (!row || path === "") return
+    if (row.submit) {
+      row.submit(path)
+      return
+    }
+    if (row.browse === "folders") {
+      const listed = String(Settings.get(row.key) ?? "").split(",").map(part => part.trim()).filter(part => part !== "")
+      if (!listed.includes(path)) listed.push(path)
+      Settings.set(row.key, listed.join(", "))
+    } else {
+      Settings.set(row.key, path)
+    }
+  }
+
+  // The file picker (scripts/file-picker.py): prints the path picked, or
+  // nothing when it is closed without a choice.
+  Process {
+    id: filePicker
+    stdout: StdioCollector {
+      onStreamFinished: root.applyPicked(text.trim())
+    }
+    stderr: StdioCollector {
+      onStreamFinished: if (text.trim() !== "") console.warn("file-picker:", text.trim())
+    }
+    onExited: {
+      SettingsPanelState.visible = true
+      Qt.callLater(() => root.browsing = null)
+    }
+  }
   // Whether what the keys are on in the selected row (a field, a button) is
   // marked: not once typing in a field ends (Enter, Escape), so the field
   // doesn't look still active, until the keys move or another row is picked
@@ -2045,6 +2097,14 @@ ModalPanel {
                 editing: row.modelData.kind === "path" && root.editKey === row.modelData.key
                 onActivated: root.selected = row.index
                 onEditRequested: root.editKey = row.modelData.key
+                browse: row.modelData.browse ?? ""
+                onBrowseRequested: root.browseFor(row.modelData)
+                // Only while emptying it changes something: what a setting
+                // that can't be empty is given then (its default) may be
+                // what it already holds.
+                clearable: row.modelData.kind === "path" && !row.modelData.submit && (row.modelData.browse ?? "") !== ""
+                  && String(Settings.valid(row.modelData.key, "")) !== String(Settings.get(row.modelData.key))
+                onClearRequested: Settings.set(row.modelData.key, "")
                 onCommitted: text => {
                   if (root.editKey === row.modelData.key) root.editKey = ""
                   if (row.modelData.key === "profileSave") Profiles.save(text)

@@ -33,6 +33,7 @@
       "key": "dir",
       "page": "general",
       "kind": "text",
+      "browse": "folder",
       "label": "settings.screenshotDir"
     }
   ]

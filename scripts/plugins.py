@@ -647,6 +647,8 @@ def problems_of(path, core, taken):
             text(row["title"], where)
         if row.get("kind") == "text" and not isinstance(settings.get(row.get("key"), {}).get("default"), str):
             problems.append(f"{where}: a text row is for a text setting")
+        if "browse" in row and (row.get("kind") != "text" or row["browse"] not in ("file", "folder")):
+            problems.append(f"{where}: browse is \"file\" or \"folder\", on a text row")
         choices = settings.get(row.get("key"), {}).get("choices")
         if row.get("kind") in ("dropdown", "buttons") and isinstance(choices, list):
             prefix = row.get("optionPrefix")

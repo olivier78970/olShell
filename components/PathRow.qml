@@ -16,6 +16,10 @@ import qs.config
 // in `overlayHost`: Up/Down move through it, Enter or a click picks one
 // (the field then holds the prefix and the name, and is committed), Tab only
 // fills it in. With no completions at all, the list says `completionEmptyText`.
+// With a `browse` of "file", "folder" or "folders" (a list), a folder button at the end of the
+// field emits `browseRequested`: the owner opens the system file picker and
+// sets the value to what is picked. A cross before it, while there is a
+// value and `clearable`, emits `clearRequested`, for the owner to empty it.
 Item {
   id: root
 
@@ -36,6 +40,12 @@ Item {
   property var completions: []
   property string completionEmptyText: ""
   property Item overlayHost: null
+  // What the folder button picks: "file", "folder", "folders" (one more
+  // folder for a list), or "" for no button.
+  property string browse: ""
+  // Whether emptying the field would change it (a folder that can't be
+  // empty goes back to its default instead, which it may already be).
+  property bool clearable: true
 
   // What the field holds as typed, kept in step with it.
   property string typed: ""
@@ -76,6 +86,8 @@ Item {
   signal screenPickStarted()
   signal screenPickFinished()
   signal editRequested()
+  signal browseRequested()
+  signal clearRequested()
   signal activated()
   // The row wants keyboard focus back to the owner (editing ended).
   signal released()
@@ -161,8 +173,8 @@ Item {
     ThemedText {
       anchors.left: swatchDot.visible ? swatchDot.right : parent.left
       anchors.leftMargin: swatchDot.visible ? 8 : 12
-      anchors.right: parent.right
-      anchors.rightMargin: 12
+      anchors.right: clearButton.visible ? clearButton.left : browseButton.visible ? browseButton.left : parent.right
+      anchors.rightMargin: browseButton.visible ? 2 : 12
       anchors.verticalCenter: parent.verticalCenter
       visible: !root.editing
       text: root.value || root.placeholder
@@ -175,8 +187,8 @@ Item {
       id: field
       anchors.left: swatchDot.visible ? swatchDot.right : parent.left
       anchors.leftMargin: swatchDot.visible ? 8 : 12
-      anchors.right: parent.right
-      anchors.rightMargin: 12
+      anchors.right: clearButton.visible ? clearButton.left : browseButton.visible ? browseButton.left : parent.right
+      anchors.rightMargin: browseButton.visible ? 2 : 12
       anchors.verticalCenter: parent.verticalCenter
       visible: root.editing
       clip: true
@@ -238,6 +250,40 @@ Item {
       onClicked: {
         root.activated()
         root.editRequested()
+      }
+    }
+
+    // Opens the system file picker (see `browse`), above the field's own
+    // click area, so a click on it doesn't start typing.
+    IconButton {
+      id: browseButton
+      visible: root.browse !== ""
+      enabled: root.interactive
+      z: 1
+      anchors.right: parent.right
+      anchors.rightMargin: 4
+      anchors.verticalCenter: parent.verticalCenter
+      icon: root.browse === "file" ? "\uF15B" : "\uF07C"
+      sizeScale: 1.1
+      onClicked: {
+        root.activated()
+        root.browseRequested()
+      }
+    }
+
+    // Empties the field, while it holds a value (see `browse`).
+    IconButton {
+      id: clearButton
+      visible: browseButton.visible && root.value !== "" && root.clearable && !root.editing
+      enabled: root.interactive
+      z: 1
+      anchors.right: browseButton.left
+      anchors.verticalCenter: parent.verticalCenter
+      icon: "\uF00D"
+      sizeScale: 1
+      onClicked: {
+        root.activated()
+        root.clearRequested()
       }
     }
 
