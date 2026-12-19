@@ -1715,6 +1715,8 @@ ModalPanel {
 
       Flickable {
         id: scroller
+        // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+        WheelScroll { flickable: scroller }
         anchors.fill: parent
         contentWidth: width
         contentHeight: rowsColumn.height

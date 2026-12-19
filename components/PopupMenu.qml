@@ -351,6 +351,8 @@ Item {
       // Scrolls (mouse wheel, or dragging) when the entries don't all fit.
       Flickable {
         id: flick
+        // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+        WheelScroll { flickable: flick }
         anchors.fill: parent
         anchors.margins: root.padding
         contentWidth: column.implicitWidth

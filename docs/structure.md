@@ -114,6 +114,7 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`ThemedText.qml`](../components/ThemedText.qml): Text styled with the shell's font and text color.
 - [`ToggleRow.qml`](../components/ToggleRow.qml): A label with a row of independent on/off buttons (like bold / italic / underline in a text editor), or of check boxes with `checkBoxes` on.
 - [`ToggleSwitch.qml`](../components/ToggleSwitch.qml): An on/off switch: a track, rounded as the theme's radius setting says, with a knob that slides to the right and fills the track with the…
+- [`WheelScroll.qml`](../components/WheelScroll.qml): Scrolls a panel's list (any Flickable: a ListView, a GridView) with the mouse wheel, in place of Qt's own wheel scrolling, with an…
 
 ### modules/AppSwitcher/
 

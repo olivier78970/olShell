@@ -290,6 +290,8 @@ ModalPanel {
 
       ListView {
         id: list
+        // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+        WheelScroll { flickable: list }
         x: root.horizontal ? root.gutter : 0
         y: root.horizontal ? 0 : root.gutter
         width: parent.width - (root.horizontal ? 2 * root.gutter : 0)

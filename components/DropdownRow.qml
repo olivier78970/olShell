@@ -188,6 +188,8 @@ Item {
 
     ListView {
       id: list
+      // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+      WheelScroll { flickable: list }
       anchors.fill: parent
       anchors.margins: 4
       clip: true

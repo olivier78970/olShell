@@ -670,6 +670,8 @@ ModalPanel {
     // The question asked, what the AI looked at, and its answer.
     Flickable {
       id: answerView
+      // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+      WheelScroll { flickable: answerView }
       width: parent.width
       height: parent.height - titleRow.height - questionBox.height - (statusBox.visible ? statusBox.height + parent.spacing : 0) - parent.spacing * 2
       clip: true
@@ -1159,6 +1161,8 @@ ModalPanel {
 
     ListView {
       id: menuList
+      // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+      WheelScroll { flickable: menuList }
       anchors.fill: parent
       anchors.margins: 4
       clip: true
