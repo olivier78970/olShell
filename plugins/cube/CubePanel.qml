@@ -190,6 +190,7 @@ ModalPanel {
     id: scene
     anchors.fill: parent
     screenName: root.targetScreen?.name ?? ""
+    withPanels: true
     angle: root.angle
     zoom: root.zoom
     covered: root.covered

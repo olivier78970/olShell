@@ -26,6 +26,11 @@ Singleton {
   // Every panel's State, each with a `visible` property (the power
   // confirmation dialog's included).
   readonly property var all: root.builtIn.concat(Plugins.panels)
+  // Whether a panel that leaves the others open is showing (one whose State
+  // has `keepsOthers: true`, like the workspace cube's): the panels, menus
+  // and pop-ups open when it opened stay open under it, so the bar pauses
+  // its focus grab and its click catcher meanwhile (see modules/Bar/Bar.qml).
+  readonly property bool othersKept: root.all.some(panel => panel.visible && panel.keepsOthers === true)
   readonly property var builtIn: [
     WallpaperPanelState, ThemePanelState, LauncherState, SettingsPanelState,
     NotificationCenterState, PowerPanelState, ClockPanelState, ShortcutsPanelState,
@@ -58,6 +63,29 @@ Singleton {
     }
   }
 
+  // What shows where on each screen's panels, menus and pop-ups, for the
+  // workspace cube to draw them on its faces from its picture of the screen:
+  // each bar (its attached panel and its menus) and each panel in a window of
+  // its own registers an object with `screenName` and `areas`, a list of
+  // { x, y, width, height, radii } in the screen's logical pixels, `radii`
+  // being the corners' [topLeft, topRight, bottomLeft, bottomRight].
+  property var areaSources: []
+
+  function registerAreas(source) {
+    root.areaSources = root.areaSources.concat([source])
+  }
+
+  function unregisterAreas(source) {
+    root.areaSources = root.areaSources.filter(s => s !== source)
+  }
+
+  // The areas the panels, menus and pop-ups shown on screen `screenName`
+  // cover (see areaSources).
+  function areasOn(screenName) {
+    return root.areaSources.filter(source => source.screenName === screenName)
+      .reduce((areas, source) => areas.concat(source.areas), [])
+  }
+
   // When each panel (by its place in `all`) last closed, in milliseconds.
   property var closedAt: ({})
 
@@ -85,9 +113,17 @@ Singleton {
 
   // Closes every panel but `panel`, then runs `show` (which makes `panel`
   // visible) once the others have animated away: at once if none was open
-  // lately. A later call replaces one still waiting.
+  // lately. A later call replaces one still waiting. A panel whose State
+  // has `keepsOthers: true` opens at once over the others instead.
   function open(panel, show) {
     if (root.disabled(panel)) return
+    if (panel.keepsOthers === true) {
+      delay.stop()
+      root.pending = null
+      root.pendingPanel = null
+      show()
+      return
+    }
     let wait = 0
     root.all.forEach((other, index) => {
       if (other === panel) return

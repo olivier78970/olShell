@@ -16,6 +16,10 @@ Singleton {
   // Whether a workspace switch animation is playing (CubeSwitch), which
   // keeps it loaded until it ends.
   property bool switching: false
+  // Opens over the panels, menus and pop-ups already open rather than
+  // closing them, so they are still there when the cube closes (see
+  // Panels.open and Panels.othersKept).
+  readonly property bool keepsOthers: true
 
   // Asks the built panel to close with its animation (zooming back into a
   // face); it sets `visible` to false once that is done.
