@@ -120,6 +120,30 @@ Scope {
       // else done meanwhile closes it (see dismissAll).
       readonly property bool anyOpen: root.hosting || popupLayer.grabbing
 
+      // Where its attached panel and its menus show on the screen, for the
+      // workspace cube to draw them on its faces (see Panels.areaSources).
+      QtObject {
+        id: areaSource
+        readonly property string screenName: root.screen?.name ?? ""
+        readonly property var areas: {
+          const areas = []
+          if (root.hosting && panelSlot.frame) {
+            areas.push({ x: panelHole.x, y: panelHole.y, width: panelHole.width, height: panelHole.height,
+              radii: panelSlot.frame.cornerRadii ?? [0, 0, 0, 0] })
+          }
+          if (popupLayer.grabbing) {
+            for (const item of popupLayer.shown) {
+              const radius = Theme.radiusFor(Math.min(item.width, item.height))
+              areas.push({ x: clickCatcher.originX + popupLayer.x + item.x, y: clickCatcher.originY + popupLayer.y + item.y,
+                width: item.width, height: item.height, radii: item.cornerRadii ?? [radius, radius, radius, radius] })
+            }
+          }
+          return areas
+        }
+        Component.onCompleted: Panels.registerAreas(areaSource)
+        Component.onDestruction: Panels.unregisterAreas(areaSource)
+      }
+
       // Closes the open panel and menus.
       function dismissAll() {
         panelSlot.dismissed()
@@ -132,8 +156,9 @@ Scope {
 
         function onRawEvent(event) {
           // (Not while a monitor is turned off or on: its workspace moves to
-          // another monitor, which isn't the user switching.)
-          if (root.anyOpen && event.name === "workspace" && !MonitorLayout.changing) root.dismissAll()
+          // another monitor, which isn't the user switching; nor from a panel
+          // that keeps the others open, like the workspace cube.)
+          if (root.anyOpen && event.name === "workspace" && !MonitorLayout.changing && !root.keptPaused) root.dismissAll()
         }
       }
 
@@ -255,8 +280,11 @@ Scope {
       // click outside by itself, and the grab comes back a moment after it
       // has (grabResume), once that click is over: back during it, the grab
       // took the same click as one outside and closed the panel.
+      // Paused too while a panel keeping the others open (the workspace
+      // cube) takes the keyboard over them, which would end it the same way,
+      // until that panel's window has gone (keptResume).
       HyprlandFocusGrab {
-        active: root.anyOpen && Panels.pickersOpen === 0 && !grabResume.running
+        active: root.anyOpen && Panels.pickersOpen === 0 && !root.keptPaused && !grabResume.running
         windows: [root, clickCatcher]
         onCleared: root.dismissAll()
       }
@@ -266,11 +294,29 @@ Scope {
         interval: 300
       }
 
+      // Whether a panel keeping the others open (the workspace cube) is
+      // showing, or its window is still animating away: the focus grab and
+      // the click catcher wait meanwhile. Back while its window was still
+      // there, the click catcher was under the pointer as Hyprland moved the
+      // keyboard from it, so Hyprland gave it to the window focused last
+      // rather than the one under the pointer, going back to that window's
+      // workspace after the cube had switched to another.
+      readonly property bool keptPaused: Panels.othersKept || keptResume.running
+
+      Timer {
+        id: keptResume
+        interval: Theme.animationDuration + 150
+      }
+
       Connections {
         target: Panels
 
         function onPickersOpenChanged() {
           if (Panels.pickersOpen === 0) grabResume.restart()
+        }
+
+        function onOthersKeptChanged() {
+          if (!Panels.othersKept) keptResume.restart()
         }
       }
 
@@ -306,7 +352,9 @@ Scope {
         // Hidden for a moment as its holes change (see remap).
         property bool remapping: false
 
-        visible: root.anyOpen && !clickCatcher.remapping
+        // (Not while a panel keeping the others open covers the screen: its
+        // clicks are its own; see keptPaused.)
+        visible: root.anyOpen && !clickCatcher.remapping && !root.keptPaused
         screen: root.screen
 
         // Hyprland applies this surface's input region only as it's shown:

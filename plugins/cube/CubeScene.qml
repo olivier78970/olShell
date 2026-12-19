@@ -153,6 +153,16 @@ Item {
 
   // Whether the monitor has a bar, which the faces show.
   readonly property bool withBar: Settings.barShownOn(root.screenName)
+  // Whether the faces show the panels, menus and pop-ups open on the
+  // monitor too (the cube's panel, which leaves them open under it; not the
+  // switching animation nor the settings' preview).
+  property bool withPanels: false
+  // Where those are on the screen, as Panels.areasOn gives them, taken as
+  // the scene becomes active, with the picture of the screen they come from.
+  property var panelAreas: []
+  onActiveChanged: root.panelAreas = root.active && root.withPanels ? Panels.areasOn(root.screenName) : []
+  // Whether the faces need that picture of the screen.
+  readonly property bool needsShot: root.withBar || root.panelAreas.length > 0
   // Where the bar is on the screen, in logical pixels: the strip along its
   // edge as thick as the room it takes.
   readonly property rect barRect: {
@@ -187,14 +197,14 @@ Item {
   readonly property Item barShot: shot
   // Whether that picture has come (or there's no bar to show, or it hasn't
   // come in 300 ms: the cube then shows without it).
-  readonly property bool shotReady: !root.withBar || shot.hasContent || shotTimeout.timedOut
+  readonly property bool shotReady: !root.needsShot || shot.hasContent || shotTimeout.timedOut
 
   // Gives up waiting for the picture after a while.
   Timer {
     id: shotTimeout
     property bool timedOut: false
     interval: 300
-    running: root.active && root.withBar
+    running: root.active && root.needsShot
     onRunningChanged: shotTimeout.timedOut = false
     onTriggered: shotTimeout.timedOut = true
   }
@@ -236,7 +246,7 @@ Item {
     id: shot
     width: root.logicalWidth
     height: root.logicalHeight
-    captureSource: root.active && root.withBar ? (Quickshell.screens.find(screen => screen.name === root.screenName) ?? null) : null
+    captureSource: root.active && root.needsShot ? (Quickshell.screens.find(screen => screen.name === root.screenName) ?? null) : null
     live: false
   }
 

@@ -480,6 +480,20 @@ PanelWindow {
       if (frameWindow.visible) root.focusTarget.forceActiveFocus()
     }
 
+    // Where the panel shows in this window, on the screen, for the
+    // workspace cube to draw it on its faces (see Panels.areaSources); a
+    // panel in a bar is the bar's, and a full-screen one (the cube itself)
+    // covers the screen rather than showing on it.
+    QtObject {
+      id: areaSource
+      readonly property string screenName: root.screen?.name ?? ""
+      readonly property var areas: frameWindow.visible && !root.hostSlot && !root.fullScreen
+        ? [{ x: frameWindow.panelX, y: frameWindow.panelY, width: frame.width, height: frame.height, radii: frame.cornerRadii }]
+        : []
+      Component.onCompleted: Panels.registerAreas(areaSource)
+      Component.onDestruction: Panels.unregisterAreas(areaSource)
+    }
+
     Item {
       id: frame
       // In the bar's slot while an attached panel is open, in frameWindow
@@ -498,6 +512,10 @@ PanelWindow {
       readonly property bool floating: root.onBarFrame
       readonly property var cornersInFrame: root.cornersInFrame
       readonly property real progress: root.progress
+      // Its corners' radii, [topLeft, topRight, bottomLeft, bottomRight],
+      // for the workspace cube drawing it on its faces (see
+      // Panels.areaSources).
+      readonly property var cornerRadii: [body.topLeftRadius, body.topRightRadius, body.bottomLeftRadius, body.bottomRightRadius]
       readonly property real alongOnScreen: root.alongOnScreen
       readonly property bool flushBarStart: root.flushBarStart
       readonly property bool flushBarEnd: root.flushBarEnd

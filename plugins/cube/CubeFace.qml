@@ -171,6 +171,33 @@ Model {
           }
         }
 
+        // The panels, menus and pop-ups open on the monitor as the cube
+        // showed (CubeScene.panelAreas), each cut to its own shape from the
+        // same picture as the bar: they stay open under the cube, on
+        // whichever workspace it goes to.
+        Repeater {
+          model: root.scene.panelAreas
+
+          RoundedClip {
+            required property var modelData
+            x: modelData.x * picture.ratio
+            y: modelData.y * picture.ratio
+            width: modelData.width * picture.ratio
+            height: modelData.height * picture.ratio
+            topLeftRadius: modelData.radii[0] * picture.ratio
+            topRightRadius: modelData.radii[1] * picture.ratio
+            bottomLeftRadius: modelData.radii[2] * picture.ratio
+            bottomRightRadius: modelData.radii[3] * picture.ratio
+
+            ShaderEffectSource {
+              anchors.fill: parent
+              sourceItem: root.scene.barShot
+              sourceRect: Qt.rect(modelData.x, modelData.y, modelData.width, modelData.height)
+              hideSource: true
+            }
+          }
+        }
+
         // The face's number, in a corner, out of the bar's way.
         Rectangle {
           // Not while the face fills the screen, nor in the switching

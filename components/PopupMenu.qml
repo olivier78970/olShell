@@ -230,6 +230,9 @@ Item {
   readonly property bool submenuOnLeft: root.flushSubmenu !== null && root.flushSubmenu.flushRight
   // Room around the entries, on every side.
   readonly property real padding: 8
+  // Its corners' radii, [topLeft, topRight, bottomLeft, bottomRight], for
+  // the workspace cube drawing it on its faces (see Panels.areaSources).
+  readonly property var cornerRadii: [background.topLeftRadius, background.topRightRadius, background.bottomLeftRadius, background.bottomRightRadius]
 
   // The screen frame's edges it stands flush against (no gap), as far as
   // the popup layer keeps it from them or closer (see Bar.qml's
