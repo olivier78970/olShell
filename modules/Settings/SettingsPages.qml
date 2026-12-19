@@ -348,6 +348,7 @@ Singleton {
       { key: "workspacesPerMonitor", text: "" }
     ] },
     { key: "barStyle", category: "bar", kind: "buttons", label: I18n.tr("settings.barStyle") },
+    { key: "barRadius", category: "bar", kind: "slider", same: "barRadiusSame", sameText: I18n.tr("settings.barRadiusSame"), label: I18n.tr("settings.barRadius"), step: 1, format: v => v + " px" },
     { key: "borderWidth", category: "appearance", kind: "slider", label: I18n.tr("settings.borderWidth"), step: 1, format: v => v + " px" },
     { key: "borderOpaqueRow", category: "appearance", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.borderOpaque"), toggles: [
       { key: "borderOpaque", text: "" }

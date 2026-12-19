@@ -107,6 +107,7 @@ Singleton {
     panelGap: [0, 50],
     frameSize: [0, 60],
     frameRadius: [0, 60],
+    barRadius: [0, 60],
     workspaceCount: [1, 20],
     borderWidth: [0, 6],
     fontSize: [10, 32],
@@ -348,6 +349,10 @@ Singleton {
   // and the pills' own backgrounds are transparent. Either way, `opacity`
   // fades whichever background is actually drawn.
   readonly property string barStyle: root.valid("barStyle", file.adapter.barStyle)
+  // The corner radius of the bar's own background in the "full" style, in
+  // pixels, or with barRadiusSame the widgets' own radius (see Theme.barRadius).
+  readonly property int barRadius: root.valid("barRadius", file.adapter.barRadius)
+  readonly property bool barRadiusSame: root.valid("barRadiusSame", file.adapter.barRadiusSame)
   // Width of the outline around surfaces; 0 for none.
   readonly property int borderWidth: root.valid("borderWidth", file.adapter.borderWidth)
   // Whether that outline stays fully opaque instead of fading with the
@@ -1814,6 +1819,8 @@ Singleton {
       property var monitorPositions: Defaults.values.monitorPositions
       property var disabledMonitors: Defaults.values.disabledMonitors
       property string barStyle: Defaults.values.barStyle
+      property int barRadius: Defaults.values.barRadius
+      property bool barRadiusSame: Defaults.values.barRadiusSame
       property int borderWidth: Defaults.values.borderWidth
       property bool borderOpaque: Defaults.values.borderOpaque
       property bool blur: Defaults.values.blur
