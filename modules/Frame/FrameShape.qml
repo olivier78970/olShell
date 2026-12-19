@@ -69,8 +69,8 @@ Item {
       // The edge they grow from is the frame's, on the bar's inward side.
       barAtTop: Theme.barInward === "top"
       barAtLeft: Theme.barInward === "left"
-      // The borders radius, as for the frame's own corners.
-      size: Theme.radiusFor(Theme.barVertical ? width : height)
+      // The frame's radius, as for its own corners.
+      size: Math.min(Theme.frameRadius, (Theme.barVertical ? width : height) / 2)
       // With the bar's side left out, only at an end of the bar that
       // stands over a side band (its margin there narrower than the
       // frame), whose end the curve then rises from.
@@ -81,7 +81,7 @@ Item {
   }
 
   // The frame: its outer rectangle, less the area inside it, whose
-  // corners are rounded by the widget radius (Theme.radius). Filled
+  // corners are rounded by the frame's radius (Theme.frameRadius). Filled
   // between the borders so a translucent color doesn't add up under them.
   Shape {
     id: outer
@@ -96,7 +96,7 @@ Item {
     readonly property color borderColor: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
     readonly property color fill: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
     // The radius of the inner corners, at most half the inside's size.
-    readonly property real radius: Math.max(0, Math.min(Theme.radius, (width - 2 * size) / 2, (height - 2 * size) / 2))
+    readonly property real radius: Math.max(0, Math.min(Theme.frameRadius, (width - 2 * size) / 2, (height - 2 * size) / 2))
 
     ShapePath {
       fillColor: root.barSideOpen ? "transparent" : outer.fill
@@ -173,9 +173,9 @@ Item {
     readonly property real along: Theme.barVertical ? outer.height : outer.width
     readonly property real across: Theme.barVertical ? outer.width : outer.height
     // Its inner corners' radius away from the bar, and the curves joining
-    // the bar: both the borders radius (Theme.radius).
-    readonly property real openRadius: Math.max(0, Math.min(Theme.radius, (outer.along - 2 * outer.size) / 2, (outer.across - outer.size) / 2))
-    readonly property real joinRadius: root.curvedToBar ? Math.max(0, Math.min(Theme.radius, (outer.along - 2 * outer.size) / 2, outer.across - outer.size - outer.openRadius)) : 0
+    // the bar: both the frame's radius (Theme.frameRadius).
+    readonly property real openRadius: Math.max(0, Math.min(Theme.frameRadius, (outer.along - 2 * outer.size) / 2, (outer.across - outer.size) / 2))
+    readonly property real joinRadius: root.curvedToBar ? Math.max(0, Math.min(Theme.frameRadius, (outer.along - 2 * outer.size) / 2, outer.across - outer.size - outer.openRadius)) : 0
 
     // The open frame's outline as an SVG path: `edge` in from its outer
     // edges, the bands' inner edges `inner` in, the corners away from
