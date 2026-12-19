@@ -264,6 +264,14 @@ Scope {
         Region {
           item: besideMask
         }
+
+        Region {
+          item: dockZoneMask
+        }
+
+        Region {
+          item: dockMenuMask
+        }
       }
 
       // An attached panel takes the keyboard while it's open, and a click
@@ -477,7 +485,7 @@ Scope {
         hasBar: true
         // Squared off where an open panel stands in its corners, or a window
         // shown beside it (BarSlots.besidePanel, such as the workspace cube's
-        // preview) does.
+        // preview) or the dock does.
         // (And the popups shown, see PopupMenu's cornersInFrame.) Each
         // squared off as that panel or popup arrives, and round again first
         // thing as it leaves, as its curved joins do (see Theme.joinGrow).
@@ -488,7 +496,8 @@ Scope {
             if (window.screen === root.screen) all = all.concat(weighted(window.cornersInFrame, 1))
           }
           for (const item of popupLayer.shown) all = all.concat(weighted(item.cornersInFrame, Theme.joinGrow(item.progress ?? 1)))
-          return all
+          // (And the dock, in its own window, see BarSlots.inFrameCorners.)
+          return all.concat(BarSlots.inFrameCornersOn(root.screen))
         }
         x: -clickCatcher.originX
         y: -clickCatcher.originY
@@ -751,6 +760,44 @@ Scope {
 
         Component.onCompleted: BarSlots.registerBesideSlot(besideSlot)
         Component.onDestruction: BarSlots.unregisterBesideSlot(besideSlot)
+      }
+
+      // Where the dock is drawn while this window spans the screen and the
+      // screen frame is on (see config/BarSlots.qml's dockSlots and
+      // modules/Dock/Dock.qml's hostSlot): at the screen's top left corner,
+      // the dock placing itself against its edge from it.
+      Item {
+        id: dockSlot
+
+        readonly property var screen: root.screen
+        readonly property bool usable: root.spansScreen
+        readonly property Item content: dockSlot.children.length > 0 ? dockSlot.children[0] : null
+
+        x: -clickCatcher.originX
+        y: -clickCatcher.originY
+
+        Component.onCompleted: BarSlots.registerDockSlot(dockSlot)
+        Component.onDestruction: BarSlots.unregisterDockSlot(dockSlot)
+      }
+
+      // The dock's strip and its open menu there (their rectangles in the
+      // slot, see Dock.qml's `content`), for the input mask above.
+      Item {
+        id: dockZoneMask
+        readonly property rect area: dockSlot.content?.zoneRect ?? Qt.rect(0, 0, 0, 0)
+        x: dockSlot.x + dockZoneMask.area.x
+        y: dockSlot.y + dockZoneMask.area.y
+        width: dockZoneMask.area.width
+        height: dockZoneMask.area.height
+      }
+
+      Item {
+        id: dockMenuMask
+        readonly property rect area: dockSlot.content?.menuRect ?? Qt.rect(0, 0, 0, 0)
+        x: dockSlot.x + dockMenuMask.area.x
+        y: dockSlot.y + dockMenuMask.area.y
+        width: dockMenuMask.area.width
+        height: dockMenuMask.area.height
       }
 
       // That content's rectangle, for the input mask above.
