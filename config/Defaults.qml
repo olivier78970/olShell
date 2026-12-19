@@ -30,6 +30,8 @@ Singleton {
     panelGap: 0,
     frameSize: 0,
     frameBarSide: true,
+    frameRadius: 10,
+    frameRadiusSame: true,
     curvedJoins: true,
     curvedJoinsRadius: 20,
     curvedJoinsRadiusSame: false,

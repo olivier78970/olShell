@@ -106,6 +106,7 @@ Singleton {
     barMarginRight: [0, 300],
     panelGap: [0, 50],
     frameSize: [0, 60],
+    frameRadius: [0, 60],
     workspaceCount: [1, 20],
     borderWidth: [0, 6],
     fontSize: [10, 32],
@@ -292,6 +293,11 @@ Singleton {
   // Whether that frame also runs along the bar's side of the screen (past
   // the bar), or only along the three others, up to the bar.
   readonly property bool frameBarSide: root.valid("frameBarSide", file.adapter.frameBarSide)
+  // The radius of that frame's inner corners and of its curves into the bar,
+  // in pixels, or with frameRadiusSame the widgets' own radius (see
+  // Theme.frameRadius).
+  readonly property int frameRadius: root.valid("frameRadius", file.adapter.frameRadius)
+  readonly property bool frameRadiusSame: root.valid("frameRadiusSame", file.adapter.frameRadiusSame)
   // Whether surfaces flush against each other join with concave corners
   // (see components/Fillet.qml): the panels attached to the bar and the
   // widgets' menus and tooltips curve out of it (in the "full" bar style),
@@ -1796,6 +1802,8 @@ Singleton {
       property int panelGap: Defaults.values.panelGap
       property int frameSize: Defaults.values.frameSize
       property bool frameBarSide: Defaults.values.frameBarSide
+      property int frameRadius: Defaults.values.frameRadius
+      property bool frameRadiusSame: Defaults.values.frameRadiusSame
       property bool curvedJoins: Defaults.values.curvedJoins
       property int curvedJoinsRadius: Defaults.values.curvedJoinsRadius
       property bool curvedJoinsRadiusSame: Defaults.values.curvedJoinsRadiusSame

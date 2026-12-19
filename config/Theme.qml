@@ -27,6 +27,10 @@ Singleton {
   readonly property int panelGap: Settings.panelGap
   readonly property int frameSize: Settings.frameSize
   readonly property bool frameBarSide: Settings.frameBarSide
+  // The radius of the screen frame's inner corners and of its curves into
+  // the bar (modules/Frame/FrameShape.qml): the widgets' radius, or one of
+  // its own.
+  readonly property int frameRadius: Settings.frameRadiusSame ? radius : Settings.frameRadius
   // Whether the screen frame touches the bar's inward edge (see
   // modules/Frame/ScreenFrame.qml): it's on, there's no gap, and the bar
   // stays put. They then join like the bar and an attached panel.

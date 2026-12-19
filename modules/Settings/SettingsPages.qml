@@ -424,6 +424,7 @@ Singleton {
     { key: "frameBarSideRow", category: "appearance", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.frameBarSide"), toggles: [
       { key: "frameBarSide", text: "" }
     ] },
+    { key: "frameRadius", category: "appearance", kind: "slider", same: "frameRadiusSame", sameText: I18n.tr("settings.frameRadiusSame"), label: I18n.tr("settings.frameRadius"), step: 1, format: v => v + " px" },
     { key: "panelGap", category: "appearance", kind: "slider", label: I18n.tr("settings.panelGap"), step: 1, format: v => v + " px" },
     { key: "curvedJoinsRow", category: "appearance", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.curvedJoins"), toggles: [
       { key: "curvedJoins", text: "" }
