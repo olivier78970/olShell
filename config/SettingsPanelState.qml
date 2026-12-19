@@ -23,10 +23,14 @@ Singleton {
   // While the panel is open, what it shows, for plugins to follow (a preview
   // beside it): the id of the page whose settings are shown (the picked
   // widget's or panel's on those tabs), "" while closed; the screen it is on
-  // and its width. Set by the panel.
+  // and its width, where its left edge stands on that screen, and whether
+  // it's drawn in the bar's window (see ModalPanel's hostSlot). Set by the
+  // panel.
   property string shownPage: ""
   property string screenName: ""
   property real panelWidth: 0
+  property real panelX: 0
+  property bool inBar: false
 
   function toggle() {
     // Asked again while it is still waiting to open: cancel that.

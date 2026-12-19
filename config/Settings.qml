@@ -105,6 +105,7 @@ Singleton {
     barMarginLeft: [0, 300],
     barMarginRight: [0, 300],
     panelGap: [0, 50],
+    frameSize: [0, 60],
     workspaceCount: [1, 20],
     borderWidth: [0, 6],
     fontSize: [10, 32],
@@ -285,6 +286,12 @@ Singleton {
   // under it; a submenu and its menu; and the pop-ups between themselves. 0 keeps them flush, their borders
   // overlapping (and lets them join with curves, see curvedJoins).
   readonly property int panelGap: root.valid("panelGap", file.adapter.panelGap)
+  // The thickness of the frame drawn along the screen's edges (see
+  // modules/Frame/ScreenFrame.qml), in pixels: 0 draws none.
+  readonly property int frameSize: root.valid("frameSize", file.adapter.frameSize)
+  // Whether that frame also runs along the bar's side of the screen (past
+  // the bar), or only along the three others, up to the bar.
+  readonly property bool frameBarSide: root.valid("frameBarSide", file.adapter.frameBarSide)
   // Whether surfaces flush against each other join with concave corners
   // (see components/Fillet.qml): the panels attached to the bar and the
   // widgets' menus and tooltips curve out of it (in the "full" bar style),
@@ -1787,6 +1794,8 @@ Singleton {
       property int barMarginLeft: Defaults.values.barMarginLeft
       property int barMarginRight: Defaults.values.barMarginRight
       property int panelGap: Defaults.values.panelGap
+      property int frameSize: Defaults.values.frameSize
+      property bool frameBarSide: Defaults.values.frameBarSide
       property bool curvedJoins: Defaults.values.curvedJoins
       property int curvedJoinsRadius: Defaults.values.curvedJoinsRadius
       property bool curvedJoinsRadiusSame: Defaults.values.curvedJoinsRadiusSame

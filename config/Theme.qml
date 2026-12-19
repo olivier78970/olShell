@@ -25,9 +25,40 @@ Singleton {
   readonly property int barMarginTop: Settings.barMarginTop
   readonly property int barMarginBottom: Settings.barMarginBottom
   readonly property int panelGap: Settings.panelGap
+  readonly property int frameSize: Settings.frameSize
+  readonly property bool frameBarSide: Settings.frameBarSide
+  // Whether the screen frame touches the bar's inward edge (see
+  // modules/Frame/ScreenFrame.qml): it's on, there's no gap, and the bar
+  // stays put. They then join like the bar and an attached panel.
+  readonly property bool frameTouchesBar: frameSize > 0 && panelGap <= 0 && !barAutoHide
+  // Whether the frame's band runs past the bar (Theme.frameBarSide), between
+  // it and what's attached to it: those then meet the frame's inner edge as
+  // they would the bar's (see attachOffset).
+  readonly property bool frameUnderPanels: frameSize > 0 && frameBarSide && !barAutoHide
   // How long an animation takes (a bar widget's popup sliding out or back
   // in), in ms: 0, so things snap instead, with animations turned off.
   readonly property int animationDuration: Settings.animations ? Settings.animationDuration : 0
+  // The last part of a surface's animation in, in time, over which its
+  // curved joins grow in, and the frame's or the bar's corners beside it
+  // square off: they appear as it arrives (and go first as it leaves).
+  readonly property real joinTail: 0.25
+  // The same for the joins along an edge facing the way it slides (the
+  // bar's, say, beside a panel sliding down from a top bar): they grow in
+  // place rather than coming in with the slide, and over that quarter alone
+  // seemed to appear at once.
+  readonly property real joinTailFacing: 0.5
+
+  // How far those joins have grown for a surface at `progress` (from 0 to
+  // 1): 0 until the last part of its animation (the longer one with
+  // `facing`), 1 once it's all there, easing in and out of it. The surfaces
+  // ease their progress out (Easing.OutCubic), so the time is read back
+  // from it first: most of the progress is covered early on.
+  function joinGrow(progress, facing) {
+    const tail = facing ? joinTailFacing : joinTail
+    const time = 1 - Math.cbrt(Math.max(0, 1 - progress))
+    const t = Math.max(0, Math.min(1, (time - (1 - tail)) / tail))
+    return t * t * (3 - 2 * t)
+  }
   // Whether surfaces join with curves: turned on, and only without borders
   // (a border would run along the curve and the bar's edge both).
   readonly property bool curvedJoins: Settings.curvedJoins && Settings.borderWidth === 0
@@ -105,6 +136,30 @@ Singleton {
   // width so the two borders overlap instead of doubling up.
   function panelOffset() {
     return panelGap > 0 ? panelGap : -borderWidth
+  }
+
+  // How far a surface attached to the bar (a panel, a widget's menu, the
+  // notification pop-ups) sits from the bar's edge: panelOffset() from the
+  // bar, or with the screen frame's band past the bar, panelOffset() from
+  // that band's inner edge (the band itself panelOffset() from the bar).
+  function attachOffset() {
+    return panelOffset() + (frameUnderPanels ? frameSize + panelOffset() : 0)
+  }
+
+  // How far a surface placed against the screen frame (a panel, the
+  // notification pop-ups) sits from the screen's `edge` while the frame is
+  // on (see modules/Frame/ScreenFrame.qml): panelOffset() from the frame's
+  // inner edge. On the bar's side of a screen showing the bar (`hasBar`),
+  // that's attachOffset() from the bar while the frame's band runs past it,
+  // or panelOffset() from where the windows start when the band is left out.
+  // An auto-hiding bar comes over the frame, which then runs along that edge.
+  function frameInset(edge, hasBar) {
+    if (hasBar && !barAutoHide && edge === barPosition) {
+      if (!frameBarSide) return barZone() + panelOffset()
+      const near = ({ top: barMarginTop, bottom: barMarginBottom, left: barMarginLeft, right: barMarginRight })[edge]
+      return near + barHeight + attachOffset()
+    }
+    return frameSize + panelOffset()
   }
 
   // Whether `corner` ("topLeft", "topRight", "bottomLeft" or "bottomRight")

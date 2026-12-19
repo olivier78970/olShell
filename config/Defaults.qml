@@ -28,6 +28,8 @@ Singleton {
     barMarginLeft: 5,
     barMarginRight: 5,
     panelGap: 0,
+    frameSize: 0,
+    frameBarSide: true,
     curvedJoins: true,
     curvedJoinsRadius: 20,
     curvedJoinsRadiusSame: false,
