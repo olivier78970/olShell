@@ -115,6 +115,9 @@ Item {
   }
 
   Flickable {
+    id: cardsView
+    // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+    WheelScroll { flickable: cardsView }
     visible: root.players.length > 0
     anchors.fill: parent
     contentHeight: cards.implicitHeight

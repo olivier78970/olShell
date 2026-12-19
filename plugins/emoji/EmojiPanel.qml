@@ -270,6 +270,8 @@ ModalPanel {
 
       GridView {
         id: grid
+        // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+        WheelScroll { flickable: grid }
 
         // The place of the emoji under the mouse, -1 for none. It isn't the
         // current item, as the grid scrolls to show that one whole: a row cut

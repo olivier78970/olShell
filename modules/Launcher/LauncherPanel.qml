@@ -589,6 +589,8 @@ ModalPanel {
     // Results
     ListView {
       id: list
+      // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+      WheelScroll { flickable: list }
       visible: !root.gridMode
       width: parent.width
       height: parent.height - root.chromeHeight + 32
@@ -759,6 +761,8 @@ ModalPanel {
     // glyph with its name or title.
     GridView {
       id: grid
+      // The mouse wheel, with an acceleration and a glide (components/WheelScroll.qml).
+      WheelScroll { flickable: grid }
       visible: root.gridMode
       width: parent.width
       height: list.height
