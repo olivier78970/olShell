@@ -41,8 +41,142 @@ PanelWindow {
   readonly property bool vertical: root.edge === "left" || root.edge === "right"
   // The margin on the near side (between the screen edge and the dock), and
   // on the far one (between the dock and the windows), as the bar's.
-  readonly property int nearMargin: ({ top: Settings.dockMarginTop, bottom: Settings.dockMarginBottom, left: Settings.dockMarginLeft, right: Settings.dockMarginRight })[root.edge]
+  readonly property real nearMargin: root.edgeMargin(root.edge)
   readonly property int farMargin: ({ top: Settings.dockMarginBottom, bottom: Settings.dockMarginTop, left: Settings.dockMarginRight, right: Settings.dockMarginLeft })[root.edge]
+
+  // The screen frame (modules/Frame/ScreenFrame.qml), while it's on: the
+  // dock stands inside it, its margins counted from the frame's inner edge
+  // rather than the screen's (but on the bar's side, where Hyprland lays it
+  // out past the bar already). A side with no margin touches the frame and
+  // joins it as a panel does (see components/ModalPanel.qml's touchedEdges):
+  // over its border, squared on that side, curving out of it with curved
+  // joins, and the frame's own corner it stands in squared off too.
+  readonly property bool onFrame: Theme.frameSize > 0
+  readonly property bool besideBar: Settings.barShownOn(root.screen?.name ?? "") && !Theme.barAutoHide
+  // The dock's margin setting on the screen's `side`.
+  function marginOf(side) {
+    return ({ top: Settings.dockMarginTop, bottom: Settings.dockMarginBottom, left: Settings.dockMarginLeft, right: Settings.dockMarginRight })[side]
+  }
+  // Whether the frame runs along the screen's `side` for the dock.
+  function framedSide(side) {
+    return root.onFrame && !(root.besideBar && side === Theme.barPosition)
+  }
+  // Whether Hyprland lays the window out inside the frame already: one
+  // reserving no room is placed after every reservation, the frame's
+  // included, and one reserving some along with the bar's, before the
+  // frame's (on the Overlay layer, see ScreenFrame.qml's `reserve`).
+  readonly property bool laidOutInFrame: root.exclusiveZone <= 0
+  // How far the dock stands from where it's laid out on the screen's
+  // `side`: its margin, past the frame's band there when that's from the
+  // screen's edge (drawn in the bar's slot, or a window Hyprland lays out
+  // from there), and then with no margin over the frame's border by its
+  // width, as a panel flush against it (Theme.panelOffset). Drawn in the
+  // bar's slot, on the bar's side, past the bar as a panel stands from it.
+  function edgeMargin(side) {
+    const margin = root.marginOf(side)
+    if (root.hosted && !root.framedSide(side) && root.besideBar && side === Theme.barPosition) return Theme.frameInset(side, true) + margin
+    if (!root.framedSide(side) || (root.laidOutInFrame && !root.hosted)) return margin
+    return Math.max(0, Theme.frameSize + (margin > 0 ? margin : -Theme.borderWidth))
+  }
+  // The bar's slot the dock is drawn in while the screen frame is on and
+  // this screen's bar spans it (see Bar.qml's dockSlot): in the bar's own
+  // window, the dock and the frame are blurred together, once, as a panel
+  // against the frame is (a surface of its own, blurred apart, took in the
+  // frame's color along their seam and looked different from it). This
+  // window then draws nothing: it only keeps its room free from the
+  // windows and finds the pointer at its edge.
+  readonly property Item hostSlot: root.onFrame ? BarSlots.dockSlotFor(root.screen) : null
+  readonly property bool hosted: root.hostSlot !== null
+  // Whether the dock reaches the screen's `side`: its own edge, or an end
+  // of it, while it's as long as its edge or in that corner.
+  function reaches(side) {
+    if (side === root.edge) return true
+    const ends = root.vertical ? ["top", "bottom"] : ["left", "right"]
+    return ends.includes(side) && (Settings.dockSize === "full" || root.along === side)
+  }
+  // The screen's sides whose frame the dock touches, with no margin there,
+  // while it reaches them: the frame's bands, and drawn in the bar's slot
+  // with no gap (Settings.panelGap), the band past the bar (as a panel
+  // against the frame touches it, see components/ModalPanel.qml).
+  readonly property var touchedEdges: {
+    if (!root.onFrame) return []
+    return ["top", "bottom", "left", "right"].filter(side => {
+      if (root.marginOf(side) > 0 || !root.reaches(side)) return false
+      if (root.framedSide(side)) return true
+      return root.hosted && root.besideBar && side === Theme.barPosition && Theme.frameBarSide && Theme.panelGap <= 0
+    })
+  }
+  // Whether it touches the bar itself, drawn in its slot with no margin on
+  // the bar's side and no gap, the frame's band left out there
+  // (Theme.frameBarSide off): it then meets the bar as a panel attached to
+  // it does, squared against it and curving out of it, and no curve from
+  // the frame runs toward it.
+  readonly property bool barTouched: root.hosted && root.besideBar && !Theme.frameBarSide && Theme.panelGap <= 0
+    && root.marginOf(Theme.barPosition) <= 0 && root.reaches(Theme.barPosition)
+  // Those sides, and the bar's when it touches it: what its curved joins
+  // don't curve toward, and the corners it squares off.
+  readonly property var blockedEdges: root.barTouched ? root.touchedEdges.concat([Theme.barPosition]) : root.touchedEdges
+  // Whether the dock's `corner` is squared off against the frame or the
+  // bar: on a side it touches.
+  function frameCorner(corner) {
+    return root.blockedEdges.some(side => Theme.cornerOn(corner, side))
+  }
+  // How far the dock has come in, from 0 (hidden) to 1, easing as it slides
+  // and fades (see pill): its curves grow in at the end of it and go first
+  // as it leaves, as a panel's do (Theme.joinGrow).
+  property real revealProgress: root.revealed ? 1 : 0
+
+  Behavior on revealProgress {
+    NumberAnimation { duration: root.revealDuration; easing.type: Easing.OutCubic }
+  }
+
+  // The frame's inner corners the dock stands in, against both its sides
+  // there (or against the bar and a band beside it), touching the frame on
+  // one at least: the frame squares them off too (see
+  // BarSlots.inFrameCorners), as the dock's curves grow in (frameWeight), so
+  // the two meet square.
+  readonly property var cornersInFrame: {
+    const corners = []
+    for (const vertical of ["top", "bottom"]) {
+      for (const side of ["left", "right"]) {
+        if (!root.blockedEdges.includes(vertical) || !root.blockedEdges.includes(side)) continue
+        if (!root.touchedEdges.includes(vertical) && !root.touchedEdges.includes(side)) continue
+        corners.push(vertical + side.charAt(0).toUpperCase() + side.slice(1))
+      }
+    }
+    return corners
+  }
+  readonly property real frameWeight: Theme.joinGrow(root.revealProgress)
+  // The curved joins: one set per side of the frame it touches, and one out
+  // of the bar when it touches it (`bar`), each left out toward another
+  // side it touches or the bar.
+  readonly property var frameJoins: root.blockedEdges.map(side => {
+    const vertical = side === "left" || side === "right"
+    return {
+      edge: side,
+      vertical: vertical,
+      bar: !root.touchedEdges.includes(side),
+      showStart: !root.blockedEdges.includes(vertical ? "top" : "left"),
+      showEnd: !root.blockedEdges.includes(vertical ? "bottom" : "right")
+    }
+  })
+  // How far those curves reach past the dock, and the room the window keeps
+  // for them: along the dock, beside its ends (out of the window's margin
+  // there, see padOf), and past it, away from the edge, for those curving
+  // from a band at one of its ends (outerRoom).
+  readonly property real joinSize: Theme.curvedJoins ? Theme.joinRadius : 0
+  readonly property real joinRoom: root.frameJoins.some(join => join.edge !== root.edge) ? root.joinSize : 0
+  // The room kept inside the window on the screen's `side`, along the dock,
+  // for the curve from the frame beside that end of it.
+  function padOf(side) {
+    const join = root.frameJoins.find(join => join.edge === root.edge)
+    if (!join || side === root.edge) return 0
+    const shown = side === "top" || side === "left" ? join.showStart : join.showEnd
+    return shown ? Math.min(root.joinSize, root.edgeMargin(side)) : 0
+  }
+
+  Component.onCompleted: BarSlots.registerInFrameCorners(root)
+  Component.onDestruction: BarSlots.unregisterInFrameCorners(root)
   // The space around the icons inside the pill, across the dock, and at its
   // ends: what makes the first and last icons as far from the ends as the
   // bar's widgets are from their pill's (Theme.pillPadding), the icons'
@@ -63,7 +197,7 @@ PanelWindow {
   // before the compositor resized the window. It is transparent and takes
   // no pointer.
   property real menuRoom: 0
-  readonly property real outerRoom: Math.max(root.zoomRoom, root.menuRoom)
+  readonly property real outerRoom: Math.max(root.zoomRoom, root.menuRoom, root.joinRoom)
   // The app grid button's glyph next to the applications' icons: its
   // outline this much of an icon.
   readonly property real glyphScale: 0.7
@@ -101,11 +235,21 @@ PanelWindow {
   readonly property real thickness: root.vertical ? pill.width : pill.height
   readonly property real block: root.thickness + (root.autoHide ? root.nearMargin : 0)
   // The margins the dock is inset by inside the window, on each side, while
-  // auto-hiding (the window carries them otherwise).
-  readonly property real insetLeft: root.autoHide && root.edge !== "right" ? Settings.dockMarginLeft : 0
-  readonly property real insetRight: root.autoHide && root.edge !== "left" ? Settings.dockMarginRight : 0
-  readonly property real insetTop: root.autoHide && root.edge !== "bottom" ? Settings.dockMarginTop : 0
-  readonly property real insetBottom: root.autoHide && root.edge !== "top" ? Settings.dockMarginBottom : 0
+  // auto-hiding (the window carries them otherwise, but for the room kept
+  // for the curves from the frame, see padOf).
+  function insetOf(side) {
+    if (side === ({ top: "bottom", bottom: "top", left: "right", right: "left" })[root.edge]) return 0
+    return root.autoHide || root.hosted ? root.edgeMargin(side) : root.padOf(side)
+  }
+  // The window's own margin on the screen's `side` (see anchors).
+  function windowMargin(side) {
+    if (!root.settled || root.autoHide) return 0
+    return root.edgeMargin(side) - root.padOf(side)
+  }
+  readonly property real insetLeft: root.insetOf("left")
+  readonly property real insetRight: root.insetOf("right")
+  readonly property real insetTop: root.insetOf("top")
+  readonly property real insetBottom: root.insetOf("bottom")
   // Whether the pointer is on the dock, at its edge or on an icon's menu,
   // which keeps it shown.
   // A function rather than a bound property: the hover handlers call it as
@@ -229,21 +373,24 @@ PanelWindow {
     left: root.edge !== "right"
     right: root.edge !== "left"
   }
-  margins.top: root.settled && !root.autoHide && root.edge !== "bottom" ? Settings.dockMarginTop : 0
-  margins.bottom: root.settled && !root.autoHide && root.edge !== "top" ? Settings.dockMarginBottom : 0
-  margins.left: root.settled && !root.autoHide && root.edge !== "right" ? Settings.dockMarginLeft : 0
-  margins.right: root.settled && !root.autoHide && root.edge !== "left" ? Settings.dockMarginRight : 0
+  margins.top: root.edge !== "bottom" ? root.windowMargin("top") : 0
+  margins.bottom: root.edge !== "top" ? root.windowMargin("bottom") : 0
+  margins.left: root.edge !== "right" ? root.windowMargin("left") : 0
+  margins.right: root.edge !== "left" ? root.windowMargin("right") : 0
   implicitWidth: root.vertical ? root.block + root.outerRoom : pill.width
   implicitHeight: root.vertical ? pill.height : root.block + root.outerRoom
   // The room kept free from the windows: the pill and the far margin, plus
   // Hyprland's gap while auto-hiding, and only while its space is reserved;
   // none with Settings.dockOverWindows, the dock then floating over them.
+  // Inside the screen frame, less the frame's band, which the frame reserves
+  // itself past the dock's room (Hyprland lays it out after).
   exclusionMode: ExclusionMode.Normal
   exclusiveZone: {
     if (!root.settled || Settings.dockOverWindows) return 0
     if (root.autoHide && !root.spaceReserved) return 0
     const zone = root.thickness + root.farMargin
-    return root.autoHide ? zone + root.hyprGapsOut : zone
+    if (root.autoHide) return zone + root.hyprGapsOut
+    return root.framedSide(root.edge) ? Math.max(0, zone - Theme.frameSize) : zone
   }
   color: "transparent"
   focusable: false
@@ -251,19 +398,37 @@ PanelWindow {
   // pointer, so it can find the dock again; once shown, the dock's strip
   // does too.
   mask: Region {
-    item: root.autoHide && !root.revealed ? hoverStrip : zone
+    item: root.autoHide && !root.revealed ? hoverStrip : root.hosted ? nothing : zone
 
     Region {
       item: root.autoHide ? hoverStrip : nothing
     }
 
     Region {
-      item: menu.shown ? menu : nothing
+      item: menu.shown && !root.hosted ? menu : nothing
     }
   }
 
   Item {
     id: nothing
+  }
+
+  // What the dock draws, its strip and its icon menu: in this window, or
+  // drawn in the bar's slot (see hostSlot), there against the screen's edge,
+  // all along it, as deep as the dock with its near margin and the room
+  // past it (laid out as this window is while auto-hiding).
+  Item {
+    id: content
+    parent: root.hostSlot ?? root.contentItem
+    readonly property real depth: root.thickness + root.nearMargin + root.outerRoom
+    x: root.hosted && root.edge === "right" ? root.screen.width - width : 0
+    y: root.hosted && root.edge === "bottom" ? root.screen.height - height : 0
+    width: !root.hosted ? root.width : root.vertical ? content.depth : root.screen.width
+    height: !root.hosted ? root.height : root.vertical ? root.screen.height : content.depth
+    // The strip's and the open menu's rectangles in the bar's slot, for its
+    // window's input mask (see Bar.qml's dockZoneMask).
+    readonly property rect zoneRect: Qt.rect(content.x + zone.x, content.y + zone.y, zone.width, zone.height)
+    readonly property rect menuRect: menu.shown ? Qt.rect(content.x + menu.x, content.y + menu.y, menu.width, menu.height) : Qt.rect(0, 0, 0, 0)
   }
 
   // Flush with the screen edge, along the whole window, while
@@ -323,9 +488,10 @@ PanelWindow {
         } catch (e) {}
         // The room reserved on the dock's edge (Hyprland lists left, top,
         // right, bottom), but for the dock's own while it is still kept
-        // (during its hide animation).
+        // (during its hide animation), and the screen frame's, whose band
+        // the dock comes out of.
         const reserved = monitor?.reserved?.[["left", "top", "right", "bottom"].indexOf(root.edge)] ?? 0
-        const offset = Math.max(0, reserved - root.exclusiveZone)
+        const offset = Math.max(0, reserved - root.exclusiveZone - (root.framedSide(root.edge) && root.laidOutInFrame ? Theme.frameSize : 0))
         const screen = root.screen
         // On the dock's own monitor, both ways: a monitor next to it, past
         // the edge, is beyond that edge's coordinates too (the dock then kept
@@ -513,10 +679,15 @@ PanelWindow {
   // as the edge changes leave stale sizes).
   Item {
     id: zone
+    parent: content
     readonly property real spanWidth: parent.width - root.insetLeft - root.insetRight
     readonly property real spanHeight: parent.height - root.insetTop - root.insetBottom
-    x: root.vertical ? (root.edge === "right" ? root.outerRoom : 0) : root.insetLeft + (root.along === "left" ? 0 : root.along === "right" ? zone.spanWidth - width : (zone.spanWidth - width) / 2)
-    y: !root.vertical ? (root.edge === "bottom" ? root.outerRoom : 0) : root.insetTop + (root.along === "top" ? 0 : root.along === "bottom" ? zone.spanHeight - height : (zone.spanHeight - height) / 2)
+    // On whole pixels, as the pill's size (see pill): at a fraction, the
+    // pill's side and the curve from the frame or the bar against it (see
+    // frameJoins) each half covered the same pixel, which showed as a thin
+    // line between them.
+    x: Math.round(root.vertical ? (root.edge === "right" ? root.outerRoom : 0) : root.insetLeft + (root.along === "left" ? 0 : root.along === "right" ? zone.spanWidth - width : (zone.spanWidth - width) / 2))
+    y: Math.round(!root.vertical ? (root.edge === "bottom" ? root.outerRoom : 0) : root.insetTop + (root.along === "top" ? 0 : root.along === "bottom" ? zone.spanHeight - height : (zone.spanHeight - height) / 2))
     width: root.vertical ? parent.width - root.outerRoom : pill.width
     height: root.vertical ? pill.height : parent.height - root.outerRoom
 
@@ -552,21 +723,48 @@ PanelWindow {
         }
       }
       // As long as its icons, or with Settings.dockSize "full", as the
-      // whole edge between the margins (see zone).
+      // whole edge between the margins (see zone). Whole pixels, so its
+      // sides sit on pixel edges, as the curved joins beside them do (see
+      // zone's x).
       readonly property bool full: Settings.dockSize === "full"
-      width: !root.vertical && pill.full ? zone.spanWidth : row.implicitWidth + (root.vertical ? root.padding : root.endPadding) * 2
-      height: root.vertical && pill.full ? zone.spanHeight : row.implicitHeight + (root.vertical ? root.endPadding : root.padding) * 2
+      width: Math.ceil(!root.vertical && pill.full ? zone.spanWidth : row.implicitWidth + (root.vertical ? root.padding : root.endPadding) * 2)
+      height: Math.ceil(root.vertical && pill.full ? zone.spanHeight : row.implicitHeight + (root.vertical ? root.endPadding : root.padding) * 2)
       radius: Theme.radiusFor(Math.min(width, height))
       // Its corner on the menu's side, at an end the menu (or its curved
       // join) reaches into, is squared off so the menu flows out of a
-      // straight side (see the menu's joins).
-      topLeftRadius: menu.dockCornerSquared("topLeft") ? 0 : radius
-      topRightRadius: menu.dockCornerSquared("topRight") ? 0 : radius
-      bottomLeftRadius: menu.dockCornerSquared("bottomLeft") ? 0 : radius
-      bottomRightRadius: menu.dockCornerSquared("bottomRight") ? 0 : radius
+      // straight side (see the menu's joins); so are those on a side
+      // touching the screen frame (see touchedEdges).
+      topLeftRadius: menu.dockCornerSquared("topLeft") || root.frameCorner("topLeft") ? 0 : radius
+      topRightRadius: menu.dockCornerSquared("topRight") || root.frameCorner("topRight") ? 0 : radius
+      bottomLeftRadius: menu.dockCornerSquared("bottomLeft") || root.frameCorner("bottomLeft") ? 0 : radius
+      bottomRightRadius: menu.dockCornerSquared("bottomRight") || root.frameCorner("bottomRight") ? 0 : radius
       color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
       border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
       border.width: Theme.borderWidth
+
+      // Curves it out of the screen frame where it touches it, and out of
+      // the bar (in the full bar style, which has an edge to curve from),
+      // see frameJoins, as a panel curves out of them. Growing in as the dock
+      // arrives, and going first as it leaves (see revealProgress), over the
+      // longer part of it on its own edge, which faces the way it slides.
+      Repeater {
+        model: root.frameJoins
+
+        BarFillets {
+          required property var modelData
+          vertical: modelData.vertical
+          barAtTop: modelData.edge === "top"
+          barAtLeft: modelData.edge === "left"
+          showStart: modelData.showStart
+          showEnd: modelData.showEnd
+          size: Math.min(root.joinSize, (modelData.vertical ? width : height) / 2)
+          progress: root.revealProgress
+          facingSlide: modelData.vertical === root.vertical
+          active: Theme.curvedJoins && size > 0 && (!modelData.bar || Theme.barStyle === "full")
+          color: pill.color
+          borderColor: pill.border.color
+        }
+      }
 
       // The cells in a line, or a column on a side edge, the icons `spacing`
       // apart (the cells' own padding is part of it).
@@ -884,6 +1082,7 @@ PanelWindow {
   // look like the dock's. A click on an entry, or anywhere else, closes it.
   Item {
     id: menu
+    parent: content
 
     // The application it's for, its icon, and whether it is pinned.
     property var app: null
@@ -937,7 +1136,7 @@ PanelWindow {
     readonly property real pillX: zone.x + pill.x
     readonly property real pillY: zone.y + pill.y
     // The window's length along the dock, and where the pill starts on it.
-    readonly property real span: root.vertical ? root.height : root.width
+    readonly property real span: root.vertical ? content.height : content.width
     readonly property real pillAlong: root.vertical ? menu.pillY : menu.pillX
     readonly property real length: root.vertical ? menu.height : menu.width
 
@@ -1015,9 +1214,10 @@ PanelWindow {
       id: menuCatcher
 
       // The dock window's own on-screen origin (see its anchors and
-      // margins), to place the menu's hole.
-      readonly property real originX: root.edge === "right" ? root.screen.width - root.margins.right - root.width : root.margins.left
-      readonly property real originY: root.edge === "bottom" ? root.screen.height - root.margins.bottom - root.height : root.margins.top
+      // margins), or where it's drawn in the bar's slot (see hostSlot), to
+      // place the menu's hole.
+      readonly property real originX: root.hosted ? content.x : root.edge === "right" ? root.screen.width - root.margins.right - root.width : root.margins.left
+      readonly property real originY: root.hosted ? content.y : root.edge === "bottom" ? root.screen.height - root.margins.bottom - root.height : root.margins.top
 
       // Hidden for a moment as its hole changes (see remap).
       property bool remapping: false

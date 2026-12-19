@@ -105,6 +105,53 @@ Singleton {
     return root.besideSlots.find(slot => slot.screen === screen && slot.usable) ?? null
   }
 
+  // The slots the dock draws itself in while the screen frame is on (see
+  // Bar.qml's dockSlot and modules/Dock/Dock.qml's hostSlot), one per bar:
+  // in the bar's own window, which draws the frame, so the two are blurred
+  // together. Only given out while that window spans the screen (see
+  // Bar.qml's spansScreen), so all of the dock is inside it.
+  property var dockSlots: []
+
+  function registerDockSlot(slot) {
+    root.dockSlots = root.dockSlots.concat([slot])
+  }
+
+  function unregisterDockSlot(slot) {
+    root.dockSlots = root.dockSlots.filter(s => s !== slot)
+  }
+
+  // The dock slot of `screen`'s bar, or null.
+  function dockSlotFor(screen) {
+    if (!screen || !root.barStays(screen)) return null
+    return root.dockSlots.find(slot => slot.screen === screen && slot.usable) ?? null
+  }
+
+  // Surfaces of their own standing in the screen frame's inner corners (the
+  // dock, see modules/Dock/Dock.qml), for the frame to square those corners
+  // off as it does where a panel stands (see modules/Frame/FrameShape.qml's
+  // squaredCorners). Each is an object with `screen`, `cornersInFrame` (the
+  // corners it stands in) and `frameWeight` (how far it has come in, from 0
+  // to 1); it is added as it's built and removed as it goes.
+  property var inFrameCorners: []
+
+  function registerInFrameCorners(item) {
+    root.inFrameCorners = root.inFrameCorners.concat([item])
+  }
+
+  function unregisterInFrameCorners(item) {
+    root.inFrameCorners = root.inFrameCorners.filter(other => other !== item)
+  }
+
+  // Those of them on `screen`, as FrameShape's squaredCorners entries.
+  function inFrameCornersOn(screen) {
+    const all = []
+    for (const item of root.inFrameCorners) {
+      if (item.screen !== screen) continue
+      for (const corner of item.cornersInFrame ?? []) all.push({ corner: corner, weight: item.frameWeight ?? 1 })
+    }
+    return all
+  }
+
   // Windows shown beside a panel attached to the bar, to be clicked without
   // closing it (a plugin's, like the workspace cube's preview beside the
   // settings): the bar's click catcher leaves a hole over each. Each is an

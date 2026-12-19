@@ -67,6 +67,9 @@ Scope {
         FrameShape {
           anchors.fill: parent
           hasBar: frame.hasBar
+          // Squared off where the dock stands in its corners (see
+          // BarSlots.inFrameCorners).
+          squaredCorners: BarSlots.inFrameCornersOn(frame.modelData)
         }
       }
 
