@@ -679,6 +679,7 @@ ModalPanel {
     if (row.key === "barAutoHideDelay") return Theme.barAutoHide
     if (row.key === "frameBarSideRow") return Theme.frameSize > 0
     if (row.key === "frameRadius") return Theme.frameSize > 0 && !Settings.frameRadiusSame
+    if (row.key === "barRadius") return Theme.barStyle === "full" && !Settings.barRadiusSame
     if (row.key === "dockAutoHideDelay") return Settings.dockAutoHide
     if (row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") return Settings.windowTitleTabs
     if (row.key === "barMonitor") return !Settings.barAllMonitors
@@ -786,6 +787,7 @@ ModalPanel {
     if (row.key === "workspaceCount") return WorkspaceRules.shownCount
     if (row.key === "curvedJoinsRadius") return Theme.joinRadius
     if (row.key === "frameRadius") return Theme.frameRadius
+    if (row.key === "barRadius") return Theme.barRadius
     if (row.key === "windowBorderWidth") return HyprlandWindows.borderSize
     if (row.key === "windowRounding") return HyprlandWindows.rounding
     if (row.key === "windowGapsIn") return HyprlandWindows.gapsIn
@@ -811,6 +813,8 @@ ModalPanel {
     if (row.key === "barAutoHideDelay" && !Theme.barAutoHide) return I18n.tr("settings.barAutoHide.disabledOff")
     if ((row.key === "frameBarSideRow" || row.key === "frameRadius") && Theme.frameSize <= 0) return I18n.tr("settings.frameBarSide.disabled")
     if (row.key === "frameRadius" && Settings.frameRadiusSame) return I18n.tr("settings.frameRadiusSame.disabled")
+    if (row.key === "barRadius" && Theme.barStyle !== "full") return I18n.tr("settings.barRadius.disabled")
+    if (row.key === "barRadius" && Settings.barRadiusSame) return I18n.tr("settings.barRadiusSame.disabled")
     if (row.key === "dockAutoHideDelay" && !Settings.dockAutoHide) return I18n.tr("settings.dockAutoHide.disabledOff")
     if ((row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") && !Settings.windowTitleTabs) return I18n.tr("settings.windowTitleTabHeight.disabled")
     if (row.key === "animationDuration" && !Settings.animations) return I18n.tr("settings.animationDuration.disabled")

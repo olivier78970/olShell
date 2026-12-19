@@ -69,6 +69,9 @@ Singleton {
   // The radius of the curved joins: the widgets' radius, or one of its own.
   readonly property real joinRadius: Settings.curvedJoinsRadiusSame ? radius : Settings.curvedJoinsRadius
   readonly property string barStyle: Settings.barStyle
+  // The corner radius of the bar's own background in the "full" style
+  // (modules/Bar/Bar.qml): the widgets' radius, or one of its own.
+  readonly property int barRadius: Settings.barRadiusSame ? radius : Settings.barRadius
   // Where each OSD goes: the position and distance shared by every OSD, or
   // its own.
   readonly property string volumeOsdPosition: Settings.volumeOsdSame ? Settings.osdPosition : Settings.volumeOsdPosition
@@ -209,6 +212,11 @@ Singleton {
 
   function radiusFor(size) {
     return Math.min(radius, size / 2)
+  }
+
+  // The same for the bar's own background, by barRadius.
+  function barRadiusFor(size) {
+    return Math.min(barRadius, size / 2)
   }
 
   // The same for the curved joins beside an item `size` pixels tall (or

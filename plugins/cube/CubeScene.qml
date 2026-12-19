@@ -192,7 +192,7 @@ Item {
       return Qt.rect(width - Theme.barMarginRight - thickness, Theme.barMarginTop, thickness, height - Theme.barMarginTop - Theme.barMarginBottom)
     return Qt.rect(Theme.barMarginLeft, Theme.barMarginTop, width - Theme.barMarginLeft - Theme.barMarginRight, thickness)
   }
-  readonly property real barRadius: root.barFull ? Theme.radiusFor(Math.min(root.barShape.width, root.barShape.height)) : 0
+  readonly property real barRadius: root.barFull ? Theme.barRadiusFor(Math.min(root.barShape.width, root.barShape.height)) : 0
   // The picture of the screen the bar's strip comes from.
   readonly property Item barShot: shot
   // Whether that picture has come (or there's no bar to show, or it hasn't

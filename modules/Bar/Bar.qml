@@ -616,7 +616,7 @@ Scope {
           Rectangle {
             anchors.fill: parent
             visible: Theme.barStyle === "full"
-            radius: Theme.radiusFor(Math.min(width, height))
+            radius: Theme.barRadiusFor(Math.min(width, height))
             // Squared off where a popup flush with an end of the bar joins
             // it, and along its inward side where the screen frame does.
             topLeftRadius: Theme.flatBarCorner("topLeft", popupLayer.atStartEnd || Theme.frameTouchesBar, popupLayer.atEndEnd || Theme.frameTouchesBar) ? 0 : radius

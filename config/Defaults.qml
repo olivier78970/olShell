@@ -42,6 +42,8 @@ Singleton {
     monitorPositions: ({}),
     disabledMonitors: [],
     barStyle: "full",
+    barRadius: 10,
+    barRadiusSame: true,
     borderWidth: 0,
     borderOpaque: false,
     blur: true,

@@ -84,6 +84,7 @@ The settings, with their range:
 | Top bar | Top bar left margin | 0 – 300 px | 5 |
 | Top bar | Top bar right margin | 0 – 300 px | 5 |
 | Top bar | Bar style | Individual widgets (each pill has its own background) / Full bar (one background behind every widget, the pills' own go transparent) | Individual widgets |
+| Top bar | Bar corner radius (the radius of the bar's own background's corners, those squared off against the screen frame or an attached panel aside; the button beside the value keeps it the same as the borders radius of the widgets, panels and pop-ups, and unpressed it takes a radius of its own; only in the Full bar style) | 0 – 60 px, same as the borders radius | Same as the borders radius (own value 10 px) |
 | Top bar | Top bar opacity | 0 – 100 % (only in the Full bar style) | 60 % |
 | Dock (General tab) | Show the dock (a pill along an edge of the main monitor, or of the monitors picked in **Monitors**: a button opening the launcher as an icon grid, then an icon per open application, with a dot per window; a click focuses the application's window, or its next window when it has the focus already, and a middle click opens a new one. Windows keep clear of it) | on / off (check box) | on |
 | Dock (General tab) | Show the app grid button (the dock's first button, opening the launcher as an icon grid; only while the launcher widget is enabled) | on / off (check box) | on |
