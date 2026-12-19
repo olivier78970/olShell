@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.config
+import qs.modules.Frame
 import qs.services
 
 // The bar, replicated across every connected screen: along the top or bottom
@@ -24,6 +25,11 @@ Scope {
       readonly property bool vertical: Theme.barVertical
       readonly property bool atLeft: Theme.barPosition === "left"
       readonly property bool autoHide: Theme.barAutoHide
+      // Whether the window spans the screen edge to edge, its margins then
+      // padding on barArea instead (see margins below): while auto-hiding,
+      // and while the screen frame is on, which it draws (see `frameShape`)
+      // along with the panels against it.
+      readonly property bool spansScreen: root.autoHide || Theme.frameSize > 0
       // Whether the bar is actually drawn right now: always, unless
       // auto-hide is on and the pointer has been away from it for a bit
       // (postponed while one of its own popups is open, so that doesn't
@@ -34,8 +40,8 @@ Scope {
       // in panelSlot below.
       readonly property bool hosting: panelSlot.frame !== null
       // The bar's own strip: its height (its width, on a side bar), plus the
-      // near margin while auto-hiding (see margins below).
-      readonly property real barBlock: Theme.barHeight + (root.autoHide ? root.nearMargin : 0)
+      // near margin while the window spans the screen (see margins below).
+      readonly property real barBlock: Theme.barHeight + (root.spansScreen ? root.nearMargin : 0)
       // The margin on the near side (between the true screen edge and the
       // bar itself): the one a hovering pointer has to cross to reach it.
       readonly property int nearMargin: ({ top: Theme.barMarginTop, bottom: Theme.barMarginBottom, left: Theme.barMarginLeft, right: Theme.barMarginRight })[Theme.barPosition]
@@ -100,8 +106,11 @@ Scope {
       // A panel opened by IPC while the bar is tucked away brings it back.
       onHostingChanged: {
         if (root.hosting) {
-          hideTimer.stop()
-          root.revealed = true
+          // (Not one only drawn here, against the screen frame.)
+          if (!panelSlot.floating) {
+            hideTimer.stop()
+            root.revealed = true
+          }
           // A panel opening closes any menu still open.
           popupLayer.dismissed()
         }
@@ -139,16 +148,17 @@ Scope {
       // sitting inset by the margins, so hovering into what would otherwise
       // be that gap still counts as reaching for the bar (and the edge the
       // pointer flicks to is actually inside the window, not short of it).
+      // So it does while the screen frame is on, to draw it edge to edge.
       // The margins become padding on barArea instead, below. Otherwise the
       // window carries them itself, same as always: all but the far one,
       // between the bar and the windows (see exclusiveZone).
       // Held at 0 until settings have settled (see `settled`): a margin the
       // window gets while the saved settings are still arriving can be lost,
       // leaving the default margins on the screen for the whole session.
-      margins.top: !root.settled || root.autoHide || Theme.barPosition === "bottom" ? 0 : Theme.barMarginTop
-      margins.bottom: !root.settled || root.autoHide || atTop ? 0 : Theme.barMarginBottom
-      margins.left: !root.settled || root.autoHide || Theme.barPosition === "right" ? 0 : Theme.barMarginLeft
-      margins.right: !root.settled || root.autoHide || atLeft ? 0 : Theme.barMarginRight
+      margins.top: !root.settled || root.spansScreen || Theme.barPosition === "bottom" ? 0 : Theme.barMarginTop
+      margins.bottom: !root.settled || root.spansScreen || atTop ? 0 : Theme.barMarginBottom
+      margins.left: !root.settled || root.spansScreen || Theme.barPosition === "right" ? 0 : Theme.barMarginLeft
+      margins.right: !root.settled || root.spansScreen || atLeft ? 0 : Theme.barMarginRight
 
       // Grows (away from the edge: down or up, or sideways for a side bar)
       // to also hold an open attached panel or
@@ -162,7 +172,9 @@ Scope {
       implicitHeight: vertical ? 0 : root.barBlock + Math.max(root.grownBy, root.neededPast)
       implicitWidth: vertical ? root.barBlock + Math.max(root.grownBy, root.neededPast) : 0
       // How far past the bar the open panel and popups reach right now.
-      readonly property real neededPast: Math.max(root.hosting ? (vertical ? panelSlot.width : panelSlot.height) + Theme.panelOffset() : 0, popupLayer.extent)
+      // (A panel against the screen frame may reach across the whole screen.)
+      readonly property real neededPast: Math.max(!root.hosting ? 0 : panelSlot.floating ? root.roomPast
+        : (vertical ? panelSlot.width : panelSlot.height) + Theme.attachOffset(), popupLayer.extent)
       // Room for the largest panel or popup past the bar: the rest of the
       // screen across the bar's edge. The window grows to it once settled,
       // while nothing is open, so opening the first panel doesn't resize it
@@ -193,7 +205,10 @@ Scope {
         if (!root.settled) return 0
         if (root.autoHide && !root.spaceReserved) return 0
         const zone = Theme.barHeight + root.farMargin
-        return root.autoHide ? zone + root.hyprGapsOut : zone
+        // (Spanning the screen for the frame, the near margin is in the
+        // window rather than outside it.)
+        if (!root.autoHide) return root.spansScreen ? zone + root.nearMargin : zone
+        return zone + root.hyprGapsOut
       }
       color: "transparent"
 
@@ -205,7 +220,9 @@ Scope {
       // An open attached panel takes input too, but not the rest of the
       // (otherwise transparent) width it grows the window by.
       mask: Region {
-        item: (root.autoHide && !root.revealed) ? hoverStrip : fullArea
+        // (Spanning the screen for the frame only, the bar's margins are no
+        // part of it: barArea alone.)
+        item: (root.autoHide && !root.revealed) ? hoverStrip : root.autoHide ? fullArea : barArea
 
         Region {
           item: panelSlot
@@ -213,6 +230,14 @@ Scope {
 
         Region {
           item: popupMask
+        }
+
+        Region {
+          item: noteMask
+        }
+
+        Region {
+          item: besideMask
         }
       }
 
@@ -272,11 +297,11 @@ Scope {
         // The bar window's own on-screen origin (see its anchors and
         // margins above), to place the panel and popups' holes.
         readonly property real originX: Theme.barPosition === "right"
-          ? root.screen.width - (root.autoHide ? 0 : Theme.barMarginRight) - root.width
-          : (root.autoHide ? 0 : Theme.barMarginLeft)
+          ? root.screen.width - (root.spansScreen ? 0 : Theme.barMarginRight) - root.width
+          : (root.spansScreen ? 0 : Theme.barMarginLeft)
         readonly property real originY: Theme.barPosition === "bottom"
-          ? root.screen.height - (root.autoHide ? 0 : Theme.barMarginBottom) - root.height
-          : (root.autoHide ? 0 : Theme.barMarginTop)
+          ? root.screen.height - (root.spansScreen ? 0 : Theme.barMarginBottom) - root.height
+          : (root.spansScreen ? 0 : Theme.barMarginTop)
 
         // Hidden for a moment as its holes change (see remap).
         property bool remapping: false
@@ -393,6 +418,36 @@ Scope {
         }
       }
 
+      // The screen frame, while it's on, drawn in this window under the bar
+      // and the panels and menus against it (see modules/Frame/FrameShape.qml),
+      // over the whole screen: the window spans it then (see spansScreen),
+      // and grows across it once settled (see grownBy). It takes no input
+      // (it's out of the mask above).
+      FrameShape {
+        id: frameShape
+        visible: Theme.frameSize > 0
+        hasBar: true
+        // Squared off where an open panel stands in its corners, or a window
+        // shown beside it (BarSlots.besidePanel, such as the workspace cube's
+        // preview) does.
+        // (And the popups shown, see PopupMenu's cornersInFrame.) Each
+        // squared off as that panel or popup arrives, and round again first
+        // thing as it leaves, as its curved joins do (see Theme.joinGrow).
+        squaredCorners: {
+          const weighted = (corners, weight) => (corners ?? []).map(corner => ({ corner: corner, weight: weight }))
+          let all = weighted(panelSlot.frame?.cornersInFrame, Theme.joinGrow(panelSlot.frame?.progress ?? 1))
+          for (const window of BarSlots.besidePanel) {
+            if (window.screen === root.screen) all = all.concat(weighted(window.cornersInFrame, 1))
+          }
+          for (const item of popupLayer.shown) all = all.concat(weighted(item.cornersInFrame, Theme.joinGrow(item.progress ?? 1)))
+          return all
+        }
+        x: -clickCatcher.originX
+        y: -clickCatcher.originY
+        width: root.screen.width
+        height: root.screen.height
+      }
+
       // Flush with the true screen edge, for the click-through mask above
       // and as a natural resting place once revealed by hovering it slowly.
       Item {
@@ -478,10 +533,10 @@ Scope {
           id: barArea
           // The margins it's inset by, on each side (see above), placed by
           // hand like fullArea.
-          readonly property real insetLeft: root.autoHide && Theme.barPosition !== "right" ? Theme.barMarginLeft : 0
-          readonly property real insetRight: root.autoHide && !atLeft ? Theme.barMarginRight : 0
-          readonly property real insetTop: root.autoHide && Theme.barPosition !== "bottom" ? Theme.barMarginTop : 0
-          readonly property real insetBottom: root.autoHide && !atTop ? Theme.barMarginBottom : 0
+          readonly property real insetLeft: root.spansScreen && Theme.barPosition !== "right" ? Theme.barMarginLeft : 0
+          readonly property real insetRight: root.spansScreen && !atLeft ? Theme.barMarginRight : 0
+          readonly property real insetTop: root.spansScreen && Theme.barPosition !== "bottom" ? Theme.barMarginTop : 0
+          readonly property real insetBottom: root.spansScreen && !atTop ? Theme.barMarginBottom : 0
           x: vertical && !atLeft ? parent.width - width - insetRight : insetLeft
           y: !vertical && !atTop ? parent.height - height - insetBottom : insetTop
           width: vertical ? Theme.barHeight : parent.width - insetLeft - insetRight
@@ -514,14 +569,31 @@ Scope {
             anchors.fill: parent
             visible: Theme.barStyle === "full"
             radius: Theme.radiusFor(Math.min(width, height))
-            // Squared off where a popup flush with an end of the bar joins it.
-            topLeftRadius: Theme.flatBarCorner("topLeft", popupLayer.atStartEnd, popupLayer.atEndEnd) ? 0 : radius
-            topRightRadius: Theme.flatBarCorner("topRight", popupLayer.atStartEnd, popupLayer.atEndEnd) ? 0 : radius
-            bottomLeftRadius: Theme.flatBarCorner("bottomLeft", popupLayer.atStartEnd, popupLayer.atEndEnd) ? 0 : radius
-            bottomRightRadius: Theme.flatBarCorner("bottomRight", popupLayer.atStartEnd, popupLayer.atEndEnd) ? 0 : radius
+            // Squared off where a popup flush with an end of the bar joins
+            // it, and along its inward side where the screen frame does.
+            topLeftRadius: Theme.flatBarCorner("topLeft", popupLayer.atStartEnd || Theme.frameTouchesBar, popupLayer.atEndEnd || Theme.frameTouchesBar) ? 0 : radius
+            topRightRadius: Theme.flatBarCorner("topRight", popupLayer.atStartEnd || Theme.frameTouchesBar, popupLayer.atEndEnd || Theme.frameTouchesBar) ? 0 : radius
+            bottomLeftRadius: Theme.flatBarCorner("bottomLeft", popupLayer.atStartEnd || Theme.frameTouchesBar, popupLayer.atEndEnd || Theme.frameTouchesBar) ? 0 : radius
+            bottomRightRadius: Theme.flatBarCorner("bottomRight", popupLayer.atStartEnd || Theme.frameTouchesBar, popupLayer.atEndEnd || Theme.frameTouchesBar) ? 0 : radius
             color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
             border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
             border.width: Theme.borderWidth
+
+            // Its corners square off, and round again, over the last part of
+            // a popup's or panel's animation (see popupLayer.atStartEnd and
+            // Theme.joinTail), rather than at once.
+            Behavior on topLeftRadius {
+              NumberAnimation { duration: Theme.animationDuration * Theme.joinTail; easing.type: Easing.OutCubic }
+            }
+            Behavior on topRightRadius {
+              NumberAnimation { duration: Theme.animationDuration * Theme.joinTail; easing.type: Easing.OutCubic }
+            }
+            Behavior on bottomLeftRadius {
+              NumberAnimation { duration: Theme.animationDuration * Theme.joinTail; easing.type: Easing.OutCubic }
+            }
+            Behavior on bottomRightRadius {
+              NumberAnimation { duration: Theme.animationDuration * Theme.joinTail; easing.type: Easing.OutCubic }
+            }
           }
 
           // Left widgets (at the top, on a side bar). Placed by hand rather
@@ -561,20 +633,24 @@ Scope {
       // screen (see config/BarSlots.qml): sized to the frame, centered on the
       // screen along the bar or flush with an end of it (following the
       // frame's barAlign, see components/ModalPanel.qml; "left" is the top
-      // end of a side bar), Theme.panelOffset() away from the bar.
+      // end of a side bar), Theme.attachOffset() away from the bar. A panel
+      // opening elsewhere while the screen frame is on is drawn here too,
+      // where it would stand on the screen (the frame's screenX, screenY),
+      // to be blurred along with the frame it stands against.
       Item {
         id: panelSlot
 
         readonly property var screen: root.screen
         readonly property Item frame: panelSlot.children.length > 0 ? panelSlot.children[0] : null
+        // Whether that frame is such a panel, not attached to the bar.
+        readonly property bool floating: panelSlot.frame?.floating ?? false
         // Where along the bar the frame goes: "left", "center" or "right".
         readonly property string align: panelSlot.frame?.barAlign ?? "center"
         // The frame's length along the bar, and where it starts along it.
         readonly property real length: vertical ? panelSlot.height : panelSlot.width
-        readonly property real along: Math.round(panelSlot.align === "left" ? popupLayer.barStart
-          : panelSlot.align === "right" ? popupLayer.barEnd - panelSlot.length
-          : vertical ? root.screen.height / 2 - (root.autoHide ? 0 : Theme.barMarginTop) - panelSlot.length / 2
-          : root.screen.width / 2 - (root.autoHide ? 0 : Theme.barMarginLeft) - panelSlot.length / 2)
+        // (Where the frame says it stands on the screen, which keeps it off
+        // the screen frame's bands, see components/ModalPanel.qml.)
+        readonly property real along: Math.round((panelSlot.frame?.alongOnScreen ?? 0) - (vertical ? clickCatcher.originY : clickCatcher.originX))
 
         // A click outside the bar and panel: the panel should close.
         signal dismissed()
@@ -582,15 +658,71 @@ Scope {
         // On whole pixels: at a fraction the frame's sides and the curved
         // joins beside them (components/BarFillets.qml) are both drawn half
         // transparent along their seam, which then shows as a thin line.
-        x: !vertical ? panelSlot.along
-          : atLeft ? root.barBlock + Theme.panelOffset() : root.width - root.barBlock - Theme.panelOffset() - panelSlot.width
-        y: vertical ? panelSlot.along
-          : atTop ? root.barBlock + Theme.panelOffset() : 0
+        x: panelSlot.floating ? Math.round(panelSlot.frame.screenX - clickCatcher.originX)
+          : !vertical ? panelSlot.along
+          : atLeft ? root.barBlock + Theme.attachOffset() : root.width - root.barBlock - Theme.attachOffset() - panelSlot.width
+        y: panelSlot.floating ? Math.round(panelSlot.frame.screenY - clickCatcher.originY)
+          : vertical ? panelSlot.along
+          : atTop ? root.barBlock + Theme.attachOffset() : 0
         width: panelSlot.frame ? panelSlot.frame.width : 0
         height: panelSlot.frame ? panelSlot.frame.height : 0
 
         Component.onCompleted: BarSlots.register(panelSlot)
         Component.onDestruction: BarSlots.unregister(panelSlot)
+      }
+
+      // Where the notification pop-ups are drawn while the screen frame is on
+      // (see config/BarSlots.qml and NotificationPopups.qml): at the screen's
+      // top left corner, the pop-ups placing themselves on the screen from it.
+      Item {
+        id: noteSlot
+
+        readonly property var screen: root.screen
+        readonly property Item stack: noteSlot.children.length > 0 ? noteSlot.children[0] : null
+
+        x: -clickCatcher.originX
+        y: -clickCatcher.originY
+
+        Component.onCompleted: BarSlots.registerNoteSlot(noteSlot)
+        Component.onDestruction: BarSlots.unregisterNoteSlot(noteSlot)
+      }
+
+      // Where a window shown beside the open panel (the workspace cube's
+      // preview beside the settings) draws its content, while this window
+      // spans the screen (see config/BarSlots.qml): at the screen's top left
+      // corner, the content placing itself on the screen from it.
+      Item {
+        id: besideSlot
+
+        readonly property var screen: root.screen
+        readonly property bool usable: root.spansScreen
+        readonly property Item content: besideSlot.children.length > 0 ? besideSlot.children[0] : null
+
+        x: -clickCatcher.originX
+        y: -clickCatcher.originY
+
+        Component.onCompleted: BarSlots.registerBesideSlot(besideSlot)
+        Component.onDestruction: BarSlots.unregisterBesideSlot(besideSlot)
+      }
+
+      // That content's rectangle, for the input mask above.
+      Item {
+        id: besideMask
+        readonly property bool shown: besideSlot.content?.visible ?? false
+        x: besideSlot.x + (besideMask.shown ? besideSlot.content.x : 0)
+        y: besideSlot.y + (besideMask.shown ? besideSlot.content.y : 0)
+        width: besideMask.shown ? besideSlot.content.width : 0
+        height: besideMask.shown ? besideSlot.content.height : 0
+      }
+
+      // The pop-ups' rectangle, for the input mask above.
+      Item {
+        id: noteMask
+        readonly property bool shown: noteSlot.stack?.visible ?? false
+        x: noteSlot.x + (noteMask.shown ? noteSlot.stack.x : 0)
+        y: noteSlot.y + (noteMask.shown ? noteSlot.stack.y : 0)
+        width: noteMask.shown ? noteSlot.stack.width : 0
+        height: noteMask.shown ? noteSlot.stack.height : 0
       }
 
       // The rectangle the shown popups span, for the input mask above, as an
@@ -652,18 +784,37 @@ Scope {
         // bar (or of its end pill) is squared off so the two join up, as they
         // do along the bar's edge. An attached panel flush with an end of the
         // bar counts too.
+        // Only once it's in the last part of its animation in (see
+        // Theme.joinGrow), as its curved joins are: the corner squares off
+        // as it arrives, and rounds again first thing as it leaves.
+        function arriving(item) {
+          return Theme.joinGrow(item?.progress ?? 1) > 0
+        }
         readonly property bool atStartEnd: Theme.panelGap <= 0
-          && (popupLayer.shown.some(item => popupLayer.touchesBar(item) && popupLayer.startOf(item) <= popupLayer.barStart + 0.5)
-            || (root.hosting && panelSlot.align === "left"))
+          && (popupLayer.shown.some(item => popupLayer.touchesBar(item) && popupLayer.startOf(item) <= popupLayer.barStart + 0.5 && popupLayer.arriving(item))
+            || (root.hosting && (panelSlot.frame?.flushBarStart ?? false) && popupLayer.arriving(panelSlot.frame)))
         readonly property bool atEndEnd: Theme.panelGap <= 0
-          && (popupLayer.shown.some(item => popupLayer.touchesBar(item) && popupLayer.endOf(item) >= popupLayer.barEnd - 0.5)
-            || (root.hosting && panelSlot.align === "right"))
+          && (popupLayer.shown.some(item => popupLayer.touchesBar(item) && popupLayer.endOf(item) >= popupLayer.barEnd - 0.5 && popupLayer.arriving(item))
+            || (root.hosting && (panelSlot.frame?.flushBarEnd ?? false) && popupLayer.arriving(panelSlot.frame)))
 
         // Where the bar itself starts and ends along its length, in the layer
         // (shorter than the window while auto-hiding, see barArea), which
         // popups stay within.
         readonly property real barStart: vertical ? barArea.y : barArea.x
         readonly property real barEnd: vertical ? barArea.y + barArea.height : barArea.x + barArea.width
+        // Where popups keep to along the bar: within the bar, and while the
+        // screen frame is on, never over its bands at either end (as far
+        // from them as a panel against the frame stands, see
+        // Theme.frameInset), in the layer.
+        readonly property real layerOffset: vertical ? clickCatcher.originY + popupLayer.y : clickCatcher.originX + popupLayer.x
+        // The layer's origin on the screen, for a popup to know where it
+        // stands there (see PopupMenu's touchedEdges).
+        readonly property point originOnScreen: Qt.point(clickCatcher.originX + popupLayer.x, clickCatcher.originY + popupLayer.y)
+        readonly property real spanStart: Theme.frameSize > 0
+          ? Math.max(popupLayer.barStart, Theme.frameInset(vertical ? "top" : "left", true) - popupLayer.layerOffset) : popupLayer.barStart
+        readonly property real spanEnd: Theme.frameSize > 0
+          ? Math.min(popupLayer.barEnd, (vertical ? root.screen.height : root.screen.width) - Theme.frameInset(vertical ? "bottom" : "right", true) - popupLayer.layerOffset)
+          : popupLayer.barEnd
 
         function touchesBar(item) {
           if (vertical) return atLeft ? item.x <= 0 : item.x + item.width >= 0

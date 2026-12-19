@@ -334,6 +334,16 @@ ModalPanel {
     property: "panelWidth"
     value: root.panel.width
   }
+  Binding {
+    target: SettingsPanelState
+    property: "panelX"
+    value: root.panelX
+  }
+  Binding {
+    target: SettingsPanelState
+    property: "inBar"
+    value: root.hostSlot !== null
+  }
   Component.onDestruction: SettingsPanelState.shownPage = ""
 
   Component.onCompleted: {
@@ -667,6 +677,7 @@ ModalPanel {
     // A provider's model is picked from its list, once there is one.
     if (row.key.startsWith("chatAiModel:")) return root.chatAiModelsStatus(row.providerId) === ""
     if (row.key === "barAutoHideDelay") return Theme.barAutoHide
+    if (row.key === "frameBarSideRow") return Theme.frameSize > 0
     if (row.key === "dockAutoHideDelay") return Settings.dockAutoHide
     if (row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") return Settings.windowTitleTabs
     if (row.key === "barMonitor") return !Settings.barAllMonitors
@@ -796,6 +807,7 @@ ModalPanel {
     if (typeof row.enabled === "function" && !row.enabled()) return row.disabledReason ?? ""
     if (root.webAppActionOf(row) !== null) return I18n.tr("settings.widgetAction.webAppDisabled")
     if (row.key === "barAutoHideDelay" && !Theme.barAutoHide) return I18n.tr("settings.barAutoHide.disabledOff")
+    if (row.key === "frameBarSideRow" && Theme.frameSize <= 0) return I18n.tr("settings.frameBarSide.disabled")
     if (row.key === "dockAutoHideDelay" && !Settings.dockAutoHide) return I18n.tr("settings.dockAutoHide.disabledOff")
     if ((row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") && !Settings.windowTitleTabs) return I18n.tr("settings.windowTitleTabHeight.disabled")
     if (row.key === "animationDuration" && !Settings.animations) return I18n.tr("settings.animationDuration.disabled")

@@ -16,7 +16,10 @@ import qs.services
 // bar's own corner at its ends) and curved out of it (see
 // components/BarFillets.qml). With no gap set, wherever they are, the stack
 // reads as one block: every corner squared off but the last card's bottom
-// ones (see NotificationCard).
+// ones (see NotificationCard). Elsewhere, while the screen frame is on, they're
+// drawn in the bar's window as well (in its notification slot), which draws
+// the frame they stand against: on a surface of their own, their blur took
+// in the frame's color along the seam, and showed it as a line.
 PanelWindow {
   id: root
 
@@ -27,6 +30,9 @@ PanelWindow {
   // The bar's popup layer they're drawn in, if they're against the bar.
   readonly property Item host: Notifications.atTop && Theme.barPosition === "top" && !Theme.barAutoHide
     ? BarSlots.popupLayerFor(root.modelData) : null
+  // The bar's notification slot they're drawn in otherwise, while the screen
+  // frame is on, if this screen has the bar.
+  readonly property Item noteSlot: root.host === null && Theme.frameSize > 0 ? BarSlots.noteSlotFor(root.modelData) : null
 
   screen: root.modelData
   // With neither side anchored the window is centered.
@@ -36,14 +42,19 @@ PanelWindow {
     left: Notifications.atLeft
     right: Notifications.atRight
   }
-  // From the bar (measured from the room it reserves), the same gap as the
-  // panels attached to it (Theme.panelOffset: the gap setting, or with none,
-  // flush, overlapping its border); from the bare screen edge across the bar,
-  // a fixed margin; and lined up with the bar's ends along it.
-  margins.top: Theme.barPosition === "top" ? Theme.panelOffset() : Theme.barVertical ? Theme.barMarginTop : 10
-  margins.bottom: Theme.barPosition === "bottom" ? Theme.panelOffset() : Theme.barVertical ? Theme.barMarginBottom : 10
-  margins.left: Theme.barPosition === "left" ? Theme.panelOffset() : Theme.barVertical ? 10 : Theme.barMarginLeft
-  margins.right: Theme.barPosition === "right" ? Theme.panelOffset() : Theme.barVertical ? 10 : Theme.barMarginRight
+  // Whether the bar stands on this screen.
+  readonly property bool hasBar: Settings.barShownOn(root.modelData.name)
+  // With the screen frame on, from the screen's edges: as far from the
+  // frame (and the bar, on its side) as a panel stands (see
+  // Theme.frameInset). Otherwise from the bar (measured from the room it
+  // reserves), the same gap as the panels attached to it (Theme.panelOffset:
+  // the gap setting, or with none, flush, overlapping its border); from the
+  // bare screen edge across the bar, a fixed margin; and lined up with the
+  // bar's ends along it.
+  margins.top: Theme.frameSize > 0 ? Theme.frameInset("top", root.hasBar) : Theme.barPosition === "top" ? Theme.panelOffset() : Theme.barVertical ? Theme.barMarginTop : 10
+  margins.bottom: Theme.frameSize > 0 ? Theme.frameInset("bottom", root.hasBar) : Theme.barPosition === "bottom" ? Theme.panelOffset() : Theme.barVertical ? Theme.barMarginBottom : 10
+  margins.left: Theme.frameSize > 0 ? Theme.frameInset("left", root.hasBar) : Theme.barPosition === "left" ? Theme.panelOffset() : Theme.barVertical ? 10 : Theme.barMarginLeft
+  margins.right: Theme.frameSize > 0 ? Theme.frameInset("right", root.hasBar) : Theme.barPosition === "right" ? Theme.panelOffset() : Theme.barVertical ? 10 : Theme.barMarginRight
 
   implicitWidth: stack.width
   implicitHeight: Math.max(1, column.implicitHeight)
@@ -51,30 +62,46 @@ PanelWindow {
   aboveWindows: true
   focusable: false
   // Respects the bar's reserved room (so it starts under the bar) without
-  // reserving any of its own.
-  exclusionMode: ExclusionMode.Normal
+  // reserving any of its own; with the screen frame on, ignores it, as the
+  // margins above then count from the screen's edges (the frame reserves
+  // room too, which would count its band twice).
+  exclusionMode: Theme.frameSize > 0 ? ExclusionMode.Ignore : ExclusionMode.Normal
   exclusiveZone: 0
   // Nothing to show, or drawn in the bar: no window at all. The center
   // shows them instead of pop-ups while it's open.
-  visible: root.showing && root.host === null
+  visible: root.showing && root.host === null && root.noteSlot === null
 
   Item {
     id: stack
 
     // In the bar's popup layer, where it's the same gap below the bar and
     // lined up with the bar's ends (or centered on it) as this window would
-    // be; in this window otherwise.
-    parent: root.host ?? root.contentItem
+    // be, kept off the screen frame's bands (see Bar.qml's
+    // popupLayer.spanStart); in the bar's notification slot, where this window would be on the
+    // screen; in this window otherwise.
+    parent: root.host ?? root.noteSlot ?? root.contentItem
     visible: root.showing
     width: 380
     height: column.implicitHeight
     x: {
+      if (root.noteSlot) {
+        if (Notifications.atLeft) return Theme.frameInset("left", true)
+        if (Notifications.atRight) return root.modelData.width - Theme.frameInset("right", true) - stack.width
+        return Math.round((root.modelData.width - stack.width) / 2)
+      }
       if (!root.host) return 0
-      if (Notifications.atLeft) return root.host.barStart
-      if (Notifications.atRight) return root.host.barEnd - stack.width
-      return Math.round((root.host.barStart + root.host.barEnd - stack.width) / 2)
+      if (Notifications.atLeft) return root.host.spanStart
+      if (Notifications.atRight) return root.host.spanEnd - stack.width
+      return Math.round((root.host.spanStart + root.host.spanEnd - stack.width) / 2)
     }
-    y: root.host ? Theme.panelOffset() : 0
+    y: {
+      if (root.noteSlot) {
+        if (Notifications.atTop) return Theme.frameInset("top", true)
+        if (Notifications.atBottom) return root.modelData.height - Theme.frameInset("bottom", true) - stack.height
+        return Math.round((root.modelData.height - stack.height) / 2)
+      }
+      return root.host ? Theme.attachOffset() : 0
+    }
 
     Column {
       id: column
@@ -116,8 +143,8 @@ PanelWindow {
         size: parent.card ? Theme.joinRadiusFor(parent.card.height) : 0
         color: parent.card ? parent.card.color : "transparent"
         borderColor: parent.card ? parent.card.border.color : "transparent"
-        showStart: root.host !== null && stack.x > root.host.barStart + 0.5
-        showEnd: root.host !== null && stack.x + stack.width < root.host.barEnd - 0.5
+        showStart: root.host !== null && stack.x > root.host.spanStart + 0.5
+        showEnd: root.host !== null && stack.x + stack.width < root.host.spanEnd - 0.5
       }
     }
   }

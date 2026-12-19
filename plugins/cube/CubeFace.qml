@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.components
 import qs.config
+import qs.modules.Frame
 import qs.services
 
 // One face of the workspace cube: a flat square (scaled to the monitor's
@@ -127,15 +128,40 @@ Model {
           }
         }
 
+        // The screen frame, while it's on (see modules/Frame/FrameShape.qml):
+        // the cube covers the screen, frame and all, and the face in front
+        // stands for it while it fills the screen. Drawn at the monitor's
+        // logical size, scaled to the picture.
+        FrameShape {
+          visible: Theme.frameSize > 0
+          hasBar: root.scene.withBar
+          width: root.size.width
+          height: root.size.height
+          transformOrigin: Item.TopLeft
+          scale: picture.ratio
+        }
+
         // The monitor's bar, as it was when the cube showed, cut to its
-        // rounded shape (see CubeScene.barShape).
+        // rounded shape (see CubeScene.barShape): squared, as Bar.qml draws
+        // it, on its side against the screen frame where that touches it,
+        // so the frame's curves (drawn just before it) flow into it.
         RoundedClip {
+          id: barClip
           visible: root.scene.withBar
           x: root.scene.barShape.x * picture.ratio
           y: root.scene.barShape.y * picture.ratio
           width: root.scene.barShape.width * picture.ratio
           height: root.scene.barShape.height * picture.ratio
           radius: root.scene.barRadius * picture.ratio
+
+          // The radius of its `corner`, 0 where it's squared off.
+          function cornerRadius(corner) {
+            return root.scene.barFull && Theme.flatBarCorner(corner, Theme.frameTouchesBar, Theme.frameTouchesBar) ? 0 : barClip.radius
+          }
+          topLeftRadius: barClip.cornerRadius("topLeft")
+          topRightRadius: barClip.cornerRadius("topRight")
+          bottomLeftRadius: barClip.cornerRadius("bottomLeft")
+          bottomRightRadius: barClip.cornerRadius("bottomRight")
 
           ShaderEffectSource {
             anchors.fill: parent

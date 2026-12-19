@@ -65,6 +65,46 @@ Singleton {
     return root.popupLayers.find(layer => layer.screen === screen) ?? null
   }
 
+  // The slots the notification pop-ups are drawn in while the screen frame
+  // is on (see Bar.qml's noteSlot), one per bar: in the bar's own window,
+  // which draws the frame, so the two are blurred together.
+  property var noteSlots: []
+
+  function registerNoteSlot(slot) {
+    root.noteSlots = root.noteSlots.concat([slot])
+  }
+
+  function unregisterNoteSlot(slot) {
+    root.noteSlots = root.noteSlots.filter(s => s !== slot)
+  }
+
+  // The notification slot of `screen`'s bar, or null.
+  function noteSlotFor(screen) {
+    if (!screen || !root.barStays(screen)) return null
+    return root.noteSlots.find(slot => slot.screen === screen) ?? null
+  }
+
+  // The slots a window shown beside a panel draws its content in (see
+  // Bar.qml's besideSlot), one per bar: in the bar's own window, along with
+  // the panel and the screen frame, so they're all blurred together. Only
+  // given out while that window spans the screen (see Bar.qml's
+  // spansScreen), so all of it is inside it.
+  property var besideSlots: []
+
+  function registerBesideSlot(slot) {
+    root.besideSlots = root.besideSlots.concat([slot])
+  }
+
+  function unregisterBesideSlot(slot) {
+    root.besideSlots = root.besideSlots.filter(s => s !== slot)
+  }
+
+  // The beside slot of `screen`'s bar, or null.
+  function besideSlotFor(screen) {
+    if (!screen || !root.barStays(screen)) return null
+    return root.besideSlots.find(slot => slot.screen === screen && slot.usable) ?? null
+  }
+
   // Windows shown beside a panel attached to the bar, to be clicked without
   // closing it (a plugin's, like the workspace cube's preview beside the
   // settings): the bar's click catcher leaves a hole over each. Each is an

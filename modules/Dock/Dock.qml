@@ -1220,6 +1220,11 @@ PanelWindow {
       barAtTop: root.edge === "top"
       barAtLeft: root.edge === "left"
       active: Theme.curvedJoins && menu.flush && size > 0
+      // Growing in as the menu arrives, and going first as it leaves
+      // (see Theme.joinGrow).
+      progress: menu.progress
+      // (The dock's edge, which it slides from.)
+      facingSlide: true
       showStart: menu.startOnDock && menu.bodyStart - size >= menu.straightStart - 0.5
       showEnd: menu.endOnDock && menu.bodyEnd + size <= menu.straightEnd + 0.5
     }
@@ -1228,7 +1233,7 @@ PanelWindow {
     // into the dock's end, under (or beside) the menu, just past the dock
     // (see endJoinSize).
     Fillet {
-      size: menu.startEndJoin
+      size: menu.startEndJoin * Theme.joinGrow(menu.progress)
       visible: size >= 1
       x: root.vertical ? (root.edge === "left" ? -size : menu.width) : -menu.bodyStart - size
       y: root.vertical ? -menu.bodyStart - size : (root.edge === "bottom" ? menu.height : -size)
@@ -1239,7 +1244,7 @@ PanelWindow {
     }
 
     Fillet {
-      size: menu.endEndJoin
+      size: menu.endEndJoin * Theme.joinGrow(menu.progress)
       visible: size >= 1
       x: root.vertical ? (root.edge === "left" ? -size : menu.width) : menu.dockLength - menu.bodyStart
       y: root.vertical ? menu.dockLength - menu.bodyStart : (root.edge === "bottom" ? menu.height : -size)

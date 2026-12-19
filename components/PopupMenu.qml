@@ -122,10 +122,10 @@ Item {
       // A submenu: beside its menu, on the left (tray menus open from the
       // bar's right end), or on the right when there's no room there.
       const left = menu.x - root.width - root.submenuGap
-      return Math.round(left >= 0 ? left : menu.x + menu.width + root.submenuGap)
+      return Math.round(left >= root.host.spanStart ? left : menu.x + menu.width + root.submenuGap)
     }
     // Off a side bar's edge, like below a top bar's.
-    if (Theme.barVertical) return root.barAtLeft ? Theme.panelOffset() : -Theme.panelOffset() - root.width
+    if (Theme.barVertical) return root.barAtLeft ? Theme.attachOffset() : -Theme.attachOffset() - root.width
     const p = root.anchorItem.mapToItem(root.host, 0, 0)
     let x
     if (root.alignCenter) x = p.x + (root.anchorItem.width - root.width) / 2
@@ -139,12 +139,12 @@ Item {
       if (!root.host || !root.anchorItem) return 0
       // A submenu: level with the entry it opens from, moved back up only as
       // far as it needs to end with the bar.
-      if (root.parentMenu) return Math.round(Math.max(root.host.barStart, Math.min(root.entryEdge, root.host.barEnd - root.height)))
+      if (root.parentMenu) return Math.round(Math.max(root.host.spanStart, Math.min(root.entryEdge, root.host.spanEnd - root.height)))
       // Centered on its widget, within the bar.
       const p = root.anchorItem.mapToItem(root.host, 0, 0)
       return root.withinBar(p.y + (root.anchorItem.height - root.height) / 2, root.height)
     }
-    if (!root.parentMenu) return root.barAtTop ? Theme.panelOffset() : -Theme.panelOffset() - root.height
+    if (!root.parentMenu) return root.barAtTop ? Theme.attachOffset() : -Theme.attachOffset() - root.height
     // A submenu: from the entry it opens from (see entryEdge), moved back
     // from the far edge of the screen only when there isn't even
     // minSubmenuHeight left past the entry.
@@ -152,27 +152,34 @@ Item {
       : Math.max(root.entryEdge - root.height, -root.room))
   }
   // Where a popup `size` long, starting at `start` along the bar, goes to stay
-  // within the bar; snapped to either end of it from a couple of pixels off,
+  // within the bar (and off the screen frame's bands, see Bar.qml's
+  // popupLayer.spanStart); snapped to either end of it from a couple of pixels off,
   // which Qt rounding the widget's centered position in its pill can leave it
   // short by, so it's seen as reaching that end (see Bar.qml's
-  // popupLayer.atStartEnd).
+  // popupLayer.atStartEnd). With curved joins (and no gap), from as far off
+  // as a join reaches: the room left there would be too narrow for the join
+  // beside it, which would then curve over the end of the bar or the frame's
+  // band, and the popup joins that end instead.
   function withinBar(start, size) {
-    const first = root.host.barStart
-    const last = root.host.barEnd - size
+    const first = root.host.spanStart
+    const last = root.host.spanEnd - size
+    const snap = Theme.curvedJoins && Theme.panelGap <= 0 ? Math.max(2, Theme.joinRadiusFor(Theme.barVertical ? root.width : root.height)) : 2
     let place = Math.max(first, Math.min(last, start))
-    if (place - first < 2) place = first
-    if (last - place < 2) place = last
+    if (place - first < snap) place = first
+    if (last - place < snap) place = last
     return Math.round(place)
   }
 
   // How tall it can get: the room between the bar and the far edge of the
-  // screen, less a margin (on a side bar, the bar's own length). Longer
-  // entry lists scroll.
+  // screen, less a margin, or with the screen frame on, up to the frame (on
+  // a side bar, the bar's own length, within the frame). Longer entry lists
+  // scroll.
   readonly property real room: {
-    if (Theme.barVertical) return root.host ? root.host.barEnd - root.host.barStart : 10000
+    if (Theme.barVertical) return root.host ? root.host.spanEnd - root.host.spanStart : 10000
     const screen = root.host?.screen
     if (!screen) return 10000
     const margin = root.barAtTop ? Theme.barMarginTop : Theme.barMarginBottom
+    if (Theme.frameSize > 0) return screen.height - margin - Theme.barHeight - Theme.attachOffset() - Theme.frameInset(root.barAtTop ? "bottom" : "top", true)
     return screen.height - margin - Theme.barHeight - 10
   }
   // For a submenu: where it starts, level with the entry it opens from -
@@ -194,7 +201,7 @@ Item {
   readonly property real minSubmenuHeight: 200
   readonly property real maxHeight: {
     if (!root.parentMenu) return root.room
-    const left = Theme.barVertical ? (root.host ? root.host.barEnd - root.entryEdge : root.room)
+    const left = Theme.barVertical ? (root.host ? root.host.spanEnd - root.entryEdge : root.room)
       : root.barAtTop ? root.room - root.entryEdge : root.room + root.entryEdge
     return Math.min(root.room, Math.max(left, root.minSubmenuHeight))
   }
@@ -224,6 +231,78 @@ Item {
   // Room around the entries, on every side.
   readonly property real padding: 8
 
+  // The screen frame's edges it stands flush against (no gap), as far as
+  // the popup layer keeps it from them or closer (see Bar.qml's
+  // popupLayer.spanStart), as a panel does (see ModalPanel's touchedEdges):
+  // it joins the frame there, squared on that side, and curving out of it
+  // with curved joins. Not on the bar's side, where it touches the bar.
+  readonly property var touchedEdges: {
+    if (!root.host || !root.visible || Theme.frameSize <= 0 || Theme.panelGap > 0) return []
+    const origin = root.host.originOnScreen
+    const x = root.x + origin.x
+    const y = root.y + origin.y
+    const room = { left: x, top: y, right: root.host.screen.width - x - root.width, bottom: root.host.screen.height - y - root.height }
+    return ["top", "bottom", "left", "right"].filter(edge => edge !== Theme.barPosition && room[edge] <= Theme.frameInset(edge, true) + 0.5)
+  }
+  // Those, and the bar's side (the menu's side, for a submenu flush against
+  // it): what its curved joins with the frame don't curve toward, and the
+  // corners it fills.
+  readonly property var blockedEdges: root.touchedEdges.concat(!root.parentMenu ? [Theme.barPosition]
+    : root.flushLeft ? ["left"] : root.flushRight ? ["right"] : [])
+
+  // Whether its `corner` is squared off against the frame.
+  function frameCorner(corner) {
+    return root.touchedEdges.some(edge => Theme.cornerOn(corner, edge))
+  }
+
+  // The frame's inner corners it stands in (or, against the bar, the ones
+  // between the bar and a band beside it), which the frame squares off too
+  // (read by the bar's window, which draws the frame).
+  readonly property var cornersInFrame: {
+    const corners = []
+    for (const vertical of ["top", "bottom"]) {
+      for (const side of ["left", "right"]) {
+        if (!root.blockedEdges.includes(vertical) || !root.blockedEdges.includes(side)) continue
+        if (!root.touchedEdges.includes(vertical) && !root.touchedEdges.includes(side)) continue
+        corners.push(vertical + side.charAt(0).toUpperCase() + side.slice(1))
+      }
+    }
+    return corners
+  }
+
+  // Curves it out of the frame where it touches it: one set per edge, each
+  // left out toward an edge it also touches, the bar, or its menu.
+  // Moved with it as it slides out (see slide), the edges they curve into
+  // moving along: those against the frame aren't the bar's.
+  Item {
+    anchors.fill: parent
+    transform: Translate {
+      x: root.slide.x
+      y: root.slide.y
+    }
+
+    Repeater {
+      model: root.touchedEdges
+
+      BarFillets {
+        required property string modelData
+        readonly property bool alongSide: modelData === "left" || modelData === "right"
+        vertical: alongSide
+        barAtTop: modelData === "top"
+        barAtLeft: modelData === "left"
+        showStart: !root.blockedEdges.includes(alongSide ? "top" : "left")
+        showEnd: !root.blockedEdges.includes(alongSide ? "bottom" : "right")
+        size: Theme.joinRadiusFor(alongSide ? root.height : root.width)
+        // Growing in as it arrives, and going first as it leaves (see
+        // Theme.joinGrow).
+        progress: root.progress
+        active: Theme.curvedJoins && size > 0
+        color: background.color
+        borderColor: background.border.color
+      }
+    }
+  }
+
   width: Math.ceil(column.implicitWidth + root.padding * 2)
   height: Math.ceil(Math.min(root.maxHeight, root.contentHeight))
 
@@ -234,8 +313,9 @@ Item {
     visible: !root.parentMenu && root.host !== null
     color: background.color
     borderColor: background.border.color
-    showStart: root.host !== null && (Theme.barVertical ? root.y : root.x) > root.host.barStart + 0.5
-    showEnd: root.host !== null && (Theme.barVertical ? root.y + root.height : root.x + root.width) < root.host.barEnd - 0.5
+    showStart: root.host !== null && (Theme.barVertical ? root.y : root.x) > root.host.spanStart + 0.5
+    showEnd: root.host !== null && (Theme.barVertical ? root.y + root.height : root.x + root.width) < root.host.spanEnd - 0.5
+    progress: root.progress
   }
 
   // For a submenu flush against its menu (no gap set): concave corners
@@ -245,6 +325,7 @@ Item {
   // where the submenu is. Each kept small enough to stay off the rounded
   // corner of the side it curves from.
   readonly property bool curvesActive: root.parentMenu !== null && (root.flushLeft || root.flushRight) && Theme.curvedJoins
+  // (Each grows in as the submenu arrives, see Theme.joinGrow.)
   readonly property real curveSize: Theme.joinRadius
   // On which side of its menu it is, and the shared edge, in its own
   // coordinates; and where its menu starts and ends, in the same ones.
@@ -260,7 +341,7 @@ Item {
 
   // Above it, from its menu's side (the menu starts higher).
   Fillet {
-    size: Math.min(root.curveSize, -root.menuTop - root.menuCornerTop)
+    size: Math.min(root.curveSize, -root.menuTop - root.menuCornerTop) * Theme.joinGrow(root.progress)
     visible: root.curvesActive && size >= 1
     x: root.onMenuLeft ? root.sharedEdge - size : 0
     y: -size
@@ -272,7 +353,7 @@ Item {
 
   // Above its menu, from its own side (it starts higher).
   Fillet {
-    size: Math.min(root.curveSize, root.menuTop - root.ownCornerTop)
+    size: Math.min(root.curveSize, root.menuTop - root.ownCornerTop) * Theme.joinGrow(root.progress)
     visible: root.curvesActive && size >= 1
     x: root.onMenuLeft ? root.sharedEdge : -size
     y: root.menuTop - size
@@ -284,7 +365,7 @@ Item {
 
   // Below it, from its menu's side (the menu ends lower).
   Fillet {
-    size: Math.min(root.curveSize, root.menuBottom - root.height - root.menuCornerBottom)
+    size: Math.min(root.curveSize, root.menuBottom - root.height - root.menuCornerBottom) * Theme.joinGrow(root.progress)
     visible: root.curvesActive && size >= 1
     x: root.onMenuLeft ? root.sharedEdge - size : 0
     y: root.height
@@ -295,7 +376,7 @@ Item {
 
   // Below its menu, from its own side (it ends lower).
   Fillet {
-    size: Math.min(root.curveSize, root.height - root.menuBottom - root.ownCornerBottom)
+    size: Math.min(root.curveSize, root.height - root.menuBottom - root.ownCornerBottom) * Theme.joinGrow(root.progress)
     visible: root.curvesActive && size >= 1
     x: root.onMenuLeft ? root.sharedEdge : -size
     y: root.menuBottom
@@ -334,11 +415,12 @@ Item {
         // bar (and the bar's or its end pill's corner, see Bar.qml's popupLayer), like the
         // attached panels. A submenu squares off, the same way, those on the
         // side against its menu that actually touch it instead, and so does
-        // the menu, those on the side against its submenu that touch it.
-        topLeftRadius: (root.flushLeft && root.topTouchesMenu) || (root.submenuOnLeft && root.topTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "topLeft") === 0) ? 0 : radius
-        topRightRadius: (root.flushRight && root.topTouchesMenu) || (root.submenuOnRight && root.topTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "topRight") === 0) ? 0 : radius
-        bottomLeftRadius: (root.flushLeft && root.bottomTouchesMenu) || (root.submenuOnLeft && root.bottomTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "bottomLeft") === 0) ? 0 : radius
-        bottomRightRadius: (root.flushRight && root.bottomTouchesMenu) || (root.submenuOnRight && root.bottomTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "bottomRight") === 0) ? 0 : radius
+        // the menu, those on the side against its submenu that touch it; and
+        // each, those on an edge of the screen frame it touches.
+        topLeftRadius: (root.flushLeft && root.topTouchesMenu) || (root.submenuOnLeft && root.topTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "topLeft") === 0) || root.frameCorner("topLeft") ? 0 : radius
+        topRightRadius: (root.flushRight && root.topTouchesMenu) || (root.submenuOnRight && root.topTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "topRight") === 0) || root.frameCorner("topRight") ? 0 : radius
+        bottomLeftRadius: (root.flushLeft && root.bottomTouchesMenu) || (root.submenuOnLeft && root.bottomTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "bottomLeft") === 0) || root.frameCorner("bottomLeft") ? 0 : radius
+        bottomRightRadius: (root.flushRight && root.bottomTouchesMenu) || (root.submenuOnRight && root.bottomTouchesSubmenu) || (!root.parentMenu && Theme.attachedCorner(radius, "bottomRight") === 0) || root.frameCorner("bottomRight") ? 0 : radius
         color: Theme.fade(Theme.pillColor, Theme.widgetOpacity)
         border.color: Theme.fade(Theme.outlineColor, Theme.borderOpaque ? 1 : Theme.widgetOpacity)
         border.width: Theme.borderWidth

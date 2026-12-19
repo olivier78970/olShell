@@ -95,7 +95,7 @@ Scope {
     }
 
     // Sets one numeric setting by name (radius, opacity, spacing, barHeight,
-    // barMarginTop, barMarginBottom, barMarginLeft, barMarginRight, panelGap,
+    // barMarginTop, barMarginBottom, barMarginLeft, barMarginRight, panelGap, frameSize,
     // workspaceCount, launcherResults, launcherHistory, launcherGridIconSize, launcherGridColumns,
     // launcherGridRows, dockIconSize, dockHoverZoom, dockSpacing, dockAutoHideDelay, dockMarginTop, dockMarginBottom, dockMarginLeft,
     // dockMarginRight, chatAiHistory,
@@ -131,7 +131,7 @@ Scope {
     // curvedJoins,
     // curvedJoinsRadiusSame, fontItalic, fontUnderline,
     // fontOutline, matugenHyprland, matugenZen, matugenBrave, matugenAlacritty, matugenGtk,
-    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, launcherAppGrid, dock, dockAutoHide, dockOverWindows, dockSpacingSame, dockLauncher, dockHoverHighlight, powerConfirm, bingWallpapers,
+    // matugenQt, matugenStarship, appFontSync, themeExactApps, lockStayAwakeFullscreen, frameBarSide, launcherAppGrid, dock, dockAutoHide, dockOverWindows, dockSpacingSame, dockLauncher, dockHoverHighlight, powerConfirm, bingWallpapers,
     // chatAiListDir, chatAiFindFiles, chatAiSearchText, chatAiReadFile,
     // chatAiWebSearch, chatAiWebFetch, chatAiShellDocs, chatAiShellIpc,
     // chatAiShowUsage, chatAiShowHint, chatAiShowAccess, and the plugins' yes/no and

@@ -171,6 +171,11 @@ Generic building blocks shared by the widgets and panels (`import qs.components`
 - [`Dock.qml`](../modules/Dock/Dock.qml): The dock: a pill centered along an edge of a monitor (every one, the main one or the focused one, see Settings.dockMonitors and screen…
 - [`DockCell.qml`](../modules/Dock/DockCell.qml): A button of the dock, sized by the dock, holding its icon as children.
 
+### modules/Frame/
+
+- [`FrameShape.qml`](../modules/Frame/FrameShape.qml): What draws the screen frame (see ScreenFrame.qml) over a whole screen: its bands and, beside the bar, the curves from the frame into the…
+- [`ScreenFrame.qml`](../modules/Frame/ScreenFrame.qml): A frame along every edge of each screen, Theme.frameSize thick and in the bar's color: against the screen's edges on three sides, and on…
+
 ### modules/Launcher/
 
 - [`LauncherModule.qml`](../modules/Launcher/LauncherModule.qml): The launcher (LauncherPanel.qml), built only while it is open and freed once it closes, so a panel that isn't showing takes no memory.

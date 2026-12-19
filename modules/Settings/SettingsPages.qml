@@ -420,6 +420,10 @@ Singleton {
     { key: "blurGlassRefraction", category: "blur", kind: "slider", available: () => Settings.blurVariant === "aurora" || Settings.blurVariant === "drops" || Settings.blurVariant === "heat_shimmer" || Settings.blurVariant === "prism", label: I18n.tr("settings.blurGlassRefraction"), tooltip: I18n.tr("settings.blurGlassRefraction.tooltip"), step: 1, format: v => v + " px" },
     { key: "blurGlassRoughness", category: "blur", kind: "slider", available: () => Settings.blurVariant === "aurora" || Settings.blurVariant === "drops" || Settings.blurVariant === "heat_shimmer" || Settings.blurVariant === "prism", label: I18n.tr("settings.blurGlassRoughness"), tooltip: I18n.tr("settings.blurGlassRoughness.tooltip"), step: 0.01, format: v => Math.round(v * 100) + " %" },
     { key: "blurGlassSize", category: "blur", kind: "slider", available: () => Settings.blurVariant === "aurora" || Settings.blurVariant === "drops" || Settings.blurVariant === "heat_shimmer" || Settings.blurVariant === "prism", label: I18n.tr("settings.blurGlassSize"), tooltip: I18n.tr("settings.blurGlassSize.tooltip"), step: 4, format: v => v + " px" },
+    { key: "frameSize", category: "appearance", kind: "slider", label: I18n.tr("settings.frameSize"), step: 1, format: v => v > 0 ? v + " px" : I18n.tr("settings.frameSize.off") },
+    { key: "frameBarSideRow", category: "appearance", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.frameBarSide"), toggles: [
+      { key: "frameBarSide", text: "" }
+    ] },
     { key: "panelGap", category: "appearance", kind: "slider", label: I18n.tr("settings.panelGap"), step: 1, format: v => v + " px" },
     { key: "curvedJoinsRow", category: "appearance", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.curvedJoins"), toggles: [
       { key: "curvedJoins", text: "" }

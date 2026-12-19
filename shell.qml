@@ -10,6 +10,7 @@ import qs.modules.Bar
 import qs.modules.ChatAi
 import qs.modules.Clock
 import qs.modules.Dock
+import qs.modules.Frame
 import qs.modules.Launcher
 import qs.modules.Lock
 import qs.modules.Notifications
@@ -75,6 +76,8 @@ ShellRoot {
   // The plugins that are on (see config/Plugins.qml and docs/plugins.md).
   PluginHost {}
   Bar {}
+  // The frame along the screens' edges, while Settings.frameSize is above 0.
+  ScreenFrame {}
   // The dock, only built while it is on: one per monitor, or a single one
   // on the main or the focused monitor (Settings.dockMonitors).
   Variants {
