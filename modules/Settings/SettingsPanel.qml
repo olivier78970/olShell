@@ -682,6 +682,7 @@ ModalPanel {
     if (row.key === "barRadius") return Theme.barStyle === "full" && !Settings.barRadiusSame
     if (row.key === "dockAutoHideDelay") return Settings.dockAutoHide
     if (row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") return Settings.windowTitleTabs
+    if (["windowShadowRange", "windowShadowPower", "windowShadowOpacity"].includes(row.key)) return Settings.windowShadow
     if (row.key === "barMonitor") return !Settings.barAllMonitors
     // A click action opening a web app has no terminal or floating option.
     if (root.webAppActionOf(row) !== null) return false
@@ -817,6 +818,7 @@ ModalPanel {
     if (row.key === "barRadius" && Settings.barRadiusSame) return I18n.tr("settings.barRadiusSame.disabled")
     if (row.key === "dockAutoHideDelay" && !Settings.dockAutoHide) return I18n.tr("settings.dockAutoHide.disabledOff")
     if ((row.key === "windowTitleTabHeight" || row.key === "windowTitleTabPosition") && !Settings.windowTitleTabs) return I18n.tr("settings.windowTitleTabHeight.disabled")
+    if (["windowShadowRange", "windowShadowPower", "windowShadowOpacity"].includes(row.key) && !Settings.windowShadow) return I18n.tr("settings.windowShadow.disabled")
     if (row.key === "animationDuration" && !Settings.animations) return I18n.tr("settings.animationDuration.disabled")
     if (["hyprlandAnimationDuration", "hyprlandWindowStyle", "hyprlandWorkspaceStyle"].includes(row.key) && !Settings.hyprlandAnimations) return I18n.tr("settings.hyprlandAnimations.disabled")
     if (row.key === "hyprlandAnimationDuration" && Settings.hyprlandAnimationSame) return I18n.tr("settings.hyprlandAnimationSame.disabled", Settings.animationDuration)

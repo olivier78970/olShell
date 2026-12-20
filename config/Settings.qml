@@ -92,6 +92,9 @@ Singleton {
     windowGapsOut: [0, 80],
     windowTitleTabHeight: [14, 36],
     windowActiveOpacity: [0.1, 1],
+    windowShadowRange: [0, 60],
+    windowShadowPower: [1, 4],
+    windowShadowOpacity: [0, 1],
     windowInactiveOpacity: [0.1, 1],
     // Each app's own opacities in appOpacities (not a setting of its own).
     appOpacity: [0.1, 1],
@@ -449,6 +452,13 @@ Singleton {
   // The side alone: top, bottom, left or right.
   readonly property string windowTitleTabSide: root.windowTitleTabPosition.match(/^(top|bottom|left|right)/)[1]
   readonly property real windowActiveOpacity: root.valid("windowActiveOpacity", file.adapter.windowActiveOpacity)
+  // The windows' shadow (services/HyprlandWindows.qml): whether they have
+  // one, how far it spreads, how fast it fades out (Hyprland's render power,
+  // 1 to 4) and how dark it starts.
+  readonly property bool windowShadow: root.valid("windowShadow", file.adapter.windowShadow)
+  readonly property int windowShadowRange: root.valid("windowShadowRange", file.adapter.windowShadowRange)
+  readonly property int windowShadowPower: root.valid("windowShadowPower", file.adapter.windowShadowPower)
+  readonly property real windowShadowOpacity: root.valid("windowShadowOpacity", file.adapter.windowShadowOpacity)
   readonly property real windowInactiveOpacity: root.valid("windowInactiveOpacity", file.adapter.windowInactiveOpacity)
   // Whether each follows the shell's opacity (`opacity`) instead.
   readonly property bool windowActiveOpacitySame: root.valid("windowActiveOpacitySame", file.adapter.windowActiveOpacitySame)
@@ -1236,7 +1246,7 @@ Singleton {
     const [min, max] = root.limits[key]
     if (typeof value !== "number" || isNaN(value)) return root.defaults[key]
     const clamped = Math.max(min, Math.min(max, value))
-    if (["opacity", "windowActiveOpacity", "windowInactiveOpacity", "hyprlandAnimationDuration"].includes(key)) return Math.round(clamped * 100) / 100
+    if (["opacity", "windowActiveOpacity", "windowInactiveOpacity", "windowShadowOpacity", "hyprlandAnimationDuration"].includes(key)) return Math.round(clamped * 100) / 100
     if (["blurNoise", "blurContrast", "blurBrightness", "blurVibrancy", "blurAcrylicAberration", "blurAcrylicClarity", "blurAcrylicTintAlpha", "blurAuroraColor1Alpha", "blurAuroraColor2Alpha", "blurAuroraIntensity", "blurAuroraSpeed", "blurDropsSpeed", "blurFluidColorAlpha", "blurFluidDistortion", "blurFluidFill", "blurFluidMass", "blurFluidPrecision", "blurFluidSpeed", "blurFluidTurbulence", "blurHazeIntensity", "blurHazeIridescence", "blurShimmerSpeed", "blurRippleDuration", "blurWaterDamping", "blurWaterDuration", "blurWaterSpeed", "blurGlassRoughness"].includes(key)) return Math.round(clamped * 10000) / 10000
     if (key === "fontWeight") return Math.round(clamped / 100) * 100
     return key === "wallpaperDuration" || key === "fontLetterSpacing" || key === "matugenContrast" || key === "matugenLightness" ? Math.round(clamped * 10) / 10 : Math.round(clamped)
@@ -1882,6 +1892,10 @@ Singleton {
       property int windowTitleTabHeight: Defaults.values.windowTitleTabHeight
       property string windowTitleTabPosition: Defaults.values.windowTitleTabPosition
       property real windowActiveOpacity: Defaults.values.windowActiveOpacity
+      property bool windowShadow: Defaults.values.windowShadow
+      property int windowShadowRange: Defaults.values.windowShadowRange
+      property int windowShadowPower: Defaults.values.windowShadowPower
+      property real windowShadowOpacity: Defaults.values.windowShadowOpacity
       property real windowInactiveOpacity: Defaults.values.windowInactiveOpacity
       property var appOpacities: Defaults.values.appOpacities
       property int fontSize: Defaults.values.fontSize

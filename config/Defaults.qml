@@ -105,6 +105,10 @@ Singleton {
     windowTitleTabHeight: 20,
     windowTitleTabPosition: "topLeft",
     windowActiveOpacity: 1,
+    windowShadow: true,
+    windowShadowRange: 4,
+    windowShadowPower: 3,
+    windowShadowOpacity: 0.93,
     windowInactiveOpacity: 1,
     appOpacities: [
       { class: "Alacritty", active: 0.95, inactive: 1, activeSame: false, inactiveSame: true }
