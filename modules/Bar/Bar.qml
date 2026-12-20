@@ -279,10 +279,12 @@ Scope {
       // and any menu (the focus grab ends).
       WlrLayershell.keyboardFocus: root.anyOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-      // clickCatcher is in the grab too: it closes them on a click outside
-      // anyway, and a click Hyprland counts on it while its holes catch up
-      // with a menu that grew (see clickCatcher's remap) mustn't end the
-      // grab and close the menu.
+      // clickCatcher stays out of the grab: hidden for a moment as its holes
+      // change (see its remap), it took the pointer away with it, and with it
+      // in the grab, Hyprland ended the grab as the pointer fell on the
+      // window under it, closing the launcher as its list grew or shrank
+      // under a typed search. Outside it, a click on it ends the grab, which
+      // closes them all the same.
       // Paused while a color picker is open over a panel (its own popup grab
       // would end this one, closing the panel): the picker closes on a
       // click outside by itself, and the grab comes back a moment after it
@@ -293,7 +295,7 @@ Scope {
       // until that panel's window has gone (keptResume).
       HyprlandFocusGrab {
         active: root.anyOpen && Panels.pickersOpen === 0 && !root.keptPaused && !grabResume.running
-        windows: [root, clickCatcher]
+        windows: [root]
         onCleared: root.dismissAll()
       }
 
