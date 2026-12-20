@@ -1,5 +1,5 @@
 [colors.primary]
-background = '<* if {{olshell.exact}} *>{{olshell.background}}<* else *>{{colors.background.default.hex}}<* endif *>' # base
+background = '<* if {{olshell.exact}} *>{{olshell.pill}}<* else *>{{colors.surface_container.default.hex}}<* endif *>' # base
 foreground = '<* if {{olshell.exact}} *>{{olshell.text}}<* else *>{{colors.on_background.default.hex}}<* endif *>' # text
 # Bright and dim foreground colors
 dim_foreground = '{{colors.surface_dim.default.hex}}' # text
