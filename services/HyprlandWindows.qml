@@ -139,6 +139,16 @@ Singleton {
     return `hl.window_rule({ name = ${root.lua("olshell-opacity-" + appClass)}, match = { class = ${root.lua(pattern)} }, ${effect} })`
   }
 
+  // The opacity Hyprland gives a window of class `appClass`, focused or not:
+  // its app's own (Settings.appOpacities), else the general one. The window
+  // title tabs fade with their window by it.
+  function opacityOf(appClass, focused) {
+    const app = Settings.appOpacities.find(app => app.class === appClass)
+    if (!app) return focused ? root.activeOpacity : root.inactiveOpacity
+    if (focused) return app.activeSame ? root.activeOpacity : app.active
+    return app.inactiveSame ? root.inactiveOpacity : app.inactive
+  }
+
   // The rules to send: one per app with its opacities (each its own, or the
   // general one it follows), overriding the general ones, and those of the
   // apps taken out of the list since, switched off.
