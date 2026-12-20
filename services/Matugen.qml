@@ -42,9 +42,14 @@ import qs.config
 // its file last changed, and the settings it is built with; for another
 // theme its mode and colors. Restoring the wallpaper at startup skips
 // matugen when the stamp is the same as the last run's: the colors would be
-// the same, and rewriting ~/.config/hypr/colors.lua makes Hyprland reload
-// its config for nothing (which undoes what was set with `hyprctl eval`,
-// such as the dynamic rules and QS_CONFIG_PATH).
+// the same.
+//
+// Hyprland's border colors aren't written where the Hyprland config loads
+// them (~/.config/hypr/colors.lua): a change there makes Hyprland reload its
+// whole config, which undoes what was set with `hyprctl eval` (the blur
+// rule, QS_CONFIG_PATH...) until it is set again, and flashes the screen.
+// matugen writes them to Paths.hyprlandColors instead, and they are sent to
+// Hyprland live after each run, at startup and after each config reload.
 Singleton {
   id: root
 
@@ -286,6 +291,7 @@ Singleton {
 
     onExited: code => {
       ThemeState.setGenerated(code === 0 ? run.stamp : "")
+      if (code === 0) hyprlandColors.reload()
       root.next()
     }
   }
@@ -314,5 +320,38 @@ Singleton {
       const command = ["python3", Paths.matugenScript, Paths.matugenConfig, root.apps.join(","), root.addedApps, "image", probe.path, "-m", mode, "-t", "scheme-" + scheme, "--contrast", contrast, lightness]
       root.launch(command.concat(pick, root.templateData(mode, null)), stamp, probe.onlyIfChanged && stamp !== "")
     }
+  }
+
+  // Hyprland's border colors from the last run (see the top), read again
+  // after each run; loading them sends them.
+  FileView {
+    id: hyprlandColors
+    path: Paths.hyprlandColors
+    printErrors: false
+    onLoaded: root.applyHyprlandColors()
+  }
+
+  // A config reload sets the borders back to the config's colors.
+  Connections {
+    target: Hyprland
+
+    function onRawEvent(event) {
+      if (event.name === "configreloaded") root.applyHyprlandColors()
+    }
+  }
+
+  // Sends Hyprland's border colors, unless Hyprland isn't themed (the file
+  // then keeps colors from before it was turned off). hyprctl takes an
+  // argument starting with "-" for a flag, so the template has no leading
+  // Lua comment.
+  function applyHyprlandColors() {
+    const chunk = hyprlandColors.text()
+    if (!Settings.matugenHyprland || chunk.length === 0) return
+    hyprlandProcess.command = ["hyprctl", "eval", chunk]
+    hyprlandProcess.running = true
+  }
+
+  Process {
+    id: hyprlandProcess
   }
 }

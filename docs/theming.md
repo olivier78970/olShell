@@ -33,8 +33,8 @@ Colors come from `config/GeneratedColors.json`, which matugen writes from the cu
 - adding an app in the settings' **Theme** category (its Other apps tab), with its template and output file, or changing or turning on an added one, also regenerates everything; the script writes a `[templates.addedN]` section for each in `matugen/active.toml`;
 - turning an app on in the settings' **Theme** category (its Other apps tab) regenerates everything, with any theme, so it gets the current colors now;
   one turned off is left out of the runs (the shell runs matugen through [scripts/matugen-run.py](../scripts/matugen-run.py), which writes `matugen/active.toml` without the other apps' templates) and keeps the colors it last got.
-  Turning Hyprland off also means a run no longer makes Hyprland reload its config;
-- restoring the last wallpaper when the shell starts only regenerates the colors if the theme, the wallpaper or its file, or the Automatic theme's settings changed since the last run (remembered in `config/ThemeState.json`): rewriting `~/.config/hypr/colors.lua` makes Hyprland reload its config, which would otherwise happen on every start of the shell for nothing.
+  Hyprland's border colors are sent to it live (`hyprctl eval`) rather than written where its config loads them, since a change to a file the config loads makes Hyprland reload its whole config, which drops the shell's blur for a moment and flashes the screen (see [Hyprland's colors](#hyprlands-colors));
+- restoring the last wallpaper when the shell starts only regenerates the colors if the theme, the wallpaper or its file, or the Automatic theme's settings changed since the last run (remembered in `config/ThemeState.json`): a run rewrites every app's colors, for nothing when they are the same.
   `ipc call wallpapers applyLast` always regenerates them.
 
 A fixed theme has no image, only five colors, so matugen builds a full palette around its accent: the apps get colors in the theme's family, not its exact palette (Dracula's purple accent gives a purple-tinted dark background, not Dracula's own `#282a36`).
@@ -99,7 +99,17 @@ import = ["~/.config/alacritty/theme.toml", "~/.config/alacritty/font.toml"]
 ```
 
 Turn alacritty off in the settings' **Theme** category (its Other apps tab) if you don't use it.
-The same goes for Hyprland (writes `~/.config/hypr/colors.lua`) and starship (writes `~/.config/starship/starship.toml`, **replacing** that file: keep your prompt's layout in the template).
+
+## Hyprland's colors
+
+matugen writes Hyprland's window border colors ([matugen/hyprland-theme.lua.template](../matugen/hyprland-theme.lua.template)) to `~/.local/state/olShell/hyprland-colors.lua`, a Lua chunk setting `general.col.active_border` and `inactive_border`, and the shell sends it to Hyprland with `hyprctl eval` after each run, when it starts and after each Hyprland config reload.
+It isn't written in `~/.config/hypr`: Hyprland reloads its whole config when a file it loads changes, which undoes the shell's live settings (its blur) until they are set again, a flash at every wallpaper change.
+Your Hyprland config can keep a `colors.lua` of its own for the colors it starts with, until the shell is up; the shell no longer updates it.
+Turn Hyprland off in the settings' **Theme** category (its Other apps tab) if you don't want its borders themed.
+
+## Starship
+
+matugen writes `~/.config/starship/starship.toml`, **replacing** that file: keep your prompt's layout in the template. Turn starship off there too if you don't use it.
 
 ## GTK
 
@@ -110,7 +120,7 @@ The same goes for Hyprland (writes `~/.config/hypr/colors.lua`) and starship (wr
 - **Blur behind GTK4 windows:** since GTK 4.24, GTK tells the compositor which part of a window to blur, and by default that is none of it, so Hyprland drops its blur even on a translucent GTK4 window. The same `gtk.css` gives every GTK4 window a `backdrop-filter`, which asks Hyprland for its blur behind the whole window again (GTK3 apps never lost it).
 - **GTK3 apps and plain GTK4 ones** (Blueman, nm-applet, pavucontrol, HandBrake...) get it through the **olShell** GTK theme, which matugen writes to `~/.local/share/themes/olShell/`: [adw-gtk3](https://github.com/lassekongo83/adw-gtk3)-dark (built on those names;
   adw-gtk3 while the Automatic theme's mode is Light) followed by these colors, for GTK3 (`gtk-3.0/`) and GTK4 (`gtk-4.0/`), from [gtk3-theme-index.css.template](../matugen/gtk3-theme-index.css.template) and [gtk4-theme-index.css.template](../matugen/gtk4-theme-index.css.template).
-  Running apps never re-read a `gtk.css`, but they do reload their theme as its name changes, so a hook switches the name away and straight back after each run: open windows recolor at once.
+  Running apps never re-read a `gtk.css`, but they do reload their theme as its name changes, so after each run [scripts/matugen-run.py](../scripts/matugen-run.py) switches the theme between **olShell** and its twin **olShell-alt** (a link to the same folder, made the first time): open windows recolor at once, without showing the default theme in between. The twin is listed among the GTK themes too; either name is the olShell theme.
 
 To set it up:
 

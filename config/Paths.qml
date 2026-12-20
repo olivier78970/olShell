@@ -87,6 +87,10 @@ Singleton {
   readonly property string matugenConfig: Quickshell.shellPath("matugen/quickshell.toml")
   // Runs matugen with only the templates of the apps turned on in the settings.
   readonly property string matugenScript: Quickshell.shellPath("scripts/matugen-run.py")
+  // Hyprland's border colors as matugen writes them (a Lua chunk the shell
+  // sends with `hyprctl eval`, see services/Matugen.qml); the same path as in
+  // matugen/quickshell.toml.
+  readonly property string hyprlandColors: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/olShell/hyprland-colors.lua"
 
   // Sets the GTK and Qt apps' font from the shell's.
   readonly property string appFontsScript: Quickshell.shellPath("scripts/app-fonts.py")
