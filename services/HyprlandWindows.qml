@@ -10,7 +10,8 @@ import qs.config
 // width and corner radius (their own, or the shell's border width and widget
 // radius; the corners are always circular, like the shell's), the gaps between windows (their own, or the shell's gap between
 // elements) and around them, and the opacity of the focused window and of the
-// others, overridden for the apps given their own (Settings.appOpacities).
+// others, overridden for the apps given their own (Settings.appOpacities),
+// and the windows' shadow.
 // They are set live with `hl.config()`, and a window rule per such app with
 // `hl.window_rule()`, replacing the Hyprland config's values, and set again
 // after every config reload (which puts the config's back, and drops the
@@ -59,6 +60,12 @@ Singleton {
   readonly property string borderColors: Settings.windowBorderColors
     ? `, col = { active_border = "${root.hypr(Theme.textColor)}", inactive_border = "${root.hypr(Theme.outlineColor)}" }` : ""
 
+  // The windows' shadow (Settings.windowShadow), dark gray at the opacity it
+  // starts at.
+  readonly property string shadow: Settings.windowShadow
+    ? `shadow = { enabled = true, range = ${Settings.windowShadowRange}, render_power = ${Settings.windowShadowPower}, color = "rgba(1a1a1a${("0" + Math.round(Settings.windowShadowOpacity * 255).toString(16)).slice(-2)})" }`
+    : "shadow = { enabled = false }"
+
   // A gap as the Lua table hl.config() takes, the tabs' side grown by
   // tabRoom().
   function gaps(size) {
@@ -67,7 +74,7 @@ Singleton {
 
   // As the Lua table hl.config() takes. A rounding_power of 2 makes circular
   // corners, as Qt draws the shell's.
-  readonly property string options: `{ general = { border_size = ${root.borderSize}, gaps_in = ${root.gaps(root.gapsIn)}, gaps_out = ${root.gaps(Settings.windowGapsOut)}${root.borderColors} }, decoration = { rounding = ${root.rounding}, rounding_power = 2, active_opacity = ${root.activeOpacity}, inactive_opacity = ${root.inactiveOpacity} } }`
+  readonly property string options: `{ general = { border_size = ${root.borderSize}, gaps_in = ${root.gaps(root.gapsIn)}, gaps_out = ${root.gaps(Settings.windowGapsOut)}${root.borderColors} }, decoration = { rounding = ${root.rounding}, rounding_power = 2, active_opacity = ${root.activeOpacity}, inactive_opacity = ${root.inactiveOpacity}, ${root.shadow} } }`
 
   // Settings load a moment after this singleton starts (see services/Blur.qml
   // for the same wait): nothing is sent before they have settled.

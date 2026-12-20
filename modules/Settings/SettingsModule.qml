@@ -113,7 +113,8 @@ Scope {
     // blurWaterDuration, blurWaterRadius, blurWaterSpeed, blurWaterStrength, blurGlassRefraction,
     // blurGlassRoughness, blurGlassSize,
     // windowBorderWidth, windowRounding, windowGapsIn, windowGapsOut, windowTitleTabHeight,
-    // windowActiveOpacity, windowInactiveOpacity, osdMargin, volumeOsdMargin,
+    // windowActiveOpacity, windowInactiveOpacity, windowShadowRange, windowShadowPower,
+    // windowShadowOpacity, osdMargin, volumeOsdMargin,
     // lockKeysOsdMargin); out-of-range values are
     // clamped.
     // The yes/no settings (barAllMonitors, barAutoHide, animations, hyprlandAnimations,
@@ -126,7 +127,7 @@ Scope {
     // connectionActionFloating, bluetoothActionFloating,
     // agentFloating, volumeActionTerminal,
     // volumeActionFloating, blur, blurXray,
-    // windowBorderSame, windowBorderColors, windowTitleTabs, windowRoundingSame, windowGapsInSame, windowActiveOpacitySame,
+    // windowBorderSame, windowBorderColors, windowTitleTabs, windowShadow, windowRoundingSame, windowGapsInSame, windowActiveOpacitySame,
     // windowInactiveOpacitySame, volumeOsdSame, lockKeysOsdSame,
     // curvedJoins,
     // curvedJoinsRadiusSame, frameRadiusSame, barRadiusSame, fontItalic, fontUnderline,

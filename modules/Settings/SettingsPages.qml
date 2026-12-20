@@ -378,6 +378,12 @@ Singleton {
     { key: "windowTitleTabPosition", category: "windows", kind: "dropdown", positionIcon: true, label: I18n.tr("settings.windowTitleTabPosition") },
     { key: "windowTitleTabHeight", category: "windows", kind: "slider", label: I18n.tr("settings.windowTitleTabHeight"), step: 1, format: v => v + " px" },
     { key: "windowOpacity", category: "windows", kind: "appOpacity", general: true, settings: ["windowActiveOpacity", "windowInactiveOpacity", "windowActiveOpacitySame", "windowInactiveOpacitySame"], label: I18n.tr("settings.windowOpacity") },
+    { key: "windowShadowRow", category: "windows", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.windowShadow"), toggles: [
+      { key: "windowShadow", text: "" }
+    ] },
+    { key: "windowShadowRange", category: "windows", kind: "slider", label: I18n.tr("settings.windowShadowRange"), step: 1, format: v => v + " px" },
+    { key: "windowShadowPower", category: "windows", kind: "slider", label: I18n.tr("settings.windowShadowPower"), step: 1, format: v => String(v) },
+    { key: "windowShadowOpacity", category: "windows", kind: "slider", label: I18n.tr("settings.windowShadowOpacity"), step: 0.05, format: v => Math.round(v * 100) + " %" },
     { key: "blurXrayRow", category: "blur", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.blurXray"), toggles: [
       { key: "blurXray", text: "" }
     ] },
