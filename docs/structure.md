@@ -280,15 +280,6 @@ The bundled plugins, one directory each (`import qs.plugins.<id>`); see [plugins
 - [`plugin.json`](../plugins/emoji/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
 - [`translations.json`](../plugins/emoji/translations.json): The plugin's texts in English, French and Spanish.
 
-### plugins/gmail/
-
-- [`Gmail.qml`](../plugins/gmail/Gmail.qml): Watches the Gmail inbox of the setting gmail.address (gmail.py, over IMAP IDLE with an app password kept in the keyring): each new mail is…
-- [`GmailButton.qml`](../plugins/gmail/GmailButton.qml): Envelope with the Gmail inbox's unread count to its right (under it on a side bar), accent-colored while there are unread mails and dimmed…
-- [`Plugin.qml`](../plugins/gmail/Plugin.qml): The Gmail plugin: a bar widget with the unread count of a Gmail inbox, watched over IMAP (Gmail.qml, gmail.py), each new mail notified.
-- [`gmail.py`](../plugins/gmail/gmail.py): Watches a Gmail inbox over IMAP, and keeps its app password in the keyring.
-- [`plugin.json`](../plugins/gmail/plugin.json): The plugin's manifest: its id, interface version, bar widgets, settings, settings pages and rows.
-- [`translations.json`](../plugins/gmail/translations.json): The plugin's texts in English, French and Spanish.
-
 ### plugins/hyprwhspr/
 
 - [`Hyprwhspr.qml`](../plugins/hyprwhspr/Hyprwhspr.qml): hyprwhspr, the speech-to-text daemon (its hyprwhspr.service user unit), for the hyprwhspr widget: whether it runs, records, transcribes or…
