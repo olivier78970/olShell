@@ -32,7 +32,7 @@ FALLBACK = {
     "matugen/quickshell.toml": "The matugen config: the shell's palette and the other apps' colors (Hyprland, Zen, Brave, alacritty, GTK, Qt, starship).",
     "matugen/brave-theme.json.template": "Template of the theme extension coloring Brave.",
     "matugen/quickshell-theme.json.template": "Template of the shell's palette (written to config/GeneratedColors.json).",
-    "matugen/hyprland-theme.lua.template": "Template of Hyprland's colors (~/.config/hypr/colors.lua).",
+    "matugen/hyprland-theme.lua.template": "Template of Hyprland's border colors, which the shell sends live with hyprctl eval.",
     "matugen/zen-theme.css.template": "Template coloring Zen browser.",
     "matugen/alacritty-theme.toml.template": "Template coloring alacritty.",
     "matugen/gtk-theme.css.template": "Template of the GTK named colors (libadwaita, and the olShell theme's).",

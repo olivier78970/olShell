@@ -10,8 +10,15 @@ settings, each {"name", "template", "output", "hook"}: the template file,
 the file matugen writes from it and a shell command run after ("" for
 none). A copy of CONFIG without the templates of the other apps, and with
 the added apps' ones, is written next to it (so its relative template paths
-still resolve), and matugen is then run in this script's place with that
-copy as its config and the other options as they are.
+still resolve), and matugen is then run with that copy as its config and
+the other options as they are; its exit code is this script's.
+
+Once matugen is done, if GTK is among the APPS and the GTK theme in use is
+the olShell one, running GTK apps are made to reload it: the theme is
+switched to its twin, olShell-alt (a link to the same folder, made here when
+missing), or back. Switching between two names of the same theme, rather
+than away to none and back, never shows the default theme in between, and
+happens once for all the theme's files.
 
 A template belongs to an app by the start of its name ([templates.zengmail] is
 Zen's, [templates.gtk4theme] GTK's); the shell's own palette and any template
@@ -22,10 +29,15 @@ line on stderr) rather than making the whole run fail.
 import json
 import os
 import re
+import subprocess
 import sys
 
 APPS = ["hyprland", "zen", "brave", "alacritty", "gtk", "qt", "starship"]
 SECTION = re.compile(r"^\s*\[([^\]]+)\]")
+# The olShell GTK theme and its twin, a link to the same folder.
+GTK_THEME = "olShell"
+GTK_TWIN = "olShell-alt"
+THEMES_DIR = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "themes")
 
 
 def app_of(section):
@@ -72,6 +84,19 @@ def added_sections(added):
     return "".join(sections)
 
 
+def refresh_gtk():
+    """Make running GTK apps reload the olShell theme (see the docstring)."""
+    key = ["org.gnome.desktop.interface", "gtk-theme"]
+    current = subprocess.run(["gsettings", "get", *key], capture_output=True, text=True).stdout.strip().strip("'")
+    if current not in (GTK_THEME, GTK_TWIN):
+        return
+    twin = os.path.join(THEMES_DIR, GTK_TWIN)
+    if not os.path.lexists(twin):
+        os.symlink(GTK_THEME, twin)
+    other = GTK_TWIN if current == GTK_THEME else GTK_THEME
+    subprocess.run(["gsettings", "set", *key, other])
+
+
 def main():
     if len(sys.argv) < 4:
         sys.exit(__doc__)
@@ -85,7 +110,12 @@ def main():
         target.write(filtered(text, apps))
         target.write(added_sections(json.loads(added or "[]")))
 
-    os.execvp("matugen", ["matugen", *options, "-c", active])
+    # No pipes: the hooks of other apps may start long-lived processes that
+    # would keep them open.
+    code = subprocess.run(["matugen", *options, "-c", active], stdin=subprocess.DEVNULL).returncode
+    if code == 0 and "gtk" in apps:
+        refresh_gtk()
+    sys.exit(code)
 
 
 if __name__ == "__main__":

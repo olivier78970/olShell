@@ -29,9 +29,16 @@ set = false
 input_path = "quickshell-theme.json.template"
 output_path = "../config/GeneratedColors.json"
 
+# Hyprland's border colors. Written outside ~/.config/hypr on purpose: a
+# file the Hyprland config loads makes Hyprland reload its whole config when
+# it changes, which drops the shell's live rules (its blur) for a moment and
+# flashes the screen. The shell sends this file to Hyprland with `hyprctl
+# eval` after each run and after each config reload instead (see
+# services/Matugen.qml); ~/.config/hypr/colors.lua only gives the colors
+# Hyprland starts with, until the shell is up.
 [templates.hyprland]
 input_path = "hyprland-theme.lua.template"
-output_path = "~/.config/hypr/colors.lua"
+output_path = "~/.local/state/olShell/hyprland-colors.lua"
 
 # Zen browser's interface. Set output_path to your own Zen profile (the one
 # marked Default in ~/.config/zen/profiles.ini), or drop this block if you
@@ -82,35 +89,29 @@ output_path = "~/.config/gtk-4.0/colors.css"
 # ~/.config/gtk-3.0/gtk.css): adw-gtk3-dark (or adw-gtk3) with these colors,
 # for GTK3 apps and plain GTK4 ones (not libadwaita). As a theme's colors,
 # since running apps never re-read ~/.config/gtk-3.0/gtk.css, but do reload
-# their theme as its name changes: each file's hook switches it away and
-# straight back once written, so the last one run (after all are written,
-# whichever matugen writes first) makes running GTK apps pick up the new
-# colors now. The theme's own files only change between dark and light, but a
-# hook there too makes sure the last reload comes after them.
+# their theme as its name changes: once every file is written,
+# scripts/matugen-run.py switches the theme to its twin "olShell-alt" (a link
+# to the same folder) or back, so running GTK apps pick up the new colors
+# without showing the default theme in between.
 [templates.gtk3]
 input_path = "gtk-theme.css.template"
 output_path = "~/.local/share/themes/olShell/gtk-3.0/colors.css"
-post_hook = 'theme=$(gsettings get org.gnome.desktop.interface gtk-theme); gsettings set org.gnome.desktop.interface gtk-theme ""; sleep 0.2; gsettings set org.gnome.desktop.interface gtk-theme "$theme"'
 
 [templates.gtk3theme]
 input_path = "gtk3-theme-index.css.template"
 output_path = "~/.local/share/themes/olShell/gtk-3.0/gtk.css"
-post_hook = 'theme=$(gsettings get org.gnome.desktop.interface gtk-theme); gsettings set org.gnome.desktop.interface gtk-theme ""; sleep 0.2; gsettings set org.gnome.desktop.interface gtk-theme "$theme"'
 
 [templates.gtk4plain]
 input_path = "gtk-theme.css.template"
 output_path = "~/.local/share/themes/olShell/gtk-4.0/colors.css"
-post_hook = 'theme=$(gsettings get org.gnome.desktop.interface gtk-theme); gsettings set org.gnome.desktop.interface gtk-theme ""; sleep 0.2; gsettings set org.gnome.desktop.interface gtk-theme "$theme"'
 
 [templates.gtk4theme]
 input_path = "gtk4-theme-index.css.template"
 output_path = "~/.local/share/themes/olShell/gtk-4.0/gtk.css"
-post_hook = 'theme=$(gsettings get org.gnome.desktop.interface gtk-theme); gsettings set org.gnome.desktop.interface gtk-theme ""; sleep 0.2; gsettings set org.gnome.desktop.interface gtk-theme "$theme"'
 
 [templates.gtk4themedark]
 input_path = "gtk4-theme-index.css.template"
 output_path = "~/.local/share/themes/olShell/gtk-4.0/gtk-dark.css"
-post_hook = 'theme=$(gsettings get org.gnome.desktop.interface gtk-theme); gsettings set org.gnome.desktop.interface gtk-theme ""; sleep 0.2; gsettings set org.gnome.desktop.interface gtk-theme "$theme"'
 
 # Qt apps: a qt5ct and a qt6ct color scheme named olShell (select it in
 # qt5ct / qt6ct, see the README's Qt section). Running apps re-read their

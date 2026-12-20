@@ -394,7 +394,7 @@ Everything matugen: its config and every template it fills.
 - [`gtk3-theme-index.css.template`](../matugen/gtk3-theme-index.css.template): The olShell GTK theme's GTK3 part (adw-gtk3-dark, or adw-gtk3 in light, plus the colors).
 - [`gtk4-theme-index.css.template`](../matugen/gtk4-theme-index.css.template): The olShell GTK theme's GTK4 part, for plain GTK4 apps.
 - [`gtk4-user.css.template`](../matugen/gtk4-user.css.template): GTK4's user stylesheet (~/.config/gtk-4.0/gtk.css): imports the colors and asks Hyprland to blur behind every GTK4 window.
-- [`hyprland-theme.lua.template`](../matugen/hyprland-theme.lua.template): Template of Hyprland's colors (~/.config/hypr/colors.lua).
+- [`hyprland-theme.lua.template`](../matugen/hyprland-theme.lua.template): Template of Hyprland's border colors, which the shell sends live with hyprctl eval.
 - [`qt-colors.conf.template`](../matugen/qt-colors.conf.template): The olShell qt5ct / qt6ct color scheme, for Qt apps.
 - [`quickshell-theme.json.template`](../matugen/quickshell-theme.json.template): Template of the shell's palette (written to config/GeneratedColors.json).
 - [`quickshell.toml`](../matugen/quickshell.toml): The matugen config: the shell's palette and the other apps' colors (Hyprland, Zen, Brave, alacritty, GTK, Qt, starship).

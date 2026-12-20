@@ -38,6 +38,9 @@ ShellRoot {
   // And the blur service, which has to apply Settings.blur's saved value
   // from the start (Hyprland forgets dynamic layer rules on its own restart).
   readonly property var blurActive: Blur.active
+  // And matugen's service, which sends Hyprland's border colors at startup
+  // and again after each Hyprland config reload.
+  readonly property var matugenWanted: Matugen.wanted
   // And the Bing wallpaper service, which downloads the picture of the day
   // once at startup when its setting is on.
   readonly property var bingWallpapers: BingWallpaper.enabled
