@@ -93,14 +93,33 @@ Scope {
     }
   }
 
-  // The windows' border colors, which the tabs' border takes: the shell's
+  // The windows' border colors, which the tabs are edged with: the shell's
   // when it sets them (Settings.windowBorderColors, as
-  // services/HyprlandWindows.qml does), else the Hyprland config's (the first
-  // color of each gradient), read at the start and after each config reload.
+  // services/HyprlandWindows.qml does), else Hyprland's own (the first color
+  // of each gradient: the config's, or matugen's that services/Matugen.qml
+  // sends live), read at the start, after each config reload and once the
+  // theme's colors have changed.
   property color configActiveBorder: Theme.textColor
   property color configInactiveBorder: Theme.outlineColor
   readonly property color activeBorder: Settings.windowBorderColors ? Theme.textColor : root.configActiveBorder
   readonly property color inactiveBorder: Settings.windowBorderColors ? Theme.outlineColor : root.configInactiveBorder
+
+  // Hyprland's border colors are read again a moment after the theme's
+  // colors change (they fade in, and matugen sends Hyprland its own after).
+  Timer {
+    id: borderTimer
+    interval: 1500
+    onTriggered: borderReader.running = true
+  }
+
+  Connections {
+    target: Theme
+    enabled: Settings.windowTitleTabs && !Settings.windowBorderColors
+
+    function onTextColorChanged() {
+      borderTimer.restart()
+    }
+  }
 
   Process {
     id: borderReader
@@ -218,6 +237,8 @@ Scope {
 
             required property var modelData
             readonly property bool focused: tab.modelData.focusHistoryID === 0
+            // The window's border color, which the tab is edged with.
+            readonly property color edge: tab.focused ? root.activeBorder : root.inactiveBorder
             readonly property string position: Settings.windowTitleTabPosition
             readonly property string side: Settings.windowTitleTabSide
             // Whether the tab runs along a left or right side (turned).
@@ -262,6 +283,9 @@ Scope {
             width: tab.turned ? tab.thickness : tab.length
             height: tab.turned ? tab.length : tab.thickness
             clip: true
+            // Faded like its window (its opacity when focused or not, or its
+            // app's own).
+            opacity: HyprlandWindows.opacityOf(tab.modelData.class, tab.focused)
 
             // The tab lying along an edge, the window below it (above it on
             // the bottom side); turned a quarter clockwise on the right side
@@ -279,6 +303,8 @@ Scope {
               height: tab.thickness
               rotation: tab.side === "right" ? 90 : tab.side === "left" ? -90 : 0
 
+              // Colored like the window: the background the theme gives the
+              // apps (matugen's templates), edged with the window's border.
               Rectangle {
                 width: parent.width
                 // Longer than the tab by the radius and the border on the
@@ -288,9 +314,9 @@ Scope {
                 height: parent.height + tab.corner + tab.border
                 y: body.windowAbove ? -(tab.corner + tab.border) : 0
                 radius: tab.corner
-                color: Theme.pillColor
+                color: Theme.backgroundColor
                 border.width: tab.border
-                border.color: tab.focused ? root.activeBorder : root.inactiveBorder
+                border.color: tab.edge
               }
 
               Text {
