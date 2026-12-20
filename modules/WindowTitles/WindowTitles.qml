@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import qs.components
 import qs.config
 import qs.services
 
@@ -196,7 +197,9 @@ Scope {
       screen: modelData
 
       WlrLayershell.layer: WlrLayer.Bottom
-      WlrLayershell.namespace: "quickshell:windowtitles"
+      // The namespace of the shell's other surfaces, so the tabs are blurred
+      // behind like them (services/Blur.qml).
+      WlrLayershell.namespace: "quickshell"
       anchors {
         top: true
         bottom: true
@@ -256,15 +259,20 @@ Scope {
             readonly property int outerRadius: HyprlandWindows.rounding > 0 ? HyprlandWindows.rounding + tab.border : 0
             readonly property int thickness: Settings.windowTitleTabHeight
             readonly property int corner: Math.min(tab.outerRadius, tab.thickness / 2)
+            // The curved joins on either side of the tab's base, curving from
+            // the window's edge into the tab as a panel's do from the bar
+            // (components/BarFillets.qml): with curved joins on, and only
+            // without a window border, which would have to run along them.
+            readonly property real join: Settings.curvedJoins && tab.border === 0 ? Math.min(Theme.joinRadius, tab.thickness) : 0
             // The window's outer box (border included) on this screen.
             readonly property real outerX: tab.modelData.at[0] - tab.border - (overlay.monitor?.x ?? 0)
             readonly property real outerY: tab.modelData.at[1] - tab.border - (overlay.monitor?.y ?? 0)
             readonly property real outerWidth: tab.modelData.size[0] + 2 * tab.border
             readonly property real outerHeight: tab.modelData.size[1] + 2 * tab.border
             // How far from the end of the side the tab starts: past the
-            // window's rounded corner, so it stands on the straight part of
-            // the border.
-            readonly property int offset: tab.outerRadius
+            // window's rounded corner and its curved join, so both stand on
+            // the straight part of the border.
+            readonly property real offset: tab.outerRadius + tab.join
             // The tab's length along its side: the title and its padding, at
             // most what is left of the side past the offset (at both ends
             // when centered).
@@ -282,10 +290,9 @@ Scope {
               : tab.outerY + tab.along
             width: tab.turned ? tab.thickness : tab.length
             height: tab.turned ? tab.length : tab.thickness
-            clip: true
-            // Faded like its window (its opacity when focused or not, or its
-            // app's own).
-            opacity: HyprlandWindows.opacityOf(tab.modelData.class, tab.focused)
+            // The window's opacity (when focused or not, or its app's own),
+            // which the tab fades by.
+            readonly property real windowOpacity: HyprlandWindows.opacityOf(tab.modelData.class, tab.focused)
 
             // The tab lying along an edge, the window below it (above it on
             // the bottom side); turned a quarter clockwise on the right side
@@ -303,20 +310,78 @@ Scope {
               height: tab.thickness
               rotation: tab.side === "right" ? 90 : tab.side === "left" ? -90 : 0
 
-              // Colored like the window: the background the theme gives the
-              // apps (matugen's templates), edged with the window's border.
-              Rectangle {
-                width: parent.width
-                // Longer than the tab by the radius and the border on the
-                // window's side, where they reach past the box the tab takes
-                // and are clipped away: the window's own border is the tab's
-                // edge there.
-                height: parent.height + tab.corner + tab.border
-                y: body.windowAbove ? -(tab.corner + tab.border) : 0
-                radius: tab.corner
-                color: Theme.backgroundColor
-                border.width: tab.border
-                border.color: tab.edge
+              // Filled like the window: the pill color, the background the
+              // theme gives the apps' windows (matugen's GTK and Qt
+              // templates) as to the shell's panels, and blurred behind like the
+              // shell's surfaces; edged with the window's border. The fill
+              // and the curved joins fade together, as one layer, by the
+              // window's opacity: faded apart, the antialiased edges where
+              // they meet would let a thin line of what is behind show.
+              Item {
+                x: -tab.join
+                width: body.width + 2 * tab.join
+                height: body.height
+                opacity: tab.windowOpacity
+                layer.enabled: tab.windowOpacity < 1
+
+                Item {
+                  x: tab.join
+                  width: body.width
+                  height: parent.height
+                  clip: true
+
+                  Rectangle {
+                    width: parent.width
+                    // Longer than the tab by the radius and the border on the
+                    // window's side, where they reach past the box the tab
+                    // takes and are clipped away: the window's own border is
+                    // the tab's edge there.
+                    height: parent.height + tab.corner + tab.border
+                    y: body.windowAbove ? -(tab.corner + tab.border) : 0
+                    radius: tab.corner
+                    color: Theme.pillColor
+                    border.width: tab.border
+                    border.color: tab.edge
+                  }
+                }
+
+                // The curved joins, beside the tab against the window's edge:
+                // each hugs the window's edge and the tab's side.
+                Fillet {
+                  visible: tab.join > 0
+                  x: 0
+                  y: body.windowAbove ? 0 : body.height - tab.join
+                  size: tab.join
+                  color: Theme.pillColor
+                  mirrorY: !body.windowAbove
+                }
+
+                Fillet {
+                  visible: tab.join > 0
+                  x: tab.join + body.width
+                  y: body.windowAbove ? 0 : body.height - tab.join
+                  size: tab.join
+                  color: Theme.pillColor
+                  mirrorX: true
+                  mirrorY: !body.windowAbove
+                }
+
+                // Under each seam between the tab and a curved join, a strip
+                // covering both edges, so no antialiased pixel is left half
+                // filled there.
+                Repeater {
+                  model: tab.join > 0 ? [tab.join, tab.join + body.width] : []
+
+                  Rectangle {
+                    required property real modelData
+
+                    x: modelData - 1
+                    y: body.windowAbove ? 0 : body.height - tab.join
+                    width: 2
+                    height: tab.join
+                    color: Theme.pillColor
+                  }
+                }
               }
 
               Text {
@@ -334,7 +399,7 @@ Scope {
                 text: tab.modelData.title || tab.modelData.class
                 elide: Text.ElideRight
                 color: Theme.textColor
-                opacity: tab.focused ? 1 : 0.75
+                opacity: tab.windowOpacity * (tab.focused ? 1 : 0.75)
                 font.family: Theme.fontFamily
                 font.weight: Theme.fontWeight
                 font.pixelSize: Math.round(tab.thickness * 0.6)
