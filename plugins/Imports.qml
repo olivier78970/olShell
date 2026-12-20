@@ -5,7 +5,6 @@ import QtQml
 import qs.plugins.activeWindow
 import qs.plugins.cube
 import qs.plugins.emoji
-import qs.plugins.gmail
 import qs.plugins.hyprwhspr
 import qs.plugins.media
 import qs.plugins.performance

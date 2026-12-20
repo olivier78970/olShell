@@ -24,7 +24,7 @@ Bundled plugins, copied at export into [examples/](examples). Their QML files en
 | Example | Shows |
 |---|---|
 | [emoji](examples/emoji) | A bar widget opening a full-screen panel, its State singleton, IPC calls, a placement setting (`emoji.tsv` is cut to its first lines here) |
-| [gmail](examples/gmail) | A service singleton started from Plugin.qml, a Python script run through `Process`, a password row (`settingsRows`) sent to the keyring |
+| [printer](examples/printer) | A service singleton started from Plugin.qml, a Python watcher script run through `Process`, IPC calls, a bar widget with a menu |
 | [weather](examples/weather) | A clock panel tab with its service and its settings |
 | [worldClocks](examples/worldClocks) | A clock panel tab, and a list setting edited by rows of its own (an action button, a Remove button per entry) |
 

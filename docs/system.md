@@ -40,13 +40,7 @@ The figures come from [services/SystemStats.qml](../services/SystemStats.qml), w
 
 ### Gmail
 
-The shell can watch a Gmail inbox and notify each new mail, with the sender as the title and the subject as the text: clicking it or **Open** runs the Gmail widget's click action (a mail app, or a web app, which opens on that mail in a new window: a browser window can't be sent to another page), or with none set opens the mail in Gmail in the browser, **Mark as read** marks it as read; more than three mails arriving at once get one notification for them all.
-It connects to Gmail over IMAP with an *app password* (Google account › Security › App passwords, which needs 2-step verification), and stays connected with IMAP IDLE, so a mail is notified as soon as it arrives, with no polling; it connects again on its own after a network loss.
-To set it up, open the settings' **Bar widgets** category, **Widgets** tab, **Gmail**: tick **Notify new emails**, type the **Gmail address**, then the **App password**, which goes to the keyring (with `secret-tool`, under `service=olshell-gmail`), never to the settings file (an empty field keeps the saved one; `gmail forgetPassword` takes it out).
-The Gmail widget (`GmailButton`, off by default: drag it into a lane in the Layout tab) shows an envelope with the number of unread conversations beside it (as Gmail counts them, a thread with several unread replies counting once), in the accent color while there are some, dimmed while the inbox isn't watched, with a warning while there's no password or Gmail refused it.
-Hovering it shows the address and the count or what's wrong; a click runs its [click action](panels-and-apps.md#widget-click-actions), a mail app or a web app of your choice, or with none set opens the inbox in the browser, a middle click checks it again now (after a refused password, say), and a right click opens a menu with a switch turning the watching on or off and **Check now**.
-Disabling the widget (the Layout tab's **Disabled** lane), or turning the Gmail plugin off in the settings' **Plugins** category, also stops the watching and the `gmail` calls.
-Gmail is a plugin, [plugins/gmail](../plugins/gmail) (see [plugins.md](plugins.md)): its settings are keyed `gmail.enabled`, `gmail.address`, `gmail.action`… [Gmail.qml](../plugins/gmail/Gmail.qml) runs [gmail.py](../plugins/gmail/gmail.py), which does the IMAP work, shows the notifications with `notify-send` and keeps the password.
+Watching a Gmail inbox (a notification for each new mail, the unread count on a bar widget) is a user plugin, in a repository of its own: link its folder, `olShellGmail`, into `userPlugins/` (see [plugins.md](plugins.md)), and its README says how to set it up.
 
 ### Printer
 

@@ -136,7 +136,7 @@ Scope {
     // chatAiListDir, chatAiFindFiles, chatAiSearchText, chatAiReadFile,
     // chatAiWebSearch, chatAiWebFetch, chatAiShellDocs, chatAiShellIpc,
     // chatAiShowUsage, chatAiShowHint, chatAiShowAccess, and the plugins' yes/no and
-    // number settings, such as gmail.enabled, printer.alwaysShown, zoom.max and zoom.step) take 1 or 0.
+    // number settings, such as printer.alwaysShown, zoom.max and zoom.step) take 1 or 0.
     function set(key: string, value: real): void {
       Settings.set(key, value)
     }
@@ -145,7 +145,7 @@ Scope {
     // it; the widget ids are launcher, settings, workspaces,
     // clock, wallpaper, theme, shortcuts, tray, cpu, ram,
     // disk, network, connection, bluetooth, printer, volume, notifications, lock, power, chatAi,
-    // webApps, agent, hyprwhspr, and the plugins' widgets, such as activeWindow, emoji, gmail, printer, screenshot, zoom and hyprwhspr),
+    // webApps, agent, hyprwhspr, and the plugins' widgets, such as activeWindow, emoji, printer, screenshot, zoom and hyprwhspr),
     // at the end of it, or `position` places from its start when not negative.
     function place(widget: string, zone: string, position: int): void {
       Settings.place(widget, zone, position < 0 ? undefined : position)
@@ -363,7 +363,7 @@ Scope {
     // a bar widget runs (cpuAction, ramAction, diskAction, networkAction,
     // connectionAction, bluetoothAction, volumeAction: a
     // program and its arguments; "" for
-    // nothing; a plugin widget's, such as gmail.action, and a plugin's other text
+    // nothing; a plugin widget's, such as printer.action, and a plugin's other text
     // settings, such as weather.location, are plugin text settings), and for the wallpaper folders (wallpaperFolders: paths separated
     // by commas, ~ for the home folder; bingWallpaperFolder: one path), for
     // the folder the agent widget starts its agent in (agentFolder: one
@@ -406,7 +406,7 @@ Scope {
     // widgetBluetooth, widgetAgent, widgetVolume,
     // wallpaper, theme, notifications, osd, volumeOsd,
     // lockKeysOsd, lock, launcher, defaultApps,
-    // panels, panelPower, panelSwitcher, panelClock, plugins, userPlugins, general, or a plugin's page such as activeWindowWidget, gmailWidget, printerWidget or zoomWidget) back to the settings of the
+    // panels, panelPower, panelSwitcher, panelClock, plugins, userPlugins, general, or a plugin's page such as activeWindowWidget, printerWidget or zoomWidget) back to the settings of the
     // current profile.
     function resetPage(category: string): void {
       if (SettingsPages.pages.includes(category)) SettingsPages.resetPage(category)

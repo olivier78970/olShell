@@ -24,7 +24,7 @@ SKILL = Path(__file__).resolve().parent.parent
 SHELL = Path(subprocess.check_output(["git", "-C", str(SKILL), "rev-parse", "--show-toplevel"], text=True).strip())
 NAME = "olshell-plugin"
 # The bundled plugins copied as examples (SKILL.md.in says what each shows).
-EXAMPLES = ("emoji", "gmail", "weather", "worldClocks")
+EXAMPLES = ("emoji", "printer", "weather", "worldClocks")
 # Data files too big to copy whole: only their first lines go.
 TRUNCATED = {"emoji.tsv": 40}
 # The file marking a folder as an export, which a new export may replace.
