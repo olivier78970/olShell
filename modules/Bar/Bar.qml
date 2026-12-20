@@ -128,7 +128,7 @@ Scope {
         readonly property var areas: {
           const areas = []
           if (root.hosting && panelSlot.frame) {
-            areas.push({ x: panelHole.x, y: panelHole.y, width: panelHole.width, height: panelHole.height,
+            areas.push({ x: clickCatcher.originX + panelSlot.x, y: clickCatcher.originY + panelSlot.y, width: panelSlot.width, height: panelSlot.height,
               radii: panelSlot.frame.cornerRadii ?? [0, 0, 0, 0] })
           }
           if (popupLayer.grabbing) {
@@ -279,12 +279,10 @@ Scope {
       // and any menu (the focus grab ends).
       WlrLayershell.keyboardFocus: root.anyOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-      // clickCatcher stays out of the grab: hidden for a moment as its holes
-      // change (see its remap), it took the pointer away with it, and with it
-      // in the grab, Hyprland ended the grab as the pointer fell on the
-      // window under it, closing the launcher as its list grew or shrank
-      // under a typed search. Outside it, a click on it ends the grab, which
-      // closes them all the same.
+      // clickCatcher is in the grab too: it closes them on a click outside
+      // anyway, and a click Hyprland counts on it while its holes catch up
+      // with a menu that grew (see clickCatcher's remap) mustn't end the
+      // grab and close the menu.
       // Paused while a color picker is open over a panel (its own popup grab
       // would end this one, closing the panel): the picker closes on a
       // click outside by itself, and the grab comes back a moment after it
@@ -295,7 +293,7 @@ Scope {
       // until that panel's window has gone (keptResume).
       HyprlandFocusGrab {
         active: root.anyOpen && Panels.pickersOpen === 0 && !root.keptPaused && !grabResume.running
-        windows: [root]
+        windows: [root, clickCatcher]
         onCleared: root.dismissAll()
       }
 
@@ -431,13 +429,18 @@ Scope {
         }
 
         // Where the open panel and the shown popups are, the holes in the
-        // mask above, as items (like the bar's popupMask).
+        // mask above, as items (like the bar's popupMask). The panel's is as
+        // tall as it may grow (its frame's reachHeight), not as it is: each
+        // remap as the launcher's list grew or shrank under a typed search
+        // took the pointer, outside the panel, off this surface for a
+        // moment, and Hyprland, finding it on a window outside the grab,
+        // ended the grab and so closed the launcher.
         Item {
           id: panelHole
           x: clickCatcher.originX + panelSlot.x
           y: clickCatcher.originY + panelSlot.y
           width: panelSlot.width
-          height: panelSlot.height
+          height: Math.max(panelSlot.height, panelSlot.frame?.reachHeight ?? 0)
         }
 
         // The windows shown beside the panel (BarSlots.besidePanel), in

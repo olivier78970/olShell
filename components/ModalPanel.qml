@@ -521,6 +521,12 @@ PanelWindow {
       readonly property bool flushBarEnd: root.flushBarEnd
       readonly property real screenX: frameWindow.panelX
       readonly property real screenY: frameWindow.panelY
+      // How tall it may grow while open, from where it stands: a frame
+      // whose height follows its content (placementHeight) keeps its top,
+      // up to the height it's placed for. The bar's click catcher leaves
+      // room for all of it from the start (see Bar.qml's panelHole).
+      readonly property real reachHeight: root.placementHeight > 0 && !root.attached && !root.opposite
+        ? Math.max(frame.height, Math.min(root.placementHeight, root.heightLimit)) : frame.height
       // An attached frame stays within the bar's span, and leaves room for
       // the bar itself; with the screen frame on, a panel stays within the
       // area inside it, one attached to a side bar reaching up to it. Whole pixels, so its sides sit on pixel edges, as the

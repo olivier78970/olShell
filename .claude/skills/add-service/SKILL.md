@@ -11,7 +11,7 @@ Services (`services/*.qml`) are `pragma Singleton`s created on first use. Most o
 
 - **Does it need to exist from the start?** Yes if it owns an IPC target, owns a D-Bus name, watches something, or applies a saved state when the shell starts. Then add a dummy reference to `shell.qml` (`readonly property var x: Service.prop`, with a comment saying why, like the others). A service only used by a widget or panel needs none.
 - **Process or in-process?** Run commands with `Process { command: [...] }` and pass user text as separate arguments, never spliced into a shell string. A helper script goes in `scripts/` (Python, run by the QML through `Process`).
-- **Hyprland rules:** a rule set with `hyprctl keyword` is wiped when Hyprland reloads its config (matugen triggers one soon after login). Reapply on `Hyprland.rawEvent` `configreloaded`, and anchor layer-rule namespaces with `^...$` (they are regexes).
+- **Hyprland rules:** set with `hyprctl eval 'hl.…'` (the user's Lua config refuses `hyprctl keyword`), a rule is wiped when Hyprland reloads its config (matugen triggers one soon after login). Reapply on `Hyprland.rawEvent` `configreloaded`, and anchor layer-rule namespaces with `^...$` (they are regexes).
 - **State kept between runs** goes in a git-ignored `config/*.json` (see `LauncherState.qml`), never in a panel.
 
 ## The places to edit
