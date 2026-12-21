@@ -129,6 +129,7 @@ The power icon at the end of the bar (or `quickshell -p . ipc call power toggle`
 **←/→** (or **Tab**) move between them, **↑/↓** switch rows, **Enter** or a click picks one, **Escape** or a click outside closes.
 Picking one closes the panel; lock and suspend happen at once, the others ask for confirmation (Enter or **Confirm** runs it, Escape or **Cancel** drops it).
 `ipc call power logout`, `restart` and `shutdown` skip the panel and go straight to that confirmation, so a script never powers the machine off unasked.
+**Log out** first switches the monitors in HDR (or wide gamut) to plain sRGB, for the rest of the session only (the saved setting stays, and the next session starts in HDR), then ends the session a second later: Hyprland leaves a monitor's HDR signaling set when it exits, and the login screen that follows (SDDM's, on X11) would show in HDR, its colors far too bright. A Hyprland keybinding that ends the session itself skips this.
 Logging out is Hyprland's exit; the others are `systemctl reboot` and `systemctl poweroff`.
 The panel is [modules/Power/PowerPanel.qml](../modules/Power/PowerPanel.qml), the confirmation [components/PowerConfirmDialog.qml](../modules/Power/PowerConfirmDialog.qml) and the commands are in [config/PowerMenuState.qml](../config/PowerMenuState.qml).
 
