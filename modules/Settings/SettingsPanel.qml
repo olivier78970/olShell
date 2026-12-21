@@ -350,6 +350,10 @@ ModalPanel {
     if (root.page === "appOpacity") clientsProcess.running = true
     // (Listed on every opening, so an application just installed is offered.)
     DefaultApps.refresh()
+    // (And the login screen's themes, for one just installed, showing the
+    // one in use rather than one picked before.)
+    LoginScreen.picked = ""
+    LoginScreen.refresh()
     if (root.page === "chatAi") ChatAi.refreshKeys()
   }
 
@@ -596,6 +600,7 @@ ModalPanel {
     if (row.key === "addWebApp") return I18n.tr("settings.launcherEngines.addButton")
     if (row.key === "customCopy") return I18n.tr("settings.custom.copyButton")
     if (row.key === "monitorIdentify") return I18n.tr("settings.monitors.identifyButton")
+    // (No button while the theme picked is the one in use, or the password is asked.)
     if (row.key === "addMatugenApp") return I18n.tr("settings.launcherEngines.addButton")
     if (row.key === "addChatAiProvider") return I18n.tr("settings.launcherEngines.addButton")
     if (row.key.startsWith("dockPinned:")) return I18n.tr("settings.worldClocks.remove")
@@ -1232,6 +1237,12 @@ ModalPanel {
       const values = root.optionsOf(row).map(option => option.value)
       const next = ((values.indexOf(root.currentOf(row)) + direction * steps) % values.length + values.length) % values.length
       root.setValue(row, values[next])
+    } else if (row.kind === "loginScreenGrid") {
+      // (Only the pick moves: nothing is applied without the Apply button.)
+      const ids = LoginScreen.themes.map(theme => theme.id)
+      if (ids.length === 0) return
+      const at = ids.indexOf(LoginScreen.selected)
+      LoginScreen.picked = ids[Math.max(0, Math.min(ids.length - 1, (at < 0 ? 0 : at + direction * steps)))]
     } else if (row.kind === "choice") {
       const values = root.languageOptions.map(option => option.value)
       const next = (values.indexOf(I18n.setting) + direction + values.length) % values.length
@@ -1377,6 +1388,10 @@ ModalPanel {
       event.accepted = true
     } else if (kind === "action" && root.rows[root.selected].profile !== undefined && event.key === Qt.Key_Delete) {
       root.askProfile(root.rows[root.selected].profile, "delete")
+      event.accepted = true
+    } else if (kind === "loginScreenGrid" && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
+      // (The picked theme's Apply button; it asks for the password.)
+      LoginScreen.apply(LoginScreen.selected)
       event.accepted = true
     } else if (kind === "action" && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
       root.runAction(root.rows[root.selected])
@@ -1797,11 +1812,11 @@ ModalPanel {
               readonly property real above: row.titleHeight + row.gapHeight
               // The least width this row needs: that of the row shown in it
               // (a dropdown's list has its own width, and does not count).
-              readonly property real need: [sliderRow, engineRow, appOpacityRow, matugenAppRow, chatAiProviderRow, layoutLoader, monitorLoader, toggleRow, pathRow, buttonsRow, choiceRow, dropdown]
+              readonly property real need: [sliderRow, engineRow, appOpacityRow, matugenAppRow, chatAiProviderRow, layoutLoader, monitorLoader, loginScreenLoader, toggleRow, pathRow, buttonsRow, choiceRow, dropdown]
                 .reduce((most, item) => item.visible ? Math.max(most, item.implicitWidth + item.anchors.leftMargin) : most, 0)
 
               width: parent.width
-              height: row.modelData.kind === "layoutEditor" ? layoutLoader.implicitHeight + row.above : row.modelData.kind === "monitorEditor" ? monitorLoader.implicitHeight + row.above : row.modelData.kind === "matugenApp" ? 84 + row.above : row.modelData.kind === "engine" || row.modelData.kind === "appOpacity" || row.modelData.kind === "chatAiProvider" ? 44 + row.above : ((row.modelData.kind === "slider" ? sliderRow.implicitHeight + 10 : 64) + row.above)
+              height: row.modelData.kind === "layoutEditor" ? layoutLoader.implicitHeight + row.above : row.modelData.kind === "monitorEditor" ? monitorLoader.implicitHeight + row.above : row.modelData.kind === "loginScreenGrid" ? loginScreenLoader.implicitHeight + row.above : row.modelData.kind === "matugenApp" ? 84 + row.above : row.modelData.kind === "engine" || row.modelData.kind === "appOpacity" || row.modelData.kind === "chatAiProvider" ? 44 + row.above : ((row.modelData.kind === "slider" ? sliderRow.implicitHeight + 10 : 64) + row.above)
 
               // The name of the section, with a line after it.
               ThemedText {
@@ -1969,6 +1984,19 @@ ModalPanel {
                 anchors.fill: parent
                 anchors.topMargin: row.above
                 sourceComponent: MonitorLayoutEditor {}
+              }
+
+              // The login screen's themes, made only for their own row.
+              Loader {
+                id: loginScreenLoader
+                visible: row.modelData.kind === "loginScreenGrid"
+                active: visible
+                anchors.fill: parent
+                anchors.topMargin: row.above
+                sourceComponent: LoginScreenGrid {
+                  selected: root.selected === row.index
+                  onActivated: root.selected = row.index
+                }
               }
 
               AppOpacityRow {

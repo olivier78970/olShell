@@ -21,6 +21,7 @@ quickshell -p . ipc call plugins list                  # the plugins found, as J
 quickshell -p . ipc call profiles apply "<name>"       # switch to a saved configuration (also: list, save "<name>", remove "<name>")
 quickshell -p . ipc call webApps open "<name>"         # open a web app (also: list)
 quickshell -p . ipc call defaultApps openMail "<web app>" "<mailto: link>"  # open a mailto: link in a web app (what the mail client entry calls)
+quickshell -p . ipc call loginScreen list             # the SDDM themes installed, the login screen's marked "*", each with its check (ok or why it wouldn't show at login, and its QML errors and warnings) (also: current, preview <theme>, closePreview, apply <theme>, which asks for the administrator password)
 quickshell -p . ipc call notifications toggle          # open/close the notification center
 quickshell -p . ipc call clock toggle                  # open/close the clock panel (on the focused screen)
 quickshell -p . ipc call weather now                   # the clock panel's weather as JSON (also: refresh; the weather plugin)

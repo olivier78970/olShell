@@ -35,7 +35,7 @@ Singleton {
     WallpaperPanelState, ThemePanelState, LauncherState, SettingsPanelState,
     NotificationCenterState, PowerPanelState, ClockPanelState, ShortcutsPanelState,
     AppSwitcherState, NotificationActionsState, ChatAiState,
-    PowerMenuState
+    PowerMenuState, LoginScreenPreviewState
   ]
 
   // The panels a bar widget opens, by the widget's id: while the widget is

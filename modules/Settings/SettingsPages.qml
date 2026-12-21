@@ -65,6 +65,7 @@ Singleton {
     { id: "launcher", icon: "󰍉", label: I18n.tr("settings.category.launcher") },
     { id: "webApps", icon: "󰖟", label: I18n.tr("settings.category.webApps") },
     { id: "defaultApps", icon: "󰣆", label: I18n.tr("settings.category.defaultApps") },
+    { id: "loginScreen", icon: "󰍂", label: I18n.tr("settings.category.loginScreen") },
     // Panels: where each opens, then one tab for the panels with settings of
     // their own: a dropdown picks the panel (panelPages), and the rows of its
     // page are listed under it.
@@ -622,6 +623,11 @@ Singleton {
     { key: "defaultPdfViewer", category: "defaultApps", kind: "dropdown", defaultApp: "pdfViewer", label: I18n.tr("settings.defaultApps.pdfViewer") },
     { key: "defaultArchiveManager", category: "defaultApps", kind: "dropdown", defaultApp: "archiveManager", label: I18n.tr("settings.defaultApps.archiveManager") },
     { key: "defaultTorrentClient", category: "defaultApps", kind: "dropdown", defaultApp: "torrentClient", label: I18n.tr("settings.defaultApps.torrentClient") },
+    // The login screen's SDDM theme, a system setting rather than one of the
+    // shell's: a grid of their screenshots (LoginScreenGrid.qml), each with a
+    // button previewing it, and the picked one a button applying it (asking
+    // for the administrator password), all through LoginScreen.
+    { key: "loginScreenTheme", category: "loginScreen", kind: "loginScreenGrid", label: "" },
     { key: "switcherPreviewsRow", category: "panelSwitcher", kind: "toggles", checkBoxes: true, label: I18n.tr("settings.switcherPreviews"), toggles: [
       { key: "switcherPreviews", text: "" }
     ] },

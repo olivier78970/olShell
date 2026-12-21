@@ -17,6 +17,7 @@ import qs.modules.Notifications
 import qs.modules.Osd
 import qs.modules.Plugins
 import qs.modules.Polkit
+import qs.modules.LoginScreen
 import qs.modules.Power
 import qs.modules.Settings
 import qs.modules.Shortcuts
@@ -71,6 +72,8 @@ ShellRoot {
   // And the default applications service, which applies them to the system
   // from the start and answers the `defaultApps` IPC calls.
   readonly property var defaultApps: DefaultApps.wanted
+  // And the login screen service, which answers the `loginScreen` IPC calls.
+  readonly property var loginScreen: LoginScreen.current
   // And the notification rules, which have to be read before the first
   // notification arrives (created by that notification, they were still empty
   // when it was matched, so its command didn't run).
@@ -109,6 +112,13 @@ ShellRoot {
     active: MonitorLayout.identifying
 
     MonitorIdentify {}
+  }
+  // The login screen preview's backdrop and close button, only built while
+  // its window is open.
+  LazyLoader {
+    active: LoginScreenPreviewState.visible && LoginScreen.previewWindow !== null
+
+    LoginScreenPreviewPanel {}
   }
   LazyLoader {
     active: Settings.widgetEnabled("wallpaper")

@@ -61,6 +61,9 @@ Singleton {
   // Lists the applications of each kind and sets the default ones (see
   // services/DefaultApps.qml).
   readonly property string defaultAppsScript: Quickshell.shellPath("scripts/default-apps.py")
+  // Lists, previews and sets the login screen's SDDM theme (see
+  // services/LoginScreen.qml).
+  readonly property string sddmThemeScript: Quickshell.shellPath("scripts/sddm-theme.py")
 
   // The shell's own folder (this checkout, or the deployed copy), without a
   // trailing slash: the chat AI reads its documentation and runs its IPC calls.
