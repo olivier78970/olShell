@@ -46,7 +46,7 @@ Singleton {
     const action = root.pendingAction
     root.pendingAction = ""
     if (action === "logout") {
-      Hyprland.dispatch("hl.dsp.exit()")
+      root.logout()
     } else if (action === "restart") {
       restartProcess.running = true
     } else if (action === "firmware") {
@@ -54,6 +54,66 @@ Singleton {
     } else if (action === "shutdown") {
       shutdownProcess.running = true
     }
+  }
+
+  // Logs out, the monitors in HDR switched to plain sRGB first: Hyprland
+  // leaves a monitor's HDR signaling set when it exits, and the login screen
+  // that follows (SDDM's, on X11) then shows in HDR, its colors far too
+  // bright. Only for the rest of the session: the saved setting is kept, and
+  // the next session starts in HDR again. Hyprland exits a second after, the
+  // monitors having changed mode by then, and in any case within 3 seconds.
+  function logout() {
+    if (logoutReader.running || exitTimer.running) return
+    fallbackTimer.restart()
+    logoutReader.running = true
+  }
+
+  // The monitors, to find those in HDR (or in its wide gamut, which also
+  // signals BT.2020).
+  Process {
+    id: logoutReader
+    command: ["hyprctl", "monitors", "-j"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        let names = []
+        try {
+          names = JSON.parse(this.text)
+            .filter(monitor => ["hdr", "hdredid", "wide"].includes(monitor.colorManagementPreset))
+            .map(monitor => monitor.name)
+        } catch (error) {}
+        if (names.length === 0) {
+          root.exitNow()
+          return
+        }
+        sdrSetter.command = ["hyprctl", "eval", names.map(name => `hl.monitor({ output = ${JSON.stringify(name)}, cm = "srgb" })`).join("; ")]
+        sdrSetter.running = true
+      }
+    }
+  }
+
+  Process {
+    id: sdrSetter
+    onExited: exitTimer.restart()
+  }
+
+  // The monitors' mode change, before Hyprland exits.
+  Timer {
+    id: exitTimer
+    interval: 1000
+    onTriggered: root.exitNow()
+  }
+
+  // In case a step above fails or hangs: the logout still happens.
+  Timer {
+    id: fallbackTimer
+    interval: 3000
+    onTriggered: root.exitNow()
+  }
+
+  function exitNow() {
+    exitTimer.stop()
+    fallbackTimer.stop()
+    Hyprland.dispatch("hl.dsp.exit()")
   }
 
   // Suspends at once (it needs no confirmation).
