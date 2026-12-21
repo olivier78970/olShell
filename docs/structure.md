@@ -381,7 +381,7 @@ Python helpers the QML runs through `Process`.
 - [`opencode-connections.py`](../scripts/opencode-connections.py): Prints the services opencode is connected to, for the agent bar widget.
 - [`pi-connections.py`](../scripts/pi-connections.py): Prints the services pi is connected to, for the agent bar widget.
 - [`plugins.py`](../scripts/plugins.py): Manages olShell's plugins (see docs/plugins.md).
-- [`sddm-theme.py`](../scripts/sddm-theme.py): Lists, sets and previews SDDM's login screen theme, for the settings' Login screen.
+- [`sddm-theme.py`](../scripts/sddm-theme.py): Lists, checks, previews, installs and sets SDDM's login screen theme, for the settings' Login screen.
 
 ### matugen/
 

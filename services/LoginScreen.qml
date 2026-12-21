@@ -22,16 +22,26 @@ import qs.config
 // Escape: the other keybindings, those dragging and resizing a window
 // included, do nothing until it closes. The greeter stays the active window,
 // so Super+Q, closing the active window, closes it.
+// The user's own themes (~/.local/share/olShell/sddm-themes) are listed with
+// the system's: SDDM can't read the user's home folder at login, so applying
+// one copies it into SDDM's theme folder first (and updates the copy when
+// the user's has changed). The olShell theme among them (the lock screen as
+// a login screen) shows what the shell keeps in step in its data folder:
+// the main monitor's wallpaper, the colors, the font and the texts, written
+// whenever they change, into the user's copy and into the installed one,
+// whose data folder is the user's (no password).
 //   quickshell -p . ipc call loginScreen list
 //   quickshell -p . ipc call loginScreen current
 //   quickshell -p . ipc call loginScreen preview <theme>
 //   quickshell -p . ipc call loginScreen closePreview
 //   quickshell -p . ipc call loginScreen apply <theme>
+//   quickshell -p . ipc call loginScreen remove <theme>
 Singleton {
   id: root
 
-  // The installed themes ([{ id, name, qt, screenshot }], sorted by name; the
-  // screenshot a path, "" for none), empty until listed.
+  // The themes, the system's and the user's ([{ id, name, qt, screenshot,
+  // dir, user, installed, upToDate }], sorted by name; the screenshot a path,
+  // "" for none; see scripts/sddm-theme.py), empty until listed.
   property var themes: []
 
   // The theme SDDM uses, "" for its built-in one.
@@ -46,7 +56,96 @@ Singleton {
   readonly property string selected: root.picked !== "" ? root.picked : root.current
 
   // Whether pkexec is asking for the password or the theme is being written.
-  readonly property bool applying: applier.running
+  readonly property bool applying: applier.running || remover.running || userRemover.running
+
+  // Whether theme `id` can be removed: one of the user's, not in use.
+  function canRemove(id) {
+    const theme = root.themeOf(id)
+    return theme !== null && theme.user && id !== root.current
+  }
+
+  // Removes user theme `id` (see canRemove()): its installed copy first,
+  // through pkexec, then, once that worked, the user's folder, without
+  // asking again. The password is the confirmation, so it is asked even for
+  // a theme never applied (which has no copy to delete).
+  function remove(id) {
+    if (!root.canRemove(id) || root.applying) return
+    const theme = root.themeOf(id)
+    userRemover.command = ["python3", "-I", Paths.sddmThemeScript, "remove-user", id]
+    remover.command = ["pkexec", "/usr/bin/python3", "-I", Paths.sddmThemeScript, "remove", id, theme.dir, Quickshell.env("USER")]
+    remover.running = true
+  }
+
+  // (A cancelled password removes nothing, the user's folder included.)
+  Process {
+    id: remover
+    stderr: StdioCollector {
+      onStreamFinished: if (this.text.trim() !== "") console.warn("LoginScreen:", this.text.trim())
+    }
+    onExited: code => {
+      if (code === 0) userRemover.running = true
+      else root.refresh()
+    }
+  }
+
+  Process {
+    id: userRemover
+    stderr: StdioCollector {
+      onStreamFinished: if (this.text.trim() !== "") console.warn("LoginScreen:", this.text.trim())
+    }
+    onExited: root.refresh()
+  }
+
+  // What the olShell theme shows: the main monitor's wallpaper, then the
+  // values of its data/theme.conf (see sddm/olshell/Main.qml).
+  readonly property string olshellWallpaper: BingWallpaper.resolve(ThemeState.wallpaperOf(Settings.activeMainMonitor))
+  readonly property var olshellValues: ({
+    backgroundColor: String(Theme.backgroundColor),
+    textColor: String(Theme.textColor),
+    accentColor: String(Theme.accentColor),
+    pillColor: String(Theme.pillColor),
+    warningColor: String(Theme.warningColor),
+    fontFamily: Theme.fontFamily,
+    fontWeight: String(Theme.fontWeight),
+    fontSize: String(Theme.fontSize()),
+    radius: String(Theme.radius),
+    locale: I18n.value("format.locale") ?? "en_US",
+    timeFormat: I18n.value("lock.timeFormat"),
+    dateFormat: I18n.value("lock.dateFormat"),
+    prompt: I18n.tr("lock.prompt"),
+    checking: I18n.tr("lock.checking"),
+    wrong: I18n.tr("lock.wrong"),
+    welcome: I18n.tr("login.welcome", "{0}"),
+    session: I18n.tr("login.session", "{0}"),
+    suspend: I18n.tr("power.suspend"),
+    reboot: I18n.tr("power.restart"),
+    shutdown: I18n.tr("power.shutdown")
+  })
+  // All of it, which changes whenever any of it does.
+  readonly property bool hasOlshell: root.themeOf("olshell")?.user ?? false
+  readonly property string olshellWanted: JSON.stringify([root.olshellWallpaper, root.olshellValues, root.hasOlshell, root.current])
+
+  // Writes them into the theme's data folders, if the user has it.
+  function syncOlshell() {
+    if (!root.hasOlshell) return
+    syncer.running = false
+    syncer.command = ["python3", "-I", Paths.sddmThemeScript, "sync-olshell", root.olshellWallpaper]
+      .concat(Object.keys(root.olshellValues).map(key => key + "=" + root.olshellValues[key]))
+    syncer.running = true
+  }
+
+  // Once they have stopped changing (a wallpaper carousel stepped through).
+  onOlshellWantedChanged: syncTimer.restart()
+
+  Timer {
+    id: syncTimer
+    interval: 1500
+    onTriggered: root.syncOlshell()
+  }
+
+  Process {
+    id: syncer
+  }
 
   // What the check found of each theme, by id: { problem, errors, warnings }
   // (`problem` null when it would show at login, else no-main, no-greeter,
@@ -56,9 +155,12 @@ Singleton {
   readonly property bool checking: checker.running
 
   // Whether theme `id` can be applied: checked, with no problem, and not
-  // the one in use.
+  // the one in use, unless it is a user theme whose installed copy is
+  // missing or older (applying it again updates it).
   function canApply(id) {
-    return root.checks[id]?.problem === null && id !== root.current
+    const theme = root.themeOf(id)
+    return theme !== null && root.checks[id]?.problem === null
+      && (id !== root.current || (theme.user && !theme.upToDate))
   }
 
   // The theme named `id`, or null.
@@ -235,9 +337,12 @@ Singleton {
   }
 
   // Makes theme `id` the login screen's, once the password is given.
+  // (A user theme is copied into SDDM's theme folder first.)
   function apply(id) {
     if (!root.canApply(id) || root.applying) return
+    const theme = root.themeOf(id)
     applier.command = ["pkexec", "/usr/bin/python3", "-I", Paths.sddmThemeScript, "apply", id]
+      .concat(theme.user ? [theme.dir, Quickshell.env("USER")] : [])
     applier.running = true
   }
 
@@ -324,6 +429,12 @@ Singleton {
     // Makes theme `id` the login screen's (asks for the administrator password).
     function apply(id: string): void {
       root.apply(id)
+    }
+
+    // Removes user theme `id` (not the one in use): its installed copy
+    // (asks for the administrator password), then its folder.
+    function remove(id: string): void {
+      root.remove(id)
     }
   }
 }

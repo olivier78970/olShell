@@ -10,7 +10,10 @@ import qs.services
 // carries a badge), has an Apply button in the badge's corner, making it the
 // login screen's (the administrator password is asked, with an hourglass
 // meanwhile), as long as the check found no problem with it (see
-// services/LoginScreen.qml). Under the grid, what the check found of the
+// services/LoginScreen.qml). The user's own themes are among them: one in
+// use whose installed copy is older has an Update button instead of its
+// badge, and the others a remove button, which deletes the theme once the
+// administrator password is given (see LoginScreen.remove()). Under the grid, what the check found of the
 // picked theme: why it wouldn't show at login, then its QML errors and
 // warnings.
 Item {
@@ -102,9 +105,9 @@ Item {
             color: Theme.separatorColor
           }
 
-          // The badge of the theme in use.
+          // The badge of the theme in use (its Update button in its place).
           Rectangle {
-            visible: card.inUse
+            visible: card.inUse && !LoginScreen.canApply(card.modelData.id)
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.margins: 6
@@ -193,7 +196,7 @@ Item {
           ThemedText {
             id: applyText
             anchors.centerIn: parent
-            text: LoginScreen.applying ? "󰔟" : I18n.tr("settings.loginScreen.applyButton")
+            text: LoginScreen.applying ? "󰔟" : I18n.tr(card.inUse ? "settings.loginScreen.updateButton" : "settings.loginScreen.applyButton")
             sizeScale: 0.75
             color: Theme.backgroundColor
           }
@@ -205,6 +208,37 @@ Item {
             enabled: !LoginScreen.applying
             cursorShape: Qt.PointingHandCursor
             onClicked: LoginScreen.apply(card.modelData.id)
+          }
+        }
+
+        // The remove button, over the screenshot's bottom right corner, on the
+        // user's own themes but the one in use: the administrator password it
+        // asks for is the confirmation.
+        Rectangle {
+          visible: LoginScreen.canRemove(card.modelData.id)
+          anchors.right: picture.right
+          anchors.bottom: picture.bottom
+          anchors.margins: 6
+          width: 30
+          height: 30
+          radius: Theme.radiusFor(height)
+          color: removeMouse.containsMouse ? Theme.warningColor : Qt.rgba(Theme.backgroundColor.r, Theme.backgroundColor.g, Theme.backgroundColor.b, 0.8)
+          border.color: Theme.outlineColor
+          border.width: 1
+
+          ThemedText {
+            anchors.centerIn: parent
+            text: "󰩺"
+            color: removeMouse.containsMouse ? Theme.backgroundColor : Theme.textColor
+          }
+
+          MouseArea {
+            id: removeMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: !LoginScreen.applying
+            cursorShape: Qt.PointingHandCursor
+            onClicked: LoginScreen.remove(card.modelData.id)
           }
         }
       }
