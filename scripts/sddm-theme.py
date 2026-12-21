@@ -6,8 +6,6 @@ Usage:
   sddm-theme.py check
   sddm-theme.py apply THEME      (as root, through pkexec)
   sddm-theme.py preview THEME
-  sddm-theme.py hold-binds
-  sddm-theme.py release-binds
 
 SDDM reads its configuration from /usr/lib/sddm/sddm.conf.d/*.conf, then
 /etc/sddm.conf.d/*.conf, then /etc/sddm.conf, a later value replacing an
@@ -41,16 +39,6 @@ lines, after copying it once to /etc/sddm.conf.olshell.bak. It must run as
 root, and refuses a theme failing `check`'s file checks (the shell only
 offers to apply a theme `check` found no problem with: loading it needs the
 user's journal, which root doesn't read the same way).
-
-`hold-binds` takes Hyprland's window drag and resize mouse binds away (those
-of the default submap whose dispatcher is drag or resize, whatever their
-keys), while the shell's preview is open: the greeter is fullscreen, and
-nothing else stops one moving it. It saves them first in
-$XDG_RUNTIME_DIR/olshell-preview-binds.json (kept as it is when it exists
-already, the binds being away then). `release-binds` binds again those saved
-that are missing (a config reload may have put them back) and removes the
-file; it does nothing without one, so the shell runs it at startup too, in
-case one stopped with the preview open.
 
 `preview` opens THEME in SDDM's greeter in test mode, a window of the current
 session: sddm-greeter-qt6 for a Qt 6 theme, sddm-greeter for a Qt 5 one.
@@ -307,68 +295,9 @@ def preview(theme):
     os.execv(greeter, [greeter, "--test-mode", "--theme", os.path.join(theme_dir, theme)])
 
 
-HELD_BINDS = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "olshell-preview-binds.json")
-# Hyprland's modifier bits, as its bind strings name them.
-MODIFIERS = ((64, "SUPER"), (4, "CTRL"), (8, "ALT"), (1, "SHIFT"), (2, "CAPS"), (16, "MOD2"), (32, "MOD3"), (128, "MOD5"))
-# The window dispatchers held, by their name in `hyprctl binds`, with the Lua making them.
-HELD_DISPATCHERS = {"HL.Dispatcher(drag)": "hl.dsp.window.drag()", "HL.Dispatcher(resize)": "hl.dsp.window.resize()"}
-
-
-def hypr_binds():
-    result = subprocess.run(["hyprctl", "binds", "-j"], capture_output=True, text=True, check=False)
-    try:
-        return json.loads(result.stdout)
-    except ValueError:
-        return []
-
-
-def bind_name(bind):
-    """A bind's keys as hl.bind() takes them, e.g. "SUPER + mouse:272"."""
-    mods = [name for bit, name in MODIFIERS if bind["modmask"] & bit]
-    return " + ".join(mods + [bind["key"]])
-
-
-def window_mouse_binds(binds):
-    return [
-        {"name": bind_name(bind), "dispatcher": bind["dispatcher"]}
-        for bind in binds
-        if bind.get("mouse") and bind.get("submap", "") == "" and bind["dispatcher"] in HELD_DISPATCHERS
-    ]
-
-
-def hypr_eval(lua):
-    subprocess.run(["hyprctl", "eval", lua], capture_output=True, text=True, check=False)
-
-
-def hold_binds():
-    current = window_mouse_binds(hypr_binds())
-    if not os.path.exists(HELD_BINDS):
-        with open(HELD_BINDS, "w", encoding="utf-8") as file:
-            json.dump(current, file)
-    for bind in current:
-        hypr_eval(f"hl.unbind({json.dumps(bind['name'])})")
-
-
-def release_binds():
-    try:
-        with open(HELD_BINDS, encoding="utf-8") as file:
-            held = json.load(file)
-    except (OSError, ValueError):
-        return
-    present = {bind["name"] for bind in window_mouse_binds(hypr_binds())}
-    for bind in held:
-        if bind["name"] not in present and bind["dispatcher"] in HELD_DISPATCHERS:
-            hypr_eval(f"hl.bind({json.dumps(bind['name'])}, {HELD_DISPATCHERS[bind['dispatcher']]}, {{ mouse = true }})")
-    os.remove(HELD_BINDS)
-
-
 def main():
     if sys.argv[1:] == ["list"]:
         list_themes()
-    elif sys.argv[1:] == ["hold-binds"]:
-        hold_binds()
-    elif sys.argv[1:] == ["release-binds"]:
-        release_binds()
     elif sys.argv[1:] == ["check"]:
         check()
     elif len(sys.argv) == 3 and sys.argv[1] == "apply":

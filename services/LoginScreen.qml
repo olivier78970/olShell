@@ -17,11 +17,11 @@ import qs.config
 // The preview acts as a panel (config/LoginScreenPreviewState.qml): the
 // greeter fullscreen on the focused monitor, as at login (a Hyprland rule set
 // just before it opens), under a backdrop of the shell's closing it on Escape
-// (modules/LoginScreen/LoginScreenPreviewPanel.qml). The greeter stays the
-// active window, so Super+Q, closing the active window, closes it, and
-// Hyprland's window drag and resize mouse binds are taken away meanwhile, so
-// it can't be moved (the script's hold-binds and release-binds; the other
-// keybindings work, and one opening another panel closes the preview).
+// (modules/LoginScreen/LoginScreenPreviewPanel.qml). Hyprland runs in a
+// submap of the preview's meanwhile, whose only binds are Super+Q and
+// Escape: the other keybindings, those dragging and resizing a window
+// included, do nothing until it closes. The greeter stays the active window,
+// so Super+Q, closing the active window, closes it.
 //   quickshell -p . ipc call loginScreen list
 //   quickshell -p . ipc call loginScreen current
 //   quickshell -p . ipc call loginScreen preview <theme>
@@ -123,12 +123,11 @@ Singleton {
     if (root.themeOf(LoginScreenPreviewState.theme) === null) return
     root.switching = true
     root.ruleSet = false
-    root.binds("hold-binds")
     root.previewWindow = null
     previewer.running = false
     // Fullscreen, as at login: a theme may size itself to the screen rather
     // than to its window (SphinxOS does), and a smaller window would crop it.
-    ruler.command = ["hyprctl", "eval", `hl.window_rule({ name = "olshell-sddm-preview", match = { class = "^sddm-greeter(-qt6)?$" }, fullscreen = true })`]
+    ruler.command = ["hyprctl", "eval", `hl.window_rule({ name = "olshell-sddm-preview", match = { class = "^sddm-greeter(-qt6)?$" }, fullscreen = true })\n${root.enterSubmap}`]
     ruler.running = true
   }
 
@@ -143,37 +142,42 @@ Singleton {
     root.switching = false
     previewer.running = false
     root.previewWindow = null
-    root.binds("release-binds")
+    submapLeaver.running = true
   }
 
-  // Runs the script's hold-binds or release-binds, after the one running if
-  // any (the last asked wins).
-  property string pendingBinds: ""
-
-  function binds(action) {
-    if (binder.running) {
-      root.pendingBinds = action
-      return
-    }
-    binder.command = ["python3", "-I", Paths.sddmThemeScript, action]
-    binder.running = true
-  }
+  // The submap the preview runs in: Hyprland only uses the binds of the
+  // current submap, and this one has two, so every other keybinding (those
+  // dragging and resizing a window included) does nothing meanwhile. Super+Q
+  // closes the preview's window (the active one, see keepActive()), and
+  // Escape leaves the submap (handled by Hyprland itself, so the keybindings
+  // come back even without the shell), which closes the preview (see the
+  // submap event below). It is defined anew each time, a config reload
+  // having dropped it.
+  readonly property string submap: "olshell-preview"
+  readonly property string enterSubmap: `hl.define_submap("${root.submap}", function()
+      hl.bind("SUPER + Q", hl.dsp.window.close())
+      hl.bind("ESCAPE", hl.dsp.submap("reset"))
+    end)
+    hl.dispatch(hl.dsp.submap("${root.submap}"))`
+  // Leaves it, unless another submap has been entered since.
+  readonly property string leaveSubmap: `if hl.get_current_submap() == "${root.submap}" then hl.dispatch(hl.dsp.submap("reset")) end`
+  // Whether Hyprland is in it (from its submap events).
+  property bool inSubmap: false
 
   Process {
-    id: binder
-    onExited: {
-      const next = root.pendingBinds
-      root.pendingBinds = ""
-      if (next !== "") root.binds(next)
-    }
+    id: submapLeaver
+    command: ["hyprctl", "eval", root.leaveSubmap]
   }
 
-  // A config reload while the preview is open brings the binds back.
+  // Leaving the submap (Escape, a config reload) closes the preview.
   Connections {
     target: Hyprland
 
     function onRawEvent(event) {
-      if (event.name === "configreloaded" && LoginScreenPreviewState.visible) root.binds("hold-binds")
+      if (event.name !== "submap") return
+      const inside = event.data === root.submap
+      if (root.inSubmap && !inside && LoginScreenPreviewState.visible) LoginScreenPreviewState.close()
+      root.inSubmap = inside
     }
   }
 
@@ -280,10 +284,11 @@ Singleton {
     onExited: root.refresh()
   }
 
-  // (Releasing the binds too, in case a shell stopped with the preview open.)
+  // (Leaving the preview's submap too, in case a shell stopped while it was
+  // open: Hyprland would stay in it.)
   Component.onCompleted: {
     root.refresh()
-    root.binds("release-binds")
+    submapLeaver.running = true
   }
 
   IpcHandler {
