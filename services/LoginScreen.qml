@@ -1,0 +1,324 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import qs.config
+
+// The login screen's theme: SDDM's [Theme] Current, a system setting rather
+// than one of the shell's (it isn't in Settings.json, profiles or resets).
+// It lists the installed themes, previews one in SDDM's greeter in test mode
+// (a window, without logging out) and makes one the login screen's through
+// pkexec, which asks for the administrator password (scripts/sddm-theme.py).
+// Each listing checks every theme (`check`: its files, and the greeter
+// loading it without falling back to SDDM's embedded theme), keeping its QML
+// errors and warnings; only a theme with no problem can be applied.
+// The preview acts as a panel (config/LoginScreenPreviewState.qml): the
+// greeter fullscreen on the focused monitor, as at login (a Hyprland rule set
+// just before it opens), under a backdrop of the shell's closing it on Escape
+// (modules/LoginScreen/LoginScreenPreviewPanel.qml). The greeter stays the
+// active window, so Super+Q, closing the active window, closes it, and
+// Hyprland's window drag and resize mouse binds are taken away meanwhile, so
+// it can't be moved (the script's hold-binds and release-binds; the other
+// keybindings work, and one opening another panel closes the preview).
+//   quickshell -p . ipc call loginScreen list
+//   quickshell -p . ipc call loginScreen current
+//   quickshell -p . ipc call loginScreen preview <theme>
+//   quickshell -p . ipc call loginScreen closePreview
+//   quickshell -p . ipc call loginScreen apply <theme>
+Singleton {
+  id: root
+
+  // The installed themes ([{ id, name, qt, screenshot }], sorted by name; the
+  // screenshot a path, "" for none), empty until listed.
+  property var themes: []
+
+  // The theme SDDM uses, "" for its built-in one.
+  property string current: ""
+
+  // Whether the list has been read once (until then `current` means nothing).
+  property bool listed: false
+
+  // The theme picked in the settings, previewed and applied from there: the
+  // one in use until another is picked.
+  property string picked: ""
+  readonly property string selected: root.picked !== "" ? root.picked : root.current
+
+  // Whether pkexec is asking for the password or the theme is being written.
+  readonly property bool applying: applier.running
+
+  // What the check found of each theme, by id: { problem, errors, warnings }
+  // (`problem` null when it would show at login, else no-main, no-greeter,
+  // fallback or crashed; see scripts/sddm-theme.py). A theme not in it yet
+  // is being checked.
+  property var checks: ({})
+  readonly property bool checking: checker.running
+
+  // Whether theme `id` can be applied: checked, with no problem, and not
+  // the one in use.
+  function canApply(id) {
+    return root.checks[id]?.problem === null && id !== root.current
+  }
+
+  // The theme named `id`, or null.
+  function themeOf(id) {
+    return root.themes.find(theme => theme.id === id) ?? null
+  }
+
+  // Reads the themes and the one in use again (the settings panel does when
+  // it opens, so a theme just installed is offered).
+  function refresh() {
+    if (!lister.running) lister.running = true
+  }
+
+  // The preview's window as `hyprctl clients -j` gives it (its place `at`
+  // and `size` on the desktop, its `monitor` and `workspace`), null while
+  // no preview is open or its window isn't mapped yet.
+  property var previewWindow: null
+
+  // Opens theme `id`'s preview, in place of one already open (the settings
+  // panel goes away meanwhile).
+  function preview(id) {
+    if (root.themeOf(id) !== null) LoginScreenPreviewState.open(id)
+  }
+
+  // Closes the preview (bringing back the settings panel it was opened from).
+  function closePreview() {
+    LoginScreenPreviewState.close()
+  }
+
+  // Runs the greeter while the preview panel is open, on its theme.
+  Connections {
+    target: LoginScreenPreviewState
+
+    function onVisibleChanged() {
+      if (LoginScreenPreviewState.visible) root.startGreeter()
+      else root.stopGreeter()
+    }
+
+    function onThemeChanged() {
+      if (LoginScreenPreviewState.visible) root.startGreeter()
+    }
+  }
+
+  // Makes the preview's window Hyprland's active one when it isn't (opened
+  // from the settings, the window they gave the keyboard back to stays
+  // active, the backdrop holding the keyboard): what acts on the active
+  // window, a keybinding closing it say, then acts on the preview, not on a
+  // window behind it.
+  function keepActive(found) {
+    if (found.focusHistoryID === 0) return
+    Hyprland.dispatch("hl.dsp.focus({ window = " + JSON.stringify("address:" + found.address) + " })")
+  }
+
+  // Whether a greeter is being started (the end of the one it replaces then
+  // closes nothing), and whether its window rule has been set.
+  property bool switching: false
+  property bool ruleSet: false
+
+  // Starts the greeter on the preview's theme, replacing one running: the
+  // window rule first, and the previous greeter gone, then the new one.
+  function startGreeter() {
+    if (root.themeOf(LoginScreenPreviewState.theme) === null) return
+    root.switching = true
+    root.ruleSet = false
+    root.binds("hold-binds")
+    root.previewWindow = null
+    previewer.running = false
+    // Fullscreen, as at login: a theme may size itself to the screen rather
+    // than to its window (SphinxOS does), and a smaller window would crop it.
+    ruler.command = ["hyprctl", "eval", `hl.window_rule({ name = "olshell-sddm-preview", match = { class = "^sddm-greeter(-qt6)?$" }, fullscreen = true })`]
+    ruler.running = true
+  }
+
+  // Runs the greeter once both are done (see startGreeter()).
+  function launch() {
+    if (!root.switching || !root.ruleSet || previewer.running || !LoginScreenPreviewState.visible) return
+    previewer.command = ["python3", "-I", Paths.sddmThemeScript, "preview", LoginScreenPreviewState.theme]
+    previewer.running = true
+  }
+
+  function stopGreeter() {
+    root.switching = false
+    previewer.running = false
+    root.previewWindow = null
+    root.binds("release-binds")
+  }
+
+  // Runs the script's hold-binds or release-binds, after the one running if
+  // any (the last asked wins).
+  property string pendingBinds: ""
+
+  function binds(action) {
+    if (binder.running) {
+      root.pendingBinds = action
+      return
+    }
+    binder.command = ["python3", "-I", Paths.sddmThemeScript, action]
+    binder.running = true
+  }
+
+  Process {
+    id: binder
+    onExited: {
+      const next = root.pendingBinds
+      root.pendingBinds = ""
+      if (next !== "") root.binds(next)
+    }
+  }
+
+  // A config reload while the preview is open brings the binds back.
+  Connections {
+    target: Hyprland
+
+    function onRawEvent(event) {
+      if (event.name === "configreloaded" && LoginScreenPreviewState.visible) root.binds("hold-binds")
+    }
+  }
+
+  // Sets the preview's window rule (it only applies to windows opened after it).
+  Process {
+    id: ruler
+    onExited: {
+      root.ruleSet = true
+      root.launch()
+    }
+  }
+
+  // The greeter (the script runs it in its own place, so its process is the
+  // window's). Its window closed otherwise (a keybinding) closes the panel.
+  Process {
+    id: previewer
+    onRunningChanged: {
+      if (running) {
+        root.switching = false
+        return
+      }
+      root.previewWindow = null
+      if (root.switching) root.launch()
+      else LoginScreenPreviewState.close()
+    }
+  }
+
+  // Where the preview's window is, read while it's open, for the backdrop's
+  // hole, and to keep it the active window.
+  Timer {
+    interval: 200
+    repeat: true
+    triggeredOnStart: true
+    running: previewer.running
+    onTriggered: if (!windowReader.running) windowReader.running = true
+  }
+
+  Process {
+    id: windowReader
+    command: ["hyprctl", "clients", "-j"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        if (!previewer.running) return
+        try {
+          const found = JSON.parse(this.text).find(client => client.pid === previewer.processId) ?? null
+          if (found !== null) {
+            root.keepActive(found)
+          }
+          // (Only a change is set, so the backdrop isn't laid out again each time.)
+          if (JSON.stringify(found && [found.at, found.size, found.monitor, found.workspace?.id]) !== JSON.stringify(root.previewWindow && [root.previewWindow.at, root.previewWindow.size, root.previewWindow.monitor, root.previewWindow.workspace?.id]))
+            root.previewWindow = found
+        } catch (error) {}
+      }
+    }
+  }
+
+  // Makes theme `id` the login screen's, once the password is given.
+  function apply(id) {
+    if (!root.canApply(id) || root.applying) return
+    applier.command = ["pkexec", "/usr/bin/python3", "-I", Paths.sddmThemeScript, "apply", id]
+    applier.running = true
+  }
+
+  // Checks every theme, once listed (see `checks`).
+  Process {
+    id: checker
+    command: ["python3", "-I", Paths.sddmThemeScript, "check"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try {
+          root.checks = JSON.parse(this.text)
+        } catch (error) {
+          console.warn("LoginScreen: cannot check the SDDM themes:", error)
+        }
+      }
+    }
+  }
+
+  Process {
+    id: lister
+    command: ["python3", "-I", Paths.sddmThemeScript, "list"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        try {
+          const listing = JSON.parse(this.text)
+          root.themes = listing.themes
+          root.current = listing.current
+          root.listed = true
+          if (!checker.running) checker.running = true
+        } catch (error) {
+          console.warn("LoginScreen: cannot read the SDDM themes:", error)
+        }
+      }
+    }
+  }
+
+  // (A cancelled password leaves the file as it was; reading it again shows
+  // what is in effect either way.)
+  Process {
+    id: applier
+    stderr: StdioCollector {
+      onStreamFinished: if (this.text.trim() !== "") console.warn("LoginScreen:", this.text.trim())
+    }
+    onExited: root.refresh()
+  }
+
+  // (Releasing the binds too, in case a shell stopped with the preview open.)
+  Component.onCompleted: {
+    root.refresh()
+    root.binds("release-binds")
+  }
+
+  IpcHandler {
+    target: "loginScreen"
+
+    // The installed themes, one "id<TAB>name<TAB>check" a line, the one in
+    // use marked with "*"; the check is "ok" or its problem, with the count
+    // of errors and warnings ("checking" until it is done).
+    function list(): string {
+      return root.themes.map(theme => {
+        const check = root.checks[theme.id]
+        const result = check === undefined ? "checking"
+          : (check.problem ?? "ok") + " (" + check.errors.length + " errors, " + check.warnings.length + " warnings)"
+        return (theme.id === root.current ? "* " : "  ") + theme.id + "\t" + theme.name + "\t" + result
+      }).join("\n")
+    }
+
+    // The theme in use ("" for SDDM's built-in one).
+    function current(): string {
+      return root.current
+    }
+
+    // Opens theme `id` in the greeter's test mode, in a floating window.
+    function preview(id: string): void {
+      root.preview(id)
+    }
+
+    // Closes the preview.
+    function closePreview(): void {
+      root.closePreview()
+    }
+
+    // Makes theme `id` the login screen's (asks for the administrator password).
+    function apply(id: string): void {
+      root.apply(id)
+    }
+  }
+}
