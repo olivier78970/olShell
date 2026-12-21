@@ -162,6 +162,7 @@ Over IPC, `quickshell -p . ipc call loginScreen list` lists the themes, and `pre
 
 The shell is the session's polkit authentication agent ([services/Polkit.qml](../services/Polkit.qml), through Quickshell's Polkit module): when an application asks for administrator rights (`pkexec`, a package manager or a system settings window), a dialog ([modules/Polkit/PolkitDialog.qml](../modules/Polkit/PolkitDialog.qml)) shows over the dimmed screen with the application's icon, what it wants to do, who authenticates (a choice when several administrators can) and a password field.
 **Enter** or **Authenticate** sends the password; a wrong one says so and empties the field for another try.
+A panel open when the dialog appears (the settings, applying a login screen theme, say) steps aside while it is up, and comes back as it was once the request is over.
 **Escape**, **Cancel** or a click outside refuses the request. polkit accepts a single agent per session, so no other one (polkit-gnome, polkit-kde-agent...) may be started with Hyprland; while the shell isn't running, nothing can ask for the password and those requests fail.
 
 ## Lock keys OSD
