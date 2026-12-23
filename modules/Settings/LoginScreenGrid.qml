@@ -25,8 +25,14 @@ Item {
   // Clicked: the panel puts its keys on this row.
   signal activated()
 
-  // The size of a card: the picture at 16:9, its name under it.
-  readonly property real cardWidth: 200
+  // The fewest cards on a line, and the usual width of one: the row asks the
+  // panel for that much room.
+  readonly property int minColumns: 3
+  readonly property real usualCardWidth: 200
+  // The size of a card: the picture at 16:9, its name under it. Narrower than
+  // usual when the room given (a small screen, a width rounded down) wouldn't
+  // hold the fewest cards on a line.
+  readonly property real cardWidth: Math.max(1, Math.min(root.usualCardWidth, Math.floor((root.width - (root.minColumns - 1) * root.spacing) / root.minColumns)))
   readonly property real pictureHeight: Math.round(root.cardWidth * 9 / 16)
   readonly property real spacing: 12
 
@@ -41,7 +47,7 @@ Item {
   readonly property var shownTheme: LoginScreen.themeOf(LoginScreen.selected)
   readonly property var shownCheck: LoginScreen.checks[LoginScreen.selected]
 
-  implicitWidth: 3 * root.cardWidth + 2 * root.spacing
+  implicitWidth: root.minColumns * root.usualCardWidth + (root.minColumns - 1) * root.spacing
   implicitHeight: hint.implicitHeight + 10 + grid.implicitHeight + (report.visible ? 16 + report.implicitHeight : 0)
 
   ThemedText {
@@ -92,7 +98,7 @@ Item {
           Image {
             anchors.fill: parent
             source: card.modelData.screenshot !== "" ? "file://" + card.modelData.screenshot : ""
-            sourceSize.width: 2 * root.cardWidth
+            sourceSize.width: 2 * root.usualCardWidth
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
           }
